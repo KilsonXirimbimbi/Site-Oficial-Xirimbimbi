@@ -1,0 +1,157 @@
+/* Xirimbimbi v19 — sistema editorial inspirado na composição da referência; identidade original preservada. */
+:root{--x-deep:#2a1800;--x-brown:#38251f;--x-mid:#604238;--x-cream:#eee5d8;--x-yellow:#e7bd48;--x-red:#c83b32;--x-radius:14px;--x-radius-sm:9px}
+html,body.v18{background:var(--x-deep)}
+body.v18{color:var(--x-cream)}
+.v18 main{overflow:clip}
+.v18 .wrap{width:min(1180px,88%)}
+.v18 h1,.v18 h2,.v18 h3{ text-wrap:balance }
+.v18 .site-header{z-index:30}
+.v18 .site-header .brand-word{color:var(--x-cream)}
+/* Hero: imagem e assinatura dominam; slogan é deliberadamente secundário. */
+.v18 .masthead{min-height:min(900px,100svh);border-radius:0;background:var(--x-deep)}
+.v18 .masthead-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,10,4,.03) 0%,rgba(20,10,4,.10) 52%,rgba(20,10,4,.26) 100%),linear-gradient(0deg,rgba(20,10,4,.32),transparent 42%)}
+.v18 .masthead-inner{width:min(1180px,88%);min-height:inherit;align-items:flex-end;justify-content:flex-start;padding:0 0 clamp(3.2rem,8vh,6.5rem)}
+.v18 .masthead-sign{margin:0 0 .65rem;max-width:min(520px,46vw)}
+.v18 .masthead-sign img{width:100%;max-height:240px;object-fit:contain;object-position:left bottom}
+.v18 .masthead-slogan{font:600 clamp(.58rem,.9vw,.78rem)/1.3 var(--font-body);letter-spacing:.19em;text-transform:uppercase;color:var(--x-cream);opacity:.9;margin:0 0 0 .25rem;justify-items:start;text-shadow:none}
+.v18 .masthead-slogan span:last-child{color:var(--x-yellow)}
+.v18 .masthead-side{display:none}
+/* Áreas de actuação: placa de título + estampa + cartões amarelos. */
+.v18 .work-area{background:var(--x-deep);padding:0 0 clamp(4rem,7vw,6.5rem);isolation:isolate}
+.v18 .work-area:before{content:"";position:absolute;z-index:-1;inset:5.5rem 0 0;background:url('../images/estampa-official-1600.webp') center top/760px repeat;opacity:1;mask-image:none}
+.v18 .area-heading{font:400 clamp(2.2rem,4.5vw,4.2rem)/.95 var(--font-display);letter-spacing:.015em;text-transform:uppercase;color:var(--x-yellow);margin:0 0 2rem}
+.v18 .work-area .area-heading{display:block;width:fit-content;max-width:100%;padding:1rem 1.5rem;background:var(--x-mid);color:var(--x-cream);margin:0 0 0;transform:translateY(-1px)}
+.v18 .area-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.1rem;padding:clamp(2.3rem,5vw,4rem) 0 0}
+.v18 .area-card{display:flex;min-height:190px;align-items:flex-end;justify-content:space-between;gap:1rem;padding:1.35rem;background:var(--x-yellow);color:var(--x-deep);border-radius:var(--x-radius);text-decoration:none;font:400 clamp(1.7rem,3vw,2.7rem)/.95 var(--font-display);text-transform:uppercase;transition:transform .25s ease,background .25s ease}
+.v18 .area-card small{font:700 .65rem/1.2 var(--font-body);letter-spacing:.08em;max-width:7rem;text-align:right}
+.v18 .area-card:hover,.v18 .area-card:focus-visible{transform:translateY(-5px);background:#f0ca5a}
+.v18 .elastic-cluster,.v18 .elastic-line,.v18 .elastic-node{display:none!important}
+/* Projectos: dois cartões autónomos no castanho, sem fios nem caixa-mãe. */
+.v18 .project-area{background:var(--x-deep);padding:clamp(4.2rem,8vw,7rem) 0}
+.v18 .project-area .area-heading{white-space:normal;margin:0 0 2.2rem;color:var(--x-yellow)}
+.v18 .project-shell{background:transparent;border:0;border-radius:0;box-shadow:none;padding:0}
+.v18 .project-shell:before{display:none!important}
+.v18 .project-shell .proj-stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(1rem,2.2vw,1.8rem)}
+.v18 .project-shell .proj{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(0,1fr);align-items:center;gap:1.25rem;background:var(--x-mid);padding:clamp(1rem,2vw,1.5rem);border-radius:var(--x-radius);max-width:none;width:100%;margin:0!important}
+.v18 .project-shell .proj-media{aspect-ratio:4/5;border-radius:var(--x-radius-sm);box-shadow:none;overflow:hidden}
+.v18 .project-shell .proj-media img{object-fit:cover}
+.v18 .project-shell .proj:nth-child(2) .proj-media img{object-fit:contain;background:#eee5d8;padding:8%}
+.v18 .project-shell .btn{align-self:center;justify-self:start;white-space:normal;text-align:center;max-width:100%}
+.v18 .btn,.v18 button.btn{border-radius:var(--x-radius-sm);font-weight:750;letter-spacing:.01em;transition:transform .2s ease,filter .2s ease}
+.v18 .btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.v18 .btn.btn-red{background:var(--x-red);color:#fff}
+/* Quem sou: creme plano, título grande, intro amarelo, descrição em cartão. */
+.v18 .story-area{background:var(--x-cream);color:var(--x-brown);padding:clamp(4.5rem,9vw,8rem) 0}
+.v18 .story-area .story2-grid{display:grid;grid-template-columns:minmax(0,1fr);max-width:920px;gap:1.5rem}
+.v18 .story-area .story2-photo{display:none!important}
+.v18 .story-area .block-title{font:400 clamp(3.6rem,9vw,7.5rem)/.86 var(--font-display);color:var(--x-brown);margin:0}
+.v18 .story-area .story-intro{font:800 clamp(1.05rem,2vw,1.45rem)/1.2 var(--font-body);text-transform:uppercase;letter-spacing:.035em;color:#b48a25;margin:0 0 .5rem}
+.v18 .story-area .story-intro:before{display:none}
+.v18 .story-card{max-width:780px;background:var(--x-brown);color:#fff;padding:clamp(1.5rem,3vw,2.4rem);border-radius:var(--x-radius);box-shadow:none}
+.v18 .story-card p{color:#fff;max-width:65ch;line-height:1.75}
+.v18 .story-socials{display:flex;align-items:center;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem}
+.v18 .story-socials a{display:inline-flex;align-items:center;gap:.55rem;padding:.7rem .95rem;border:1px solid #38251f40;border-radius:var(--x-radius-sm);color:var(--x-brown);font-weight:700;text-decoration:none}
+.v18 .story-socials svg{width:19px;height:19px}
+.v18 .story-socials .substack-link{background:var(--x-yellow);border-color:var(--x-yellow)}
+.v18 .final-cta{background:var(--x-deep);padding:clamp(2.6rem,5vw,4.5rem) 0}
+.v18 .final-cta .btn{background:var(--x-red);color:#fff;border-radius:var(--x-radius-sm);padding:1.2rem 2.8rem;font-size:1.05rem}
+/* Rodapé integralmente castanho escuro, sem degradê. */
+.v18 .footer{background:var(--x-deep)!important;border:0;padding:3.2rem 0 2.6rem}
+.v18 .footer:before{display:none}
+.v18 .footer .socials a{width:44px;height:44px;border:1px solid #e7bd4855;border-radius:var(--x-radius-sm)}
+.v18 .contact-float{position:fixed;z-index:50;right:22px!important;left:auto!important;bottom:22px!important;width:56px;height:56px;border-radius:50%;padding:0;display:grid;place-items:center;background:#20b968;color:#fff;box-shadow:0 8px 28px #0005;font-size:0}
+.v18 .contact-float svg{width:26px;height:26px}
+.v18 .contact-float:after{content:none!important}
+/* Páginas internas: hero escura, assinatura presente, áreas com limites claros. */
+.v18 .masthead--page{min-height:clamp(510px,74svh,730px)}
+.v18 .masthead--page .masthead-sign{max-width:min(440px,38vw)}
+.v18 .masthead--page .masthead-side{display:grid;max-width:48%;margin-bottom:1rem}
+.v18 .masthead--page .masthead-title{font:400 clamp(2.8rem,6vw,5.5rem)/.9 var(--font-display);text-transform:uppercase;color:var(--x-cream);text-align:right;text-shadow:none}
+.v18 .interior-stamp{position:relative;isolation:isolate;padding:clamp(3.8rem,7vw,6.5rem) 0;background:var(--x-deep)}
+.v18 .interior-stamp:before{content:"";position:absolute;z-index:-1;inset:0;background:url('../images/estampa-official-1600.webp') center/760px;opacity:1;mask-image:none}
+.v18 .interior-cream{background:var(--x-cream);color:var(--x-brown);padding:clamp(4rem,8vw,7rem) 0}
+.v18 .interior-cream h2,.v18 .interior-cream h3{color:var(--x-brown)}
+.v18 .interior-cream p{color:var(--x-brown)}
+/* Direcção criativa: cartão da Jornada com layout horizontal no desktop e empilhado no telemóvel. */
+.v18 .interior-stamp .feature{display:grid;grid-template-columns:minmax(230px,.78fr) minmax(0,1.22fr);gap:clamp(1.3rem,3vw,2.4rem);align-items:center;background:var(--x-mid);padding:clamp(1rem,2.5vw,1.6rem);border-radius:var(--x-radius)}
+.v18 .interior-stamp .feature-media{display:block;border-radius:var(--x-radius-sm);overflow:hidden;aspect-ratio:4/3}
+.v18 .interior-stamp .feature-media img{width:100%;height:100%;object-fit:cover}
+.v18 .interior-stamp .feature-copy{display:grid;gap:1.25rem;align-content:center}
+.v18 .interior-stamp .feature-copy p{color:#fff;font-size:clamp(1.05rem,1.6vw,1.3rem);line-height:1.65;max-width:48ch}
+.v18 #faco .do-cluster{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;align-items:stretch}
+.v18 #faco .do-card,.v18 #faco .mini{background:var(--x-mid);color:#fff;border-radius:var(--x-radius);padding:clamp(1.4rem,3vw,2.2rem)}
+.v18 #faco .do-title{font:400 clamp(2.6rem,5vw,4rem)/.9 var(--font-display);color:var(--x-yellow);margin:0 0 1rem}
+.v18 #faco .do-text,.v18 #faco .mini p{color:#fff;line-height:1.7}
+.v18 #faco .minis{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.v18 #faco .mini h3{font:400 clamp(1.7rem,3vw,2.5rem)/.95 var(--font-display);color:var(--x-yellow)}
+.v18 .interior-cream .story2-grid{display:grid;grid-template-columns:minmax(180px,.65fr) minmax(0,1.35fr);gap:clamp(2rem,5vw,4rem);align-items:center}
+.v18 .interior-cream .story2-photo{max-width:340px}
+.v18 .interior-cream .story2-photo img{width:100%;height:auto;object-fit:contain}
+.v18 #como{background:var(--x-cream)}
+.v18 .how-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;counter-reset:how}
+.v18 .how-step,.v18 .audience-card{background:var(--x-mid);color:#fff;border:0;border-radius:var(--x-radius);padding:1.5rem}
+.v18 .how-step{counter-increment:how}
+.v18 .how-step:before{display:block;content:counter(how,decimal-leading-zero);font:400 3rem/1 var(--font-display);color:var(--x-yellow);margin-bottom:1.1rem}
+.v18 .how-step:after{display:none}
+.v18 .how-step h3,.v18 .audience-card h3{color:var(--x-yellow);font:400 1.8rem/1 var(--font-display)}
+.v18 .how-step ol{padding-left:1.2rem;color:#fff;line-height:1.65}
+.v18 .audience-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem}
+.v18 .audience-card p{color:#fff;line-height:1.7}
+.v18 #trabalho{background:var(--x-brown);color:#fff}
+.v18 #trabalho .block-title{color:var(--x-yellow)}
+/* Design: texto introdutório num cartão horizontal; especialidades em cartões verticais. */
+.v18 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:stretch}
+.v18 .tile{border:0;border-radius:var(--x-radius);padding:clamp(1.4rem,3vw,2.2rem);background:var(--x-mid);color:#fff;text-align:left;min-height:210px}
+.v18 .tile-lead{grid-column:1/-1;min-height:0;display:flex;align-items:center;background:var(--x-yellow);color:var(--x-deep);font-size:clamp(1.2rem,2vw,1.7rem);line-height:1.5}
+.v18 .tile-btn{display:flex;flex-direction:column;justify-content:flex-end;gap:.8rem;cursor:pointer}
+.v18 .tile-btn h3{font:400 clamp(2rem,3.5vw,3rem)/.95 var(--font-display);color:var(--x-yellow);margin:0}
+.v18 .tile-btn p{color:#fff;line-height:1.6}
+.v18 #portfolio{background:var(--x-cream);color:var(--x-brown)}
+.v18 #portfolio .section-head{display:flex;align-items:end;justify-content:space-between;gap:2rem;margin-bottom:1.5rem}
+.v18 #portfolio .section-head h2{font:400 clamp(3rem,7vw,6rem)/.9 var(--font-display);color:var(--x-brown);margin:0}
+.v18 #portfolio .section-head p{max-width:35ch;color:var(--x-brown)}
+.v18 .portfolio-track{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,31%);gap:1rem;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;padding:.5rem 0 1.4rem;scrollbar-color:var(--x-yellow) transparent;cursor:grab}
+.v18 .portfolio-card{scroll-snap-align:start;background:var(--x-mid);border-radius:var(--x-radius);overflow:hidden;min-width:0;color:#fff}
+.v18 .portfolio-card .media-slot{aspect-ratio:4/3;background:#4a342b;border:0;border-radius:0}
+.v18 .portfolio-card img{width:100%;height:100%;object-fit:cover}
+.v18 .portfolio-card h3{font:400 1.65rem/1 var(--font-display);padding:1rem 1.2rem;color:#fff}
+.v18 .portfolio-track:active{cursor:grabbing}
+/* Literatura: hero escura, livros no creme, informação de apoio no castanho estampado. */
+.v18 #livros{background:var(--x-cream);color:var(--x-brown)}
+.v18 #livros:before{display:none}
+.v18 #livros .block-title{color:var(--x-brown)}
+.v18 .literature-list{display:grid;gap:1.2rem}
+.v18 .literature-card{display:grid;grid-template-columns:minmax(170px,.7fr) minmax(0,1.3fr);gap:clamp(1.2rem,4vw,3rem);align-items:center;background:#e2d7c8;border-radius:var(--x-radius);padding:clamp(1.2rem,3vw,2.2rem)}
+.v18 .literature-card img{width:100%;max-height:360px;object-fit:contain}
+.v18 .literature-card .lit-ghost{color:var(--x-brown)}
+/* Login e área reservada: estrutura visual preparada para receber fotografia sem fundo vazio genérico. */
+.login,.portal-login,.auth-screen{position:relative;isolation:isolate;background:var(--x-deep)!important;min-height:100svh;overflow:hidden}
+.login:before,.portal-login:before,.auth-screen:before{content:"";position:absolute;z-index:-1;inset:0 0 0 auto;width:min(48%,680px);background:#604238 url('../assets/images/login-fotografia-placeholder.jpg') center/cover no-repeat;opacity:.95;pointer-events:none}
+/* 404 com zona fotográfica reservada. */
+.e404 .masthead-photo{background:var(--x-mid)}
+/* Administração: menos movimento, mesma grelha, hierarquia e cantos consistentes. */
+@media(max-width:800px){
+ .v18 .masthead{min-height:82svh}.v18 .masthead-inner{align-items:flex-end;padding-bottom:3.5rem}.v18 .masthead-sign{max-width:72vw}.v18 .masthead-slogan{font-size:.58rem}
+ .v18 .work-area:before{inset:4.8rem 0 0;background-size:600px}.v18 .work-area .area-heading{font-size:2.4rem;padding:.9rem 1rem}.v18 .area-grid{grid-template-columns:1fr;gap:.75rem;padding-top:1.5rem}.v18 .area-card{min-height:105px;align-items:center;padding:1.15rem 1.25rem;font-size:2.15rem}
+ .v18 .project-shell .proj-stage{grid-template-columns:1fr;gap:1rem}.v18 .project-shell .proj{grid-template-columns:minmax(110px,.75fr) minmax(0,1fr);padding:.85rem;gap:.85rem}.v18 .project-shell .proj-media{aspect-ratio:3/4}.v18 .project-shell .btn{font-size:.82rem;padding:.85rem .95rem}
+ .v18 .story-area .story2-grid{grid-template-columns:1fr;gap:1rem}.v18 .story-area .block-title{font-size:4.4rem}.v18 .story-area .story-intro{font-size:.95rem}.v18 .story-card{padding:1.2rem}.v18 .story-socials{gap:.5rem}.v18 .story-socials a{font-size:.8rem;padding:.65rem .75rem}
+ .v18 .masthead--page .masthead-side{display:grid;max-width:58%;margin-bottom:.4rem}.v18 .masthead--page .masthead-sign{max-width:48vw}.v18 .masthead--page .masthead-title{font-size:clamp(2.1rem,9vw,3.2rem)}
+ .v18 .interior-stamp .feature{grid-template-columns:1fr;gap:1rem}.v18 .interior-stamp .feature-media{aspect-ratio:16/9}.v18 .interior-stamp .feature-copy{gap:.8rem}.v18 #faco .do-cluster{grid-template-columns:1fr}.v18 #faco .minis{grid-template-columns:1fr 1fr}.v18 .interior-cream .story2-grid{grid-template-columns:1fr}.v18 .interior-cream .story2-photo{max-width:220px}
+ .v18 .how-grid{grid-template-columns:1fr;gap:.8rem}.v18 .audience-grid{grid-template-columns:1fr}.v18 .tiles{grid-template-columns:1fr}.v18 .tile-lead{grid-column:auto;min-height:130px}.v18 .tile{min-height:160px}.v18 #portfolio .section-head{display:block}.v18 .portfolio-track{grid-auto-columns:84%}.v18 .literature-card{grid-template-columns:110px 1fr;gap:1rem}.v18 .login:before,.v18 .portal-login:before,.v18 .auth-screen:before{inset:0 0 auto;height:34%;width:100%}
+}
+@media(prefers-reduced-motion:reduce){.v18 *,.v18 *:before,.v18 *:after{scroll-behavior:auto!important;animation:none!important;transition-duration:.01ms!important}}
+/* Direcção criativa — a secção de processo é castanha; o trabalho em vídeo é creme. */
+.v18 #faco{background:var(--x-deep)}
+.v18 #como{background:var(--x-deep);color:var(--x-cream)}
+.v18 #como .block-title{color:var(--x-yellow)}
+.v18 #como .how-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.v18 #como .how-step{background:var(--x-mid);border-radius:var(--x-radius);padding:1.5rem}
+.v18 #como .how-step:before{content:counter(how,decimal-leading-zero)}
+.v18 #como .how-step h3{font:400 1.7rem/1 var(--font-display);color:var(--x-yellow)}
+.v18 #como .how-step p{color:#fff;line-height:1.7}
+.v18 #como .audience-grid{margin-top:1rem}
+.v18 #trabalho{background:var(--x-cream);color:var(--x-brown)}
+.v18 #trabalho .block-title{color:var(--x-brown)}
+@media(max-width:800px){.v18 #como .how-grid{grid-template-columns:1fr}.v18 #como .how-step{padding:1.2rem}}
+/* Sem degradês decorativos: a fotografia mantém apenas uma película uniforme para legibilidade. */
+.v18 .masthead-photo:after{background:rgba(20,10,4,.16)}
