@@ -1,2 +1,0 @@
-Estes scripts do Google ficaram como alternativa antiga. Desde a v11.0 os formulários gravam no
-CRM (Supabase) através de /api/form. Não é preciso publicar nenhum destes scripts.
