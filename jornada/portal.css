@@ -1,0 +1,189 @@
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;500;600;700;800&display=swap');
+:root{color-scheme:dark;--bg:#17110f;--panel:#241a17;--panel2:#30231e;--ink:#f5eee8;--muted:#b9a9a0;--accent:#e3a45d;--line:#49362e;--red:#a94f3d}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}button,input,textarea{font:inherit}button{cursor:pointer}.loading,.center{min-height:100vh;display:grid;place-content:center;text-align:center;padding:24px}.shell{min-height:100vh}.top{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px clamp(18px,4vw,56px);border-bottom:1px solid var(--line);background:#1d1512;position:sticky;top:0;z-index:5}.brand{font-weight:800;letter-spacing:.14em}.brand small{display:block;color:var(--muted);font-weight:400;letter-spacing:0}.logout,.nav button,.action{border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);padding:9px 15px}.nav{display:flex;gap:8px;flex-wrap:wrap}.nav button.active,.action.primary{background:var(--accent);color:#241711;border-color:var(--accent);font-weight:700}.layout{display:grid;grid-template-columns:230px minmax(0,1fr);max-width:1440px;margin:auto}.side{padding:28px 18px;border-right:1px solid var(--line)}.side button{display:block;width:100%;text-align:left;padding:12px;border:0;border-radius:9px;background:transparent;color:var(--muted);margin:3px 0}.side button.active,.side button:hover{background:var(--panel2);color:var(--ink)}.content{padding:clamp(22px,4vw,56px);min-width:0}.eyebrow{color:var(--accent);text-transform:uppercase;letter-spacing:.14em;font-size:.75rem;font-weight:700}h1,h2,h3{line-height:1.15}h1{font-size:clamp(2rem,5vw,3.8rem);margin:.4em 0}h2{font-size:1.7rem}p{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:20px;min-width:0}.card h3{margin:.2em 0 .5em}.card p{margin:.5em 0}.pill{display:inline-block;padding:4px 9px;border:1px solid var(--line);border-radius:99px;color:var(--accent);font-size:.78rem}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}.toolbar input,.field input,.field textarea{background:#100c0b;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:11px;width:100%}.toolbar input{max-width:420px}.field{display:block;margin:14px 0}.field span{display:block;margin-bottom:6px;color:var(--muted)}.map{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;padding:18px 0}.map-node{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:16px;position:relative}.map-node small{color:var(--accent)}.map-node p{font-size:.92rem}.relation{font-size:.8rem;color:var(--accent);padding-top:8px;border-top:1px solid var(--line);margin-top:10px}.empty{border:1px dashed var(--line);border-radius:12px;padding:25px;color:var(--muted)}.error{color:#ffb3a7}.notice{padding:12px 15px;border-radius:10px;background:#34251d;color:#f2c28c;margin:12px 0}.auth{width:min(440px,calc(100% - 32px));margin:10vh auto;background:var(--panel);padding:30px;border:1px solid var(--line);border-radius:18px}.auth .action{width:100%;margin-top:12px}.link{color:var(--accent)}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.muted{color:var(--muted)}@media(max-width:760px){.top{align-items:flex-start;flex-direction:column}.layout{display:block}.side{display:flex;gap:5px;overflow:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px}.side button{white-space:nowrap;width:auto}.content{padding:24px 18px}}
+.card.clickable{cursor:pointer;transition:transform .15s,border-color .15s}.card.clickable:hover,.card.clickable:focus-visible{transform:translateY(-2px);border-color:var(--accent);outline:none}.links{padding-left:1.1rem}.links li{margin:.3rem 0}
+
+/* v13: série, capítulos, imagens */
+.home-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:1.2rem;align-items:start;margin-top:1.2rem}
+.home-main{display:grid;gap:1.2rem}.home-side{position:sticky;top:1rem}
+@media(max-width:980px){.home-grid{grid-template-columns:1fr}.home-side{position:static}}
+.series-card{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.series-card:not(:has(.series-img)){grid-template-columns:1fr}
+.series-img{width:100%;height:100%;min-height:200px;object-fit:cover;display:block}
+.series-body{padding:1.4rem;display:grid;gap:.6rem;align-content:center}.series-body h2{margin:0}.series-body p{margin:0;color:var(--muted)}
+@media(max-width:700px){.series-card{grid-template-columns:1fr}.series-img{min-height:0;aspect-ratio:16/9;height:auto}}
+.card .chapter-img,.card .module-img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:9px;display:block;margin-bottom:.7rem}
+.cover{width:100%;max-height:360px;object-fit:cover;border-radius:12px;display:block;margin:.6rem 0 1rem}
+.lead{font-size:1.1rem;color:var(--ink)}.prose p{margin:.6rem 0}
+.map-node .node-img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:8px;display:block;margin-bottom:.6rem}
+
+/* Banner de cookies e janela de termos (o portal não carrega o site.css) */
+.modal{position:fixed;inset:0;background:rgba(16,9,6,.87);z-index:120;display:none;align-items:center;justify-content:center;padding:1rem}
+.modal.open{display:flex}
+.modal .dialog{position:relative;width:min(760px,100%);max-height:88vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.5rem}
+.modal .dialog-close{position:absolute;top:.6rem;right:.6rem;background:none;border:1px solid var(--line);color:var(--ink);border-radius:999px;width:2.2rem;height:2.2rem;cursor:pointer}
+.cookie-banner{position:fixed;left:16px;right:16px;bottom:16px;z-index:110;background:var(--panel2);border:1px solid var(--accent);border-radius:16px;padding:1rem 1.2rem;display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.cookie-banner[hidden]{display:none}
+.cookie-banner p{margin:0;max-width:720px;color:var(--muted);font-size:.85rem}
+.cookie-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.cookie-actions button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:.6rem 1rem;font-weight:600;cursor:pointer}
+.cookie-actions button:first-child{background:var(--accent);color:#17110f;border-color:var(--accent)}
+.series-body .pill,.card .pill{justify-self:start;width:fit-content}
+.card .chapter-img,.card .module-img{max-height:260px}
+
+.preview-bar{background:var(--accent);color:#17110f;padding:.6rem 1rem;font-size:.85rem;font-weight:600;text-align:center}
+.preview-bar a{color:inherit;text-decoration:underline;margin-left:.6rem}
+:root{--bg:#2a1800;--panel:#37220a;--panel2:#44290d;--line:#5a3a14;--ink:#f7f4ef;--accent:#e7bd48;--muted:#c9b8a4}
+
+/* v15: entrada */
+.auth{min-height:100svh;max-width:none;width:100%;margin:0;display:flex;align-items:flex-end;justify-content:center;padding:45svh 20px 32px;box-sizing:border-box;background:linear-gradient(rgba(42,24,0,.1),#2a1800 85%),url(../assets/images/xirimbimbi-retrato.jpg) 60% 0/cover}
+.auth-box{width:min(420px,100%);color:#f7f4ef}
+.escolhas{display:flex;flex-direction:column;gap:12px}
+.escolhas .e1{order:1}.escolhas .e2{order:2}.escolhas .e3{order:3}
+.escolhas details{border:1px solid rgba(247,244,239,.45);background:rgba(42,24,0,.88);padding:0 16px}
+.escolhas details[open]{padding-bottom:16px}
+.escolhas summary{padding:16px 0;cursor:pointer;font-weight:700;list-style:none}
+.escolhas .e1{background:#c83b32}
+
+/* v16: blocos editoriais */
+.shell button,.shell .action,.shell .card,.shell .map-node,.shell .notice{border-radius:0}
+.portas{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.porta{min-height:220px;display:flex;flex-direction:column;justify-content:flex-end;text-align:left;padding:22px;border:0;cursor:pointer;box-shadow:8px 8px 0 #4a2e10;transition:transform .25s,box-shadow .25s}
+.porta strong{font:400 clamp(2.2rem,8vw,3.4rem)/.95 'Bebas Neue',Impact,sans-serif}
+.porta:hover{transform:translate(-4px,-4px);box-shadow:14px 14px 0 #e7bd48}
+.porta:active,.faixa-mapa:active,.map-nav button:active{transform:translate(2px,2px)}
+.p-red{background:#c83b32;color:#f7f4ef}.p-cream{background:#f7f4ef;color:#2a1800}
+.capitulos{list-style:none;padding:0;display:grid;gap:28px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.capitulos li{display:flex;flex-direction:column;gap:12px;background:#38250d;padding:18px;border-top:6px solid #e7bd48}
+.capitulos .num{font:400 5rem/.85 'Bebas Neue',Impact,sans-serif;color:#e7bd48}
+.capitulos h2{margin:0}
+.previa{display:block;position:relative;min-height:120px;background:#2a1800;border:1px solid #6b5332}
+.previa img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.previa span{position:absolute;left:0;bottom:0;background:#f7f4ef;color:#2a1800;font-weight:700;padding:8px 14px}
+.faixa-mapa{margin-top:auto;padding:16px;border:0;background:#e7bd48;color:#2a1800;font-weight:700;cursor:pointer}
+.map-nav{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5;background:#2a1800;padding:8px 0}
+.map-nav button{width:56px;height:48px;border:1px solid #e7bd48;background:transparent;color:#f7f4ef;font-size:22px;cursor:pointer}
+
+/* v17 */
+.shell button,.shell .action,.auth button,.escolhas summary{border-radius:999px}.porta,.shell .card,.shell .map-node,.capitulos li,.escolhas details,.shell .notice{border-radius:22px!important;box-shadow:none}.previa,.faixa-mapa{border-radius:14px!important;overflow:hidden}.auth input,.shell input{border-radius:12px}
+
+/* v18 — identidade visual partilhada com o site pessoal */
+:root{--bg:#2a1800;--panel:#38251f;--panel2:#493129;--ink:#f7f4ef;--muted:#d0c0b1;--accent:#e7bd48;--line:#76502a;--red:#c83b32}
+body{background:linear-gradient(135deg,#2a1800f2,#2a1800c9),url('../assets/images/xirimbimbi-retrato.jpg') center/cover fixed,#2a1800;font-family:Montserrat,Arial,sans-serif}
+.top{background:#2a1800e8;backdrop-filter:blur(12px);border-bottom-color:#e7bd4833}.card,.series-card,.auth{box-shadow:0 18px 50px #120a0870;border:1px solid #e7bd4833}.auth{background:linear-gradient(180deg,#2a180099,#2a1800 88%),url('../assets/images/xirimbimbi-retrato.jpg') 58% 10%/cover!important}.auth-box{background:#2a1800df;padding:1.5rem;border:1px solid #e7bd4844;border-radius:22px;backdrop-filter:blur(8px)}.action.primary,.nav button.active{background:#e7bd48;color:#2a1800}.logout,.nav button,.action{border-radius:999px}.card,.map-node,.series-card{border-radius:20px}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* v19 — área de membros alinhada com o sistema editorial do site */
+:root{--bg:#2a1800;--panel:#38251f;--panel2:#493129;--ink:#eee5d8;--muted:#d0c0b1;--accent:#e7bd48;--line:#76502a;--red:#c83b32}
+body{background:#2a1800;color:#eee5d8;font-family:Montserrat,Arial,sans-serif}
+.top{background:#2a1800;border-bottom:1px solid #e7bd4844;box-shadow:none}
+.layout{max-width:1480px}.side{background:#2a1800;border-right:1px solid #76502a}.side button{border-radius:9px!important;padding:12px 13px}.side button.active,.side button:hover{background:#493129;color:#e7bd48}
+.content{padding:clamp(22px,4vw,58px)}.content h1,.content h2,.content h3{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;letter-spacing:.02em;color:#e7bd48}.card,.map-node,.series-card,.auth,.modal .dialog,.notice,.empty{border-radius:13px!important;box-shadow:none;border:1px solid #76502a;background:#38251f}.card p,.series-body p,.map-node p{color:#eee5d8}.action,.logout,.nav button,.side button{border-radius:9px!important}.action.primary,.nav button.active{background:#e7bd48;color:#2a1800;border-color:#e7bd48}.auth{border-radius:14px!important;padding:clamp(22px,4vw,34px);background:#38251f!important;max-width:470px;min-height:0;margin:0 auto}.auth-box{border:0;background:transparent;padding:0;backdrop-filter:none}.auth input,.field input,.field textarea,.toolbar input{border-radius:8px!important;background:#241a17;border-color:#76502a}.preview-bar{background:#e7bd48;color:#2a1800}
+@media(max-width:760px){.top{padding:14px 16px}.content{padding:22px 16px}.side{background:#2a1800}.auth{margin:5vh auto}}
+/* Fotografia provisória na entrada: manter área visual substituível por retrato final. */
+.auth{background:linear-gradient(180deg,rgba(42,24,0,.08) 0%,rgba(42,24,0,.34) 34%,#2a1800 78%),url('../assets/images/xirimbimbi-retrato.jpg') 58% 12%/cover!important;min-height:100svh;max-width:none;width:100%;display:flex;align-items:flex-end;justify-content:center;padding:42svh 20px 30px}
+.auth-box{width:min(470px,100%);padding:1.4rem;background:rgba(42,24,0,.94);border:1px solid #e7bd4844;border-radius:13px;backdrop-filter:blur(8px)}
+.auth{background-image:url('../assets/images/xirimbimbi-retrato.jpg')!important;background-color:#2a1800!important}
+/* v20: navegação compacta e conteúdo por capítulo. */
+.nav-icon{display:inline-grid;place-items:center;width:24px;height:24px;font-size:1.25rem;line-height:1}
+.side{width:220px;max-width:82vw}
+.side button{display:flex;align-items:center;gap:12px;width:100%;border-radius:9px!important}
+.chapter-home .row{flex-wrap:wrap;margin-top:1rem}
+.home-chapters{margin-top:2rem}
+.home-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.home-section-head h2{margin-bottom:1rem}
+.home-section-head>span{color:var(--muted);font-size:.85rem}
+.home-library{margin-top:1.2rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.home-library h2{margin:.25rem 0}
+.home-library p{margin:.25rem 0}
+.chapter-map-preview{margin:1.5rem 0;padding:1.2rem;background:var(--panel);border:1px solid var(--line);border-radius:13px}
+.chapter-map-preview img,.map-full-image img{display:block;width:100%;height:auto;max-height:75vh;object-fit:contain;border-radius:9px;background:#241a17}
+.chapter-map-preview .action{margin-top:1rem}
+.map-full-image{margin:1.5rem 0}
+.account-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.account-details>div{display:grid;gap:.3rem;padding:1rem;background:var(--panel2);border-radius:9px;min-width:0}
+.account-details span{color:var(--muted);font-size:.8rem}
+.account-details strong{overflow-wrap:anywhere;color:var(--ink)}
+.account-security{margin-top:1rem;max-width:560px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.side{position:sticky;top:72px;z-index:4;display:flex;flex-wrap:nowrap;overflow-x:auto;width:100%;max-width:none;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line);background:var(--bg)}.side button{width:auto;flex:0 0 auto;padding:9px 11px}.side button span:last-child{white-space:nowrap}.account-details{grid-template-columns:1fr}}
+.nav-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.auth{background-image:url('../assets/images/xirimbimbi-retrato.jpg')!important;background-color:#2a1800!important}
+/* v20: fundo plano, sem camadas em degradé. */
+body{background:#2a1800!important}
+.auth{background-image:url('../assets/images/xirimbimbi-retrato.jpg')!important;background-position:58% 12%;background-size:cover}
+.auth-box{background:#2a1800;padding:1.5rem;border:1px solid #76502a;border-radius:13px;backdrop-filter:none}
+.auth .escolhas details{margin:.8rem 0;border:1px solid #76502a;border-radius:9px;background:#38251f;overflow:hidden}
+.auth .escolhas summary{display:block;cursor:pointer;padding:1rem 1.1rem;color:#eee5d8;font-weight:700;list-style:none}
+.auth .escolhas summary::-webkit-details-marker{display:none}
+.auth .escolhas summary:after{content:'+';float:right;color:#e7bd48;font-size:1.3rem;line-height:1}
+.auth .escolhas details[open] summary:after{content:'−'}
+/* v21 — navegação e detalhes sem sinais de mais/menos. */
+.side button[data-section="inicio"]{width:48px;min-width:48px;height:48px;display:grid;place-items:center;padding:8px}
+.side .nav-icon{display:inline-grid;place-items:center;width:22px;height:22px}
+.side .nav-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.side button[data-section="favoritos"],.side button[data-section="conta"],.side button[data-section="ajuda"]{display:flex;align-items:center;gap:10px}
+.shell details>summary:after,.auth .escolhas summary:after,.auth .escolhas details[open] summary:after{content:none!important;display:none!important}
+.shell details>summary{cursor:pointer;transition:color .18s ease,background .18s ease}
+.shell details[open]>summary{color:#e7bd48}
+
+/* v22: entrada, pré-visualização de carregamento, temporadas e biblioteca por tipo. */
+.auth{background:#2a1800 url(../assets/images/jornada-lupa-vertical.jpg) 50% 0/cover!important;min-height:100svh;max-width:none;width:100%;margin:0;border:0!important;border-radius:0!important;box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:40svh 20px 36px}
+.auth-box{width:min(440px,100%);background:none!important;border:0!important;padding:0;box-shadow:none}
+.auth h1{font:400 clamp(4rem,19vw,6rem)/.9 'Bebas Neue',Impact,sans-serif;text-align:center;color:#f7f4ef;margin:0 0 22px;text-shadow:0 3px 18px #000}
+.auth .escolhas{gap:12px}
+.auth .escolhas details{margin:0;border:0!important;border-radius:12px!important;background:#38251f!important;padding:0 18px}
+.auth .escolhas details[open]{padding-bottom:18px}
+.auth .escolhas summary{text-align:center;padding:19px 0;border-radius:0;font-weight:800;text-transform:uppercase;letter-spacing:.07em;font-size:.85rem}
+.auth .escolhas .e1{background:#c83b32!important}.auth .escolhas .e3{background:#e7bd48!important}.auth .escolhas .e3 summary{color:#2a1800}
+.auth .escolhas .e3[open]{background:#38251f!important}.auth .escolhas .e3[open] summary{color:#e7bd48}
+.auth .escolhas .e1 .action.primary{background:#2a1800;color:#f7f4ef;border-color:#2a1800}
+.auth .escolhas .e1 .link{color:#fff}
+.sk-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sk{display:block;background:#4a3128;border-radius:12px;animation:sk 1.2s ease-in-out infinite alternate}
+@keyframes sk{to{opacity:.45}}
+.sk-pill{width:90px;height:36px}.sk-nav{height:44px;min-width:76px;margin:4px}.sk-title{height:56px;width:55%;margin-bottom:24px}.sk-season{height:88px;margin-bottom:14px}.sk-lib{height:96px}
+.chev{display:inline-block;width:11px;height:11px;border:solid currentColor;border-width:2.5px 2.5px 0 0;transform:rotate(45deg);flex:none}.chev.left{transform:rotate(-135deg)}
+.season{margin-bottom:14px}
+.shell .season-head,.shell .home-library{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;text-align:left;border:0;border-radius:16px!important;padding:22px;color:#2a1800;background:#e7bd48}
+.season-head span{font:400 2.8rem/1 'Bebas Neue',Impact,sans-serif}
+.season.open .season-head .chev{transform:rotate(135deg)}
+.season-body{display:grid;gap:14px;padding:14px 0}
+.chapter-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr))}
+.chapter-card{display:flex;flex-direction:column;gap:10px}
+.chapter-card .num{font:400 3.2rem/1 'Bebas Neue',Impact,sans-serif;color:#e7bd48}
+.chapter-card h3{font-size:2rem;margin:0}.chapter-card p{margin:0}
+.map-thumb{border:0;padding:0;background:#241a17;overflow:hidden;border-radius:12px!important}
+.map-thumb img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.chapter-actions{display:grid;gap:8px;margin-top:auto;text-align:center}.chapter-actions a{text-decoration:none}
+.shell .faixa-mapa{background:transparent;color:#e7bd48;border:1px solid #e7bd48;margin:0;padding:9px 15px}
+.shell .home-library{margin-top:24px;background:#493129;color:#f7f4ef}
+.home-library span{display:grid}.home-library strong{font:400 2.2rem/1.1 'Bebas Neue',Impact,sans-serif;color:#e7bd48}
+.cat-menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.shell .cat-menu button{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;padding:20px 16px;border:1px solid #76502a;border-radius:16px!important;background:#38251f;color:#f7f4ef}
+.cat-menu button:hover{border-color:#e7bd48}
+.cat-menu svg{width:34px;height:34px;fill:none;stroke:#e7bd48;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.cat-menu strong{font:400 1.7rem/1 'Bebas Neue',Impact,sans-serif}.cat-menu small{color:#d0c0b1}
+.cat-bar{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.shell .cat-bar button{flex:none;border:1px solid #76502a;background:none;color:#f7f4ef;padding:9px 16px}
+.shell .cat-bar button.active{background:#e7bd48;color:#2a1800;border-color:#e7bd48;font-weight:700}
+.lib-img{width:100%;max-height:200px;object-fit:cover;border-radius:9px}
+.fav{display:inline-flex;align-items:center;gap:8px}.fav svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8}.fav.on svg{fill:#e7bd48;stroke:#e7bd48}
+body{min-height:100svh}
+.auth button.link{background:none;border:0;border-radius:0;padding:0;width:auto;font:inherit;color:#e7bd48;text-decoration:underline}
+.auth .escolhas .e3 .grid{display:grid;grid-template-columns:1fr;gap:8px}
+.auth .escolhas .e3 a.action{display:block;margin:0;text-align:center;text-decoration:none;font-weight:700}
+.map-thumb img{object-fit:contain}
+/* v23: topo só com casa e menu */
+.shell .layout{display:block;max-width:1100px;margin:auto}
+.shell .top{flex-direction:row;align-items:center;justify-content:space-between;padding:12px 16px;z-index:20}
+.top-nav{display:flex;gap:8px}
+.shell .icon-btn{width:46px;height:46px;display:grid;place-items:center;padding:0;border:1px solid #76502a;border-radius:12px!important;background:none;color:#eee5d8}
+.shell .icon-btn.active{background:#e7bd48;border-color:#e7bd48;color:#2a1800}
+.icon-btn svg,.member-menu svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.burger,.burger:before,.burger:after{display:block;width:20px;height:2px;background:currentColor}
+.burger{position:relative}.burger:before,.burger:after{content:"";position:absolute;left:0}.burger:before{top:-6px}.burger:after{top:6px}
+.member-menu{position:absolute;right:12px;top:100%;width:min(300px,calc(100vw - 24px));max-height:calc(100svh - 90px);overflow:auto;display:grid;gap:4px;padding:10px;background:#38251f;border:1px solid #76502a;border-radius:16px;box-shadow:0 20px 44px #0008}
+.member-menu[hidden]{display:none}
+.shell .member-menu button{display:flex;align-items:center;gap:14px;text-align:left;padding:13px 14px;border:0;border-radius:10px!important;background:none;color:#eee5d8}
+.shell .member-menu button.active{background:#493129;color:#e7bd48;font-weight:700}
+.member-menu small{padding:10px 14px 2px;color:#d0c0b1;border-top:1px solid #76502a;overflow-wrap:anywhere}
+.shell .member-menu .action{justify-content:center;border:1px solid #76502a}

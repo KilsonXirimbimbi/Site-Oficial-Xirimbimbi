@@ -1,0 +1,150 @@
+// Webhook da Hotmart (versão 2.0.0). Concede/retira o acesso à Jornada.
+// Segurança: valida o cabeçalho X-HOTMART-HOTTOK; idempotente (cada evento só é processado uma vez);
+// um "aprovado" atrasado nunca desfaz um reembolso/chargeback que já tenha chegado.
+import { json, rest, safeEqual } from '../_lib/supabase.js';
+import { findUserId, generateLink, sendAccessEmail } from '../_lib/access.js';
+
+const GRANT = new Set(['PURCHASE_APPROVED', 'PURCHASE_COMPLETE']);
+const REVOKE = { PURCHASE_REFUNDED: 'refunded', PURCHASE_CHARGEBACK: 'revoked', PURCHASE_CANCELED: 'revoked', PURCHASE_CANCELLED: 'revoked' };
+
+export async function onRequestPost({ request, env }) {
+  const token = request.headers.get('x-hotmart-hottok') || '';
+  if (!env.HOTMART_HOTTOK || !(await safeEqual(token, env.HOTMART_HOTTOK))) return json({ ok: false }, 401);
+
+  let p;
+  try { p = await request.json(); } catch (e) { return json({ ok: false }, 400); }
+
+  const event = String(p.event || '');
+  const data = p.data || {};
+  const productId = String((data.product && data.product.id) || '');
+  const buyer = data.buyer || {};
+  const email = String(buyer.email || '').trim().toLowerCase();
+  const transaction = String((data.purchase && (data.purchase.transaction || data.purchase.transaction_id)) || '');
+  const eventId = String(p.id || (event + ':' + transaction));
+  if (!event || !eventId) return json({ ok: true, ignored: 'sem evento' });
+
+  try {
+    // Idempotência recuperável: um evento que ficou em "recebido"/"erro"
+    // após uma falha pode ser tentado novamente pela Hotmart.
+    const mark = (status, detail) => rest(env, 'webhook_events', {
+      method: 'PATCH',
+      query: `?provider=eq.hotmart&event_id=eq.${encodeURIComponent(eventId)}`,
+      body: { status, detail: String(detail || '').slice(0, 300) }
+    });
+    const ins = await rest(env, 'webhook_events', {
+      method: 'POST', prefer: 'return=minimal',
+      body: { provider: 'hotmart', event_id: eventId, event_type: event, external_reference: transaction ? 'hotmart-' + transaction : null, status: 'recebido' }
+    });
+    if (ins.status === 409) {
+      const prior = await rest(env, 'webhook_events', {
+        query: `?select=status&provider=eq.hotmart&event_id=eq.${encodeURIComponent(eventId)}&limit=1`
+      });
+      const state = prior.data && prior.data[0] && prior.data[0].status;
+      if (['processado', 'ignorado', 'produto_sem_ligacao', 'dados_incompletos'].includes(state)) {
+        return json({ ok: true, duplicate: true });
+      }
+      // "recebido" ou "erro": retoma o processamento.
+    } else if (!ins.ok) {
+      return json({ ok: false }, 500);
+    }
+
+    if (!GRANT.has(event) && !(event in REVOKE)) { await mark('ignorado', event); return json({ ok: true }); }
+
+    // o produto tem de estar ligado no painel (Produtos > identificador Hotmart)
+    const prod = await rest(env, 'products', { query: `?select=id,kind&hotmart_product_id=eq.${encodeURIComponent(productId)}&limit=1` });
+    if (!prod.ok || !prod.data || !prod.data.length || prod.data[0].kind !== 'journey') {
+      await mark('produto_sem_ligacao', productId);
+      return json({ ok: true });
+    }
+    if (!transaction || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { await mark('dados_incompletos', 'email/transacao'); return json({ ok: true }); }
+
+    const ref = 'hotmart-' + transaction;
+
+    if (event in REVOKE) {
+      const found = await rest(env, 'journey_entitlements', { query: `?select=id&source=eq.hotmart&external_reference=eq.${encodeURIComponent(ref)}` });
+      if (!found.ok) throw new Error('consulta_acesso_falhou');
+      if (found.data && found.data.length) {
+        const revoked = await rest(env, 'journey_entitlements', {
+          method: 'PATCH',
+          query: `?source=eq.hotmart&external_reference=eq.${encodeURIComponent(ref)}`,
+          body: { status: REVOKE[event] }
+        });
+        if (!revoked.ok) throw new Error('revogacao_falhou');
+      } else {
+        // Se o reembolso chegar primeiro, aguarda a conta existir para gravar a revogação.
+        const uid = await rest(env, 'rpc/admin_find_user', { method: 'POST', body: { p_email: email } });
+        if (!uid.ok) throw new Error('consulta_utilizador_falhou');
+        // Mesmo sem conta criada, o evento fica guardado com a referência externa.
+        // A aprovação posterior consulta este registo antes de conceder o acesso.
+        if (uid.data) {
+          const tombstone = await rest(env, 'journey_entitlements', {
+            method: 'POST', prefer: 'resolution=ignore-duplicates,return=minimal',
+            query: '?on_conflict=user_id,source,external_reference',
+            body: { user_id: uid.data, source: 'hotmart', external_reference: ref, status: REVOKE[event] }
+          });
+          if (!tombstone.ok) throw new Error('registo_revogacao_falhou');
+        }
+      }
+      await mark('processado', event);
+      return json({ ok: true });
+    }
+
+    // Uma revogação/reembolso já recebido para esta transacção prevalece,
+    // mesmo que tenha chegado antes da criação da conta do comprador.
+    const priorRevocation = await rest(env, 'webhook_events', {
+      query: `?select=event_type&provider=eq.hotmart&external_reference=eq.${encodeURIComponent(ref)}&event_type=in.(PURCHASE_REFUNDED,PURCHASE_CHARGEBACK,PURCHASE_CANCELED,PURCHASE_CANCELLED)&limit=1`
+    });
+    if (!priorRevocation.ok) throw new Error('consulta_eventos_anteriores_falhou');
+    if (priorRevocation.data && priorRevocation.data.length) {
+      await mark('ignorado', 'transaccao com revogacao anterior');
+      return json({ ok: true });
+    }
+
+    // concessão
+    // Conta: usa a existente ou cria uma nova. O link é gerado aqui e o e-mail sai SEMPRE pelo Resend
+    // (o mesmo caminho do painel), em vez do SMTP do Supabase Auth.
+    const buyerName = String(buyer.name || '').slice(0, 120);
+    let userId = await findUserId(env, email);
+    const invited = !userId;
+    const link = await generateLink(env, { type: invited ? 'invite' : 'recovery', email, name: buyerName });
+    if (!link.ok) { await mark('erro_convite', 'link_' + link.status); return json({ ok: false }, 500); } // 500: a Hotmart repete a tentativa
+    userId = userId || (link.user && link.user.id);
+    if (!userId) { await mark('erro_convite', 'sem_utilizador'); return json({ ok: false }, 500); }
+
+    // nunca reactivar o que já foi reembolsado/revogado para esta transacção
+    const prev = await rest(env, 'journey_entitlements', { query: `?select=status&user_id=eq.${userId}&source=eq.hotmart&external_reference=eq.${encodeURIComponent(ref)}` });
+    if (prev.ok && prev.data && prev.data.length && ['refunded', 'revoked'].includes(prev.data[0].status)) {
+      await mark('ignorado', 'transaccao ja ' + prev.data[0].status); return json({ ok: true });
+    }
+    const granted = await rest(env, 'journey_entitlements', {
+      method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+      query: '?on_conflict=user_id,source,external_reference',
+      body: { user_id: userId, source: 'hotmart', external_reference: ref, status: 'active' }
+    });
+    if (!granted.ok) throw new Error('concessao_acesso_falhou');
+    // Envia o e-mail de acesso. Se falhar, o evento fica em "erro" e a Hotmart volta a tentar
+    // (a concessão acima é idempotente, por isso repetir é seguro).
+    await sendAccessEmail(env, { email, actionLink: link.link, name: buyerName, kind: invited ? 'invite' : 'existing' });
+    // Registo financeiro (melhor esforço; nunca bloqueia o acesso). Os campos de preço vêm do payload da Hotmart.
+    try {
+      const price = (data.purchase && data.purchase.price) || {};
+      const amount = Number(price.value);
+      const cur = String(price.currency_value || price.currency || '').toUpperCase();
+      if (isFinite(amount) && amount >= 0 && /^[A-Z]{3}$/.test(cur)) {
+        await rest(env, 'financial_transactions', { method: 'POST', prefer: 'resolution=ignore-duplicates,return=minimal', query: '?on_conflict=provider,external_reference,transaction_type', body: { provider: 'hotmart', external_reference: ref, user_id: userId, product_id: prod.data[0].id, transaction_type: 'sale', amount, currency: cur, occurred_at: new Date().toISOString() } });
+      }
+    } catch (_) {}
+    await mark('processado', invited ? 'convidado' : 'acesso_concedido');
+    return json({ ok: true });
+  } catch (e) {
+    // Não deixar o evento preso como recebido: uma notificação repetida poderá retomar.
+    try {
+      await rest(env, 'webhook_events', {
+        method: 'PATCH',
+        query: `?provider=eq.hotmart&event_id=eq.${encodeURIComponent(eventId)}`,
+        body: { status: 'erro', detail: String(e && e.message || 'falha').slice(0, 300) }
+      });
+    } catch (_) {}
+    return json({ ok: false }, 500); // a Hotmart pode voltar a tentar
+  }
+}
