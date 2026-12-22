@@ -1,0 +1,160 @@
+/* Xirimbimbi v20 — ajustes de composição, sem alterar a identidade ou a arquitectura. */
+:root{--x-deep:#2a1800;--x-brown:#38251f;--x-mid:#604238;--x-cream:#eee5d8;--x-yellow:#e7bd48;--x-red:#c83b32;--x-radius:13px}
+.v18 .masthead{min-height:min(900px,100svh);height:min(900px,100svh);max-height:900px;background:var(--x-deep)}
+.v18 .masthead-photo:after{background:rgba(20,10,4,.18)!important}
+.v18 .masthead-inner{width:min(1180px,88%);min-height:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4rem 0 3rem;gap:1.1rem}
+.v18 .masthead-sign{width:min(560px,58vw);max-width:560px;margin:0 auto!important;transform:translateY(-1.2rem)}
+.v18 .masthead-sign img{width:100%;max-height:230px;object-fit:contain;object-position:center;filter:none}
+.v18 .masthead-slogan{font:600 clamp(.9rem,1.2vw,1.1rem)/1.2 var(--font-body);letter-spacing:.15em;text-transform:uppercase;color:#fff!important;opacity:1;margin:0 0 0 auto;align-self:flex-end;transform:translateY(-.6rem);text-shadow:none}
+.v18 .masthead-slogan span,.v18 .masthead-slogan span:last-child{color:#fff!important}
+/* Home: bandas sólidas intercaladas com a estampa. */
+.v20-work{padding:0!important;background:var(--x-deep)!important}
+.v20-work:before{display:none!important}
+.v20-section-band{background:var(--x-brown);padding:clamp(2rem,4vw,3.3rem) 0}
+.v20-work .area-heading,.v20-projects .area-heading{display:block!important;width:100%!important;max-width:none!important;background:transparent!important;padding:0!important;margin:0 0 1.5rem!important;color:#fff!important;font:400 clamp(2.4rem,5vw,4.4rem)/.9 var(--font-display)!important;text-transform:uppercase}
+.v20-work .area-grid{padding:0!important;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.v20-work .area-card{min-height:155px;display:flex;align-items:flex-end;justify-content:space-between;background:var(--x-yellow)!important;color:var(--x-deep)!important;border-radius:var(--x-radius)!important;padding:1.25rem!important;font:400 clamp(1.8rem,3.1vw,2.8rem)/.95 var(--font-display)!important;text-decoration:none}
+.v20-work .area-card small{display:none!important}
+.v20-work .area-arrow{display:grid;place-items:center;width:42px;height:42px;border:1.5px solid var(--x-deep);border-radius:50%;font:400 1.5rem/1 var(--font-body)}
+.v20-stamp-strip{height:clamp(150px,22vw,290px);background:url('../images/estampa-official-1600.webp') center 43%/cover no-repeat}
+.v20-projects{padding:0!important;background:var(--x-deep)!important}
+.v20-projects .v20-section-band{position:relative;padding:2.4rem 0;background:var(--x-brown)}
+.v20-projects .v20-section-band:after{content:"";position:absolute;left:0;right:0;bottom:-14px;height:14px;background:var(--x-mid)}
+.v20-projects .area-heading{margin:0!important}
+.v20-project-stamp{padding:clamp(2.5rem,5vw,4.5rem) 0;background:url('../images/estampa-official-1600.webp') center/760px repeat}
+.v20-projects .project-shell{padding:0;background:transparent;border:0;box-shadow:none}
+.v20-projects .project-shell:before{display:none!important}
+.v20-projects .proj-stage{display:grid;grid-template-columns:repeat(2,minmax(220px,360px));justify-content:center;align-items:start;gap:clamp(1.3rem,4vw,3rem)}
+.v20-projects .proj{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:.9rem!important;padding:1rem!important;background:var(--x-deep)!important;border-radius:var(--x-radius)!important;width:100%!important;max-width:360px!important}
+.v20-projects .proj-media{display:block;width:100%;aspect-ratio:4/5;border-radius:8px!important;overflow:hidden;background:var(--x-mid)}
+.v20-projects .proj-media img{width:100%;height:100%;object-fit:cover}
+.v20-projects .proj:nth-child(2) .proj-media img{object-fit:contain;background:var(--x-cream);padding:8%}
+.v20-projects .proj .btn{width:100%;min-height:54px;display:flex;align-items:center;justify-content:center;border-radius:9px!important;font-size:1rem}
+/* Quem sou eu: texto e retrato fora de cartões; apenas a biografia fica no cartão. */
+.v20-story{padding:clamp(4rem,8vw,7rem) 0!important;background:var(--x-cream)!important;color:var(--x-brown)}
+.v20-story .story-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.65fr);gap:clamp(2rem,6vw,5rem);align-items:center;margin-bottom:2rem}
+.v20-story .story-heading{align-self:center}
+.v20-story .block-title{display:flex;flex-direction:column;gap:.02em;font:400 clamp(5rem,12vw,10rem)/.76 var(--font-display)!important;color:var(--x-brown)!important;margin:0 0 1.5rem!important;letter-spacing:-.025em}
+.v20-story .block-title span:last-child{padding-left:.1em}
+.v20-story .story-intro{font:800 clamp(1rem,1.6vw,1.4rem)/1.2 var(--font-body)!important;color:#b18a28!important;margin:0!important;letter-spacing:.025em}
+.v20-story .story2-photo{display:block!important;max-width:100%;margin:0;justify-self:end}
+.v20-story .story2-photo img{width:100%;max-height:480px;object-fit:cover;object-position:50% 18%;border-radius:var(--x-radius)}
+.v20-story .story-card{max-width:none!important;background:var(--x-brown)!important;color:#fff!important;border-radius:var(--x-radius)!important;padding:clamp(1.4rem,3vw,2.5rem)!important}
+.v20-story .story-card p{color:#fff!important;max-width:78ch;font-size:clamp(1rem,1.5vw,1.2rem);line-height:1.75}
+.v20-contact{padding:0!important;background:var(--x-cream)!important}
+.v20-contact .wrap{width:100%!important;max-width:none!important}
+.v20-contact .btn{width:100%;min-height:105px;border-radius:0!important;background:var(--x-red)!important;color:#fff!important;display:flex;align-items:center;justify-content:space-between;padding:1.5rem max(6%,calc((100% - 1180px)/2))!important;font:400 clamp(2rem,5vw,4rem)/1 var(--font-display)!important}
+.v20-contact .btn span{font:400 1.5em/1 var(--font-body)}
+.v18 .footer{background:var(--x-deep)!important;padding:2.5rem 0 2rem!important}
+.v20 .footer-follow{display:flex;align-items:center;justify-content:space-between;gap:2rem;flex-wrap:wrap}
+.v18 .footer-subscribe{display:flex;gap:.55rem;align-items:stretch;max-width:510px;flex:1 1 320px}
+.v18 .footer-subscribe input{min-width:0;flex:1;background:var(--x-brown);color:#fff;border:1px solid #e7bd4855;border-radius:8px;padding:.85rem 1rem;font:500 .9rem var(--font-body)}
+.v18 .footer-subscribe button{border:0;border-radius:8px;background:var(--x-yellow);color:var(--x-deep);padding:.85rem 1rem;font:700 .85rem var(--font-body);cursor:pointer}
+.v18 .footer-line{margin-top:2rem}
+/* Modal de contacto com identidade própria e indicativo integrado no campo telefónico. */
+.v18 .modal .dialog{background:var(--x-cream)!important;color:var(--x-brown)!important;border:1px solid #604238!important;border-radius:var(--x-radius)!important;box-shadow:0 24px 80px #0007!important;width:min(620px,calc(100% - 28px));padding:clamp(1.4rem,4vw,2.4rem)}
+.v18 .modal .dialog h3{font:400 clamp(2.2rem,5vw,3.4rem)/.95 var(--font-display);color:var(--x-brown)}
+.v18 .modal .dialog label{color:var(--x-brown);font-weight:700}
+.v18 .modal .dialog input,.v18 .modal .dialog select,.v18 .modal .dialog textarea{background:#fffaf3;color:var(--x-brown);border:1px solid #b7a18c;border-radius:8px;padding:.85rem .9rem;width:100%;font:500 .95rem var(--font-body)}
+.v18 .phone-field{display:grid;grid-template-columns:112px minmax(0,1fr);gap:0;border:1px solid #b7a18c;border-radius:8px;overflow:hidden;background:#fffaf3}
+.v18 .phone-field select{border:0!important;border-right:1px solid #b7a18c!important;border-radius:0!important;padding:.85rem .5rem!important}
+.v18 .phone-field input{border:0!important;border-radius:0!important}
+.v18 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.v18 .form-grid label{display:grid;gap:.45rem}
+.v18 .form-grid .form-wide{grid-column:1/-1}
+.v18 .form-grid button[type=submit]{background:var(--x-red);color:#fff;border:0;border-radius:8px;padding:1rem 1.3rem}
+.v18 .modal .dialog-close{color:var(--x-brown);background:transparent;border:0;font-size:2rem}
+/* Design: hero e enquadramento com a mesma dimensão e linguagem das restantes páginas. */
+.v18 .masthead--page{min-height:min(900px,100svh)!important;height:min(900px,100svh)!important;max-height:900px!important}
+.v18 .masthead--page .masthead-inner{align-items:center!important;justify-content:center!important}
+.v18 .masthead--page .masthead-sign{max-width:min(560px,58vw)!important;margin:0 auto!important}
+.v18 .masthead--page .masthead-side{display:block!important;max-width:100%!important;width:100%;margin:0!important}
+.v18 .masthead--page .masthead-title{font:400 clamp(2.8rem,6vw,5.4rem)/.9 var(--font-display)!important;text-align:right!important;color:#fff!important}
+.v18 .masthead--page .masthead-title span{display:block}
+.v18 .v20-design-intro{background:var(--x-brown);padding:clamp(3rem,6vw,5.5rem) 0;color:#fff}
+.v18 .v20-design-intro .wrap{display:grid;gap:2rem}
+.v18 .v20-design-intro .design-lead{background:var(--x-mid);color:#fff;border-radius:var(--x-radius);padding:clamp(1.5rem,4vw,3rem);font:400 clamp(1.8rem,4vw,3.5rem)/1.05 var(--font-display);max-width:none}
+.v18 .v20-design-intro .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.v18 .v20-design-intro .tile-btn{min-height:220px;background:var(--x-yellow);color:var(--x-deep);border-radius:var(--x-radius);padding:1.5rem;display:flex;flex-direction:column;justify-content:flex-end;text-align:left}
+.v18 .v20-design-intro .tile-btn h3{font:400 clamp(2.3rem,4vw,3.8rem)/.9 var(--font-display);color:var(--x-deep);margin:0}
+.v18 .v20-design-intro .tile-btn p{color:var(--x-deep);margin:.7rem 0 0}
+.v18 #portfolio{background:var(--x-cream)!important;padding:clamp(3rem,6vw,5rem) 0}
+.v18 #portfolio .section-head{display:block!important;margin-bottom:2rem}
+.v18 #portfolio .section-head h2{display:block;width:100%;background:var(--x-brown);color:#fff!important;padding:1.2rem 1.5rem;border-radius:var(--x-radius);font:400 clamp(3rem,7vw,6rem)/.9 var(--font-display)!important}
+.v18 #portfolio .section-head p{display:none!important}
+.v18 .portfolio-track{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;grid-auto-columns:auto;gap:1rem;overflow:visible;padding:0;cursor:default}
+.v18 .portfolio-card{cursor:pointer;display:block;text-align:left;border:0;background:var(--x-mid);border-radius:var(--x-radius);color:#fff;min-width:0;padding:0;overflow:hidden}
+.v18 .portfolio-card .media-slot{aspect-ratio:4/3;background:var(--x-mid)}
+.v18 .portfolio-card h3{font:400 clamp(1.5rem,2.6vw,2.2rem)/1 var(--font-display);padding:1rem 1.2rem;color:#fff}
+.v18 .portfolio-card p{padding:0 1.2rem 1rem;color:#fff}
+.v18 .v20-gallery{position:fixed;inset:0;z-index:9999;background:#160d08ed;display:none;align-items:center;justify-content:center;padding:24px}
+.v18 .v20-gallery.open{display:flex}
+.v18 .v20-gallery-inner{position:relative;width:min(1100px,100%);max-height:92vh;overflow:auto;background:var(--x-cream);border-radius:var(--x-radius);padding:clamp(1.2rem,3vw,2rem);color:var(--x-brown)}
+.v18 .v20-gallery-close{position:sticky;top:0;float:right;border:0;background:var(--x-brown);color:#fff;border-radius:8px;padding:.6rem .9rem;z-index:2}
+.v18 .v20-gallery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;clear:both}
+.v18 .v20-gallery-grid img{width:100%;height:auto;max-height:75vh;object-fit:contain;background:#e1d6c8;border-radius:8px}
+/* Literatura: título de apresentação sem texto inventado e secção de livros em faixa integral. */
+.v18 .literature-list{gap:1.5rem}
+.v18 #livros .block-title{background:var(--x-brown);color:#fff!important;padding:1.2rem 1.5rem;border-radius:var(--x-radius);font-size:clamp(2.8rem,6vw,5rem)}
+/* Jornada pública: sem assinatura no hero; acesso claramente hierarquizado. */
+.v18 .masthead--jornada .masthead-sign{display:none!important}
+.v18 .masthead--jornada .masthead-inner{align-items:flex-end!important;justify-content:flex-end!important;padding-bottom:clamp(3rem,8vh,6rem)!important}
+.v18 .masthead--jornada .masthead-side{width:100%;max-width:100%!important;text-align:right}
+.v18 .masthead--jornada .masthead-journey{font:800 clamp(3rem,8vw,7rem)/.84 var(--font-body)!important;color:#fff;text-transform:none;text-align:right;margin:0 0 1.2rem}
+.v18 .masthead--jornada .masthead-journey span{display:inline}
+.v18 .masthead--jornada .btn{display:inline-flex;border-radius:9px!important;background:var(--x-red);color:#fff;padding:1rem 1.5rem}
+.v18 #jornada{background:var(--x-deep);color:#fff;padding:clamp(3rem,6vw,5rem) 0}
+.v18 #jornada h2{font:400 clamp(2.8rem,6vw,5rem)/.9 var(--font-display);color:#fff}
+.v18 #jornada .lead{background:var(--x-mid);color:#fff;border-radius:var(--x-radius);padding:clamp(1.5rem,3vw,2.5rem);font-size:clamp(1.1rem,2vw,1.4rem)}
+.v18 #componentes{position:relative;isolation:isolate;background:var(--x-brown);color:#fff}
+.v18 #componentes:before{content:"";position:absolute;z-index:-1;inset:0;background:url('../images/estampa-official-1600.webp') center/760px repeat;opacity:.9}
+.v18 #componentes .component-card{background:var(--x-deep);border:0;border-radius:var(--x-radius);padding:1.2rem;color:#fff}
+.v18 #componentes .component-card h3{color:var(--x-yellow)}
+.v18 #comprar{background:var(--x-deep);padding:3rem 0}
+.v18 #comprar .wrap{display:flex;justify-content:flex-end}
+.v18 #comprar .btn{background:var(--x-red);color:#fff;border-radius:9px}
+/* Área reservada: navegação compacta, ícones e menu lateral de largura controlada. */
+.portal-v20 .side{width:min(290px,82vw)}
+@media(max-width:760px){.v18 .masthead,.v18 .masthead--page{height:82svh;min-height:620px;max-height:820px}.v18 .masthead-inner{justify-content:center;padding:3rem 0 2rem}.v18 .masthead-sign{width:min(78vw,480px);max-width:78vw}.v18 .masthead-slogan{align-self:flex-end;font-size:.8rem}.v18 .masthead--page .masthead-sign{max-width:78vw!important}.v18 .masthead--page .masthead-title{font-size:clamp(2.5rem,10vw,4rem)!important}.v20-work .area-grid{grid-template-columns:1fr;gap:.7rem}.v20-work .area-card{min-height:92px;font-size:2rem!important}.v20-stamp-strip{height:180px;background-size:cover}.v20-projects .proj-stage{grid-template-columns:minmax(0,1fr);max-width:390px;margin:auto}.v20-projects .proj{max-width:none!important}.v20-story .story-top{grid-template-columns:1fr;gap:1.4rem}.v20-story .block-title{font-size:clamp(5rem,19vw,7.5rem)!important}.v20-story .story2-photo{display:none!important}.v20-contact .btn{min-height:86px}.v18 .form-grid{grid-template-columns:1fr}.v18 .form-grid .form-wide{grid-column:auto}.v18 .footer-follow{display:grid;gap:1.4rem}.v18 .footer-subscribe{width:100%;flex-direction:column}.v18 .v20-design-intro .tiles{grid-template-columns:1fr}.v18 .v20-design-intro .tile-btn{min-height:145px}.v18 .portfolio-track{grid-template-columns:1fr}.v18 .v20-gallery-grid{grid-template-columns:1fr}.v18 .masthead--jornada .masthead-inner{justify-content:flex-end;padding-bottom:2.5rem}.v18 .masthead--jornada .masthead-journey{font-size:clamp(2.5rem,11vw,4.3rem)!important}.v18 #jornada .split{display:block}.v18 #jornada .lead{margin-top:1rem}}
+/* Ajustes específicos da página Literatura. */
+.v18 .literature-identity{font:700 clamp(2.1rem,4vw,3.5rem)/1.05 var(--font-body)!important;max-width:18ch;margin:0 0 1.2rem;text-align:right}
+.v18 .literature-hero-buy{display:inline-flex;margin-left:auto;background:var(--x-red);color:#fff;border-radius:9px;padding:1rem 1.4rem}
+.v18 .literature-books{padding:0 0 clamp(3rem,6vw,5rem)!important;background:var(--x-cream)!important}
+.v18 .literature-title-band{background:var(--x-brown);padding:2.2rem 0;margin-bottom:2.5rem}
+.v18 .literature-title-band .block-title{margin:0!important;background:transparent!important;padding:0!important;color:#fff!important;font:400 clamp(3rem,7vw,5.8rem)/.9 var(--font-display)!important}
+.v18 .literature-card{grid-template-columns:minmax(180px,.72fr) minmax(0,1.28fr);background:#e2d7c8;border-radius:var(--x-radius);padding:clamp(1.2rem,3vw,2.5rem);align-items:center}
+.v18 .literature-card .lit-stage{display:flex;justify-content:center;align-items:center}
+.v18 .literature-card .lit-cover{display:block;border:0;padding:0;background:transparent;width:min(100%,320px);border-radius:8px;overflow:hidden;box-shadow:0 12px 28px #2a180033}
+.v18 .literature-card .lit-cover img{display:block;width:100%;height:auto;max-height:440px;object-fit:contain}
+.v18 .literature-copy h3{font:400 clamp(2.4rem,5vw,4rem)/.9 var(--font-display);color:var(--x-brown);margin:.5rem 0 1rem}
+.v18 .literature-copy p{color:var(--x-brown);max-width:40ch}
+.v18 .literature-copy .lit-buy{margin-top:1rem;min-width:220px;border-radius:9px}
+.v18 .literature-footer{position:relative;isolation:isolate;background:var(--x-deep)!important;overflow:hidden}
+.v18 .literature-footer:before{content:"";position:absolute;z-index:-1;inset:-180px 0 0;background:linear-gradient(to top,rgba(42,24,0,0) 0%,#2a1800 68%),url('../images/estampa-official-1600.webp') center bottom/cover no-repeat;opacity:1;display:block}
+.v18 #jornada .journey-for{margin-top:1.2rem;color:#fff;line-height:1.7}
+/* Eliminar gradientes decorativos de todas as páginas e áreas reservadas; manter apenas a transição do rodapé de Literatura. */
+.v18 .login,.v18 .portal-login,.v18 .auth,.v18 .auth-screen{background-image:url('../assets/images/xirimbimbi-retrato.jpg')!important;background-color:var(--x-deep)!important}
+.v18 .login:before,.v18 .portal-login:before,.v18 .auth-screen:before{background-image:none!important}
+.v18 .masthead-photo:after{background:rgba(20,10,4,.18)!important}
+@media(max-width:760px){.v18 .literature-card{grid-template-columns:1fr}.v18 .literature-card .lit-cover{width:min(72%,270px)}.v18 .literature-copy{text-align:left}.v18 .literature-identity{text-align:right}}
+/* Limpeza final: nenhum gradiente decorativo nas páginas públicas. */
+.v18 .site-header:before,.v18 .section.alt:after,.v18 .hero:after,.v18 .orb{display:none!important}
+.v18 main>section:not(.masthead):before,.v18 .interior-stamp:before{mask-image:none!important;-webkit-mask-image:none!important}
+.v18 .footer:before{display:none!important}
+.v18 .literature-footer:before{display:block!important}
+.v18 .masthead-photo:after{background:rgba(20,10,4,.2)!important}
+.v18 .book-feature{background:var(--x-mid)!important}
+.v18 .portfolio-placeholder{cursor:default;opacity:.65}
+.v18 .portfolio-open{display:block;padding:0 1.2rem 1rem;color:var(--x-yellow);font-weight:700}
+.v18 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.v18 .footer-follow{display:flex;align-items:center;justify-content:space-between;gap:2rem;flex-wrap:wrap}
+.v18 .auth .escolhas details{margin:.8rem 0;border:1px solid #76502a;border-radius:9px;background:#38251f;overflow:hidden}
+.v18 .auth .escolhas summary{display:block;cursor:pointer;padding:1rem 1.1rem;color:#eee5d8;font-weight:700;list-style:none}
+.v18 .auth .escolhas summary::-webkit-details-marker{display:none}
+.v18 .auth .escolhas summary:after{content:'+';float:right;color:#e7bd48;font-size:1.3rem;line-height:1}
+.v18 .auth .escolhas details[open] summary:after{content:'−'}
+.v18 .masthead-slogan{font-size:clamp(1.1rem,1.4vw,1.35rem)!important}
+.v18 .proj:nth-child(2) .proj-media{aspect-ratio:494/826}
+@media(max-width:760px){.v18 .masthead-slogan{font-size:1.05rem!important}}
+/* A imagem da secção Quem sou eu fica reservada para o retrato final; não reutilizar o retrato da Hero. */
+.v18 .v20-story .story2-photo{display:none!important}
