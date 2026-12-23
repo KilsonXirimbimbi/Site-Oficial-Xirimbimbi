@@ -187,3 +187,6 @@ body{min-height:100svh}
 .shell .member-menu button.active{background:#493129;color:#e7bd48;font-weight:700}
 .member-menu small{padding:10px 14px 2px;color:#d0c0b1;border-top:1px solid #76502a;overflow-wrap:anywhere}
 .shell .member-menu .action{justify-content:center;border:1px solid #76502a}
+
+.chapter-grid{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;gap:1rem;padding-bottom:1rem}
+.chapter-grid>*{flex:0 0 min(82%,320px);scroll-snap-align:start}

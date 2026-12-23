@@ -96,7 +96,7 @@
       $('#app').innerHTML = '<div class="login"><div class="panel"><h2>Sem acesso</h2><p>Esta conta não tem permissões de administrador.</p><button class="btn ghost" id="out">Sair</button></div></div>';
       $('#out').onclick = logout; return;
     }
-    shell(); go('painel');
+    shell(); go('painel'); badges(); setInterval(badges, 60000);
   }
 
   function showMfa() {
@@ -132,6 +132,19 @@
     const bump = () => { clearTimeout(idleT); idleT = setTimeout(() => { toast('Sessão terminada por inactividade.'); logout(); }, 30 * 60 * 1000); };
     if (!idleBound) { idleBound = true; ['click', 'keydown', 'touchstart', 'mousemove'].forEach(ev => document.addEventListener(ev, bump, { passive: true })); }
     bump();
+  }
+  // Bolas com o número de pendentes (mensagens novas, apoio por resolver, pedidos do livro por pagar).
+  async function badges() {
+    const n = async query => { const { count, error } = await query; return error ? 0 : count || 0; };
+    const head = t => sb.from(t).select('*', { count: 'exact', head: true });
+    const c = {
+      contactos: await n(head('contacts').eq('status', 'novo_lead')),
+      apoio: await n(head('journey_support_requests').not('status', 'in', '(resolvido,arquivado)')),
+      'enc-livro': await n(sb.from('orders').select('*,products!inner(kind)', { count: 'exact', head: true }).eq('products.kind', 'book').eq('payment_status', 'pendente'))
+    };
+    const put = (el, v) => { if (!el) return; let s = el.querySelector('.bola'); if (!s) { s = document.createElement('span'); s.className = 'bola'; el.appendChild(s); } s.textContent = v; s.hidden = !v; };
+    Object.entries(c).forEach(([k, v]) => put($(`#side [data-tab="${k}"]`), v));
+    put($('#navtoggle'), Object.values(c).reduce((a, b) => a + b, 0));
   }
   function go(t, arg) {
     if (t === 'encomendas') t = ordKind === 'journey' ? 'enc-jornada' : 'enc-livro';

@@ -152,3 +152,7 @@ button{transition:background-color .15s ease,border-color .15s ease}button:hover
   .top{flex-wrap:wrap}
 }
 #toast{border-radius:14px;width:max-content;text-align:center}
+
+.bola{display:inline-block;min-width:1.5em;margin-left:.5em;padding:0 .4em;border-radius:999px;background:#c0261c;color:#fff;font-size:.75rem;line-height:1.5em;text-align:center}.bola[hidden]{display:none}
+
+@media(min-width:801px){.login{max-width:none!important;width:100%;padding:24px!important;align-items:center!important;justify-content:center}.login .panel{max-width:440px}}

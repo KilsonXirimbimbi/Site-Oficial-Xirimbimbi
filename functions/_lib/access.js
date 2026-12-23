@@ -46,11 +46,12 @@ const COPY = {
 export async function sendAccessEmail(env, { email, actionLink, name, kind }) {
   const key = env.RESEND_API_KEY || '';
   if (!key) throw new Error('resend_not_configured');
-  const from = env.RESEND_FROM_EMAIL || 'Xirimbimbi <no-reply@xirimbimbi.com>';
+  const raw = env.RESEND_FROM_EMAIL || 'no-reply@xirimbimbi.com';
+  const from = raw.includes('<') ? raw : `Xirimbimbi <${raw}>`;
   const t = COPY[kind] || COPY.recovery;
-  const hello = name ? `Olá ${esc(name)},` : 'Olá,';
+  const hello = name ? `Olá ${esc(name)},` : 'Olá, cria!';
   const html = `<!doctype html><html lang="pt"><body style="margin:0;background:#2a1700;color:#f7f4ef;font-family:Arial,sans-serif;padding:32px"><div style="max-width:560px;margin:auto;background:#38251f;padding:32px;border-radius:12px"><p style="letter-spacing:4px;font-size:12px;margin:0 0 18px">XIRIMBIMBI</p><h1 style="font-size:26px;margin:0 0 18px">A Jornada do Criador</h1><p>${hello}</p><p>${t.intro}</p><p style="margin:30px 0"><a href="${esc(actionLink)}" style="background:#e7bd48;color:#261914;text-decoration:none;padding:15px 24px;font-weight:bold;border-radius:999px;display:inline-block">${t.button}</a></p><p style="font-size:13px;opacity:.8">Se não pediste esta mensagem, podes ignorá-la. Por segurança, não partilhes este link.</p></div></body></html>`;
-  const text = `${name ? 'Olá ' + name + ',' : 'Olá,'}\n\n${t.intro}\n\n${actionLink}\n\nSe não pediste esta mensagem, ignora-a. Não partilhes este link.\nXirimbimbi`;
+  const text = `${name ? 'Olá ' + name + ',' : 'Olá, cria!'}\n\n${t.intro}\n\n${actionLink}\n\nSe não pediste esta mensagem, ignora-a. Não partilhes este link.\nXirimbimbi`;
   const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [email], subject: t.subject, html, text }) });
   const data = await readJson(r);
   if (!r.ok) throw new Error('resend_' + r.status + ':' + String((data && (data.message || data.name)) || 'send_failed').slice(0, 160));
