@@ -441,9 +441,15 @@
       <form id="fs"><div class="grid2"><label>Título<input name="title" value="${esc(S.series_title)}" placeholder="A Série"></label><label>Ligação (Hotmart)<input name="link" type="url" placeholder="https://…" value="${esc(S.series_link)}"></label></div>
       <label>Texto curto<textarea name="text" rows="2">${esc(S.series_text)}</textarea></label>${imgField('image', 'Imagem de pré-visualização', S.series_image, 'serie')}
       <button class="btn" type="submit">Guardar cartão</button></form></div>
+      <div class="panel"><h3 style="margin-top:0">Fotografias da área de membros</h3><p class="hint" style="margin-top:0">Deixa vazio para usar as fotografias do código.</p><form id="ff">${imgField('foto_entrada', 'Fundo da entrada (computador, horizontal)', S.foto_entrada, 'serie')}${imgField('foto_entrada_tel', 'Fundo da entrada (telemóvel, vertical)', S.foto_entrada_tel, 'serie')}${imgField('foto_despedida', 'Fundo da despedida (cancelamento)', S.foto_despedida, 'serie')}<button class="btn" type="submit">Guardar fotografias</button></form></div>
       <h3>Capítulos</h3><div class="bar"><button class="btn" id="nc">Novo capítulo</button></div>
       ${chs.length ? `<div class="wrap-x"><table><thead><tr><th>Ordem</th><th>Capa</th><th>Capítulo</th><th>Módulos publicados</th><th>Estado</th></tr></thead><tbody>${chs.map(c => { const m = mods.filter(x => x.chapter_id === c.id); return `<tr class="click" data-ch="${c.id}"><td>${esc(c.sort)}</td><td>${thumb(c.cover_url)}</td><td><b>${esc(c.title)}</b><br><span class="muted small">${esc(c.summary || '')}</span></td><td>${m.filter(x => x.published).length} / ${m.length}</td><td>${pubPill(c.published)}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="panel"><p class="muted">Ainda não há capítulos. Cria o primeiro com «Novo capítulo».</p></div>'}`;
     bindImgFields($('#fs'));
+    bindImgFields($('#ff'));
+    $('#ff').addEventListener('submit', e => { e.preventDefault(); run(async () => {
+      const rows = ['foto_entrada', 'foto_entrada_tel', 'foto_despedida'].map(key => ({ key, value: val(e.target, key) || null }));
+      await q(sb.from('journey_settings').upsert(rows, { onConflict: 'key' })); toast('Fotografias guardadas.');
+    }); });
     $('#fs').addEventListener('submit', e => { e.preventDefault(); run(async () => {
       const f = e.target, rows = [['series_title', val(f, 'title')], ['series_text', el(f, 'text').value.trim()], ['series_image', val(f, 'image')], ['series_link', val(f, 'link')]].map(([key, value]) => ({ key, value: value || null }));
       await q(sb.from('journey_settings').upsert(rows, { onConflict: 'key' })); toast('Cartão da série guardado.');
@@ -584,8 +590,9 @@
     const draw = () => {
       const s = ($('#s').value || '').toLowerCase();
       const list = ents.filter(e => { const p = pm[e.user_id] || {}; return !s || ((p.display_name || '') + ' ' + (p.email || '')).toLowerCase().includes(s); });
-      $('#alist').innerHTML = `<div class="wrap-x"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Origem</th><th>Estado</th><th>Desde</th><th></th></tr></thead><tbody>${list.map(e => { const p = pm[e.user_id] || {}; return `<tr><td>${esc(p.display_name || '—')}</td><td>${esc(p.email || '—')}</td><td>${esc({ hotmart: 'Hotmart', manual: 'Manual', angola_order: 'Compra em Angola' }[e.source] || e.source)}</td><td>${pill(ENT_ST, e.status)}</td><td>${dt(e.created_at)}</td><td>${e.status === 'active' ? `<button class="btn ghost" data-sus="${e.id}">Suspender</button> <button class="btn red" data-rev="${e.id}">Revogar</button>` : `<button class="btn ghost" data-act="${e.id}">Reactivar</button>`}</td></tr>`; }).join('') || '<tr><td colspan="6" class="muted">Ainda sem pessoas com acesso.</td></tr>'}</tbody></table></div>`;
+      $('#alist').innerHTML = `<div class="wrap-x"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Origem</th><th>Estado</th><th>Desde</th><th></th></tr></thead><tbody>${list.map(e => { const p = pm[e.user_id] || {}; return `<tr><td>${esc(p.display_name || '—')}</td><td>${esc(p.email || '—')}</td><td><select data-src="${e.id}" aria-label="Origem">${opts([['hotmart', 'Hotmart'], ['angola_order', 'Compra em Angola'], ['manual', 'Manual']], e.source)}</select></td><td>${pill(ENT_ST, e.status)}</td><td>${dt(e.created_at)}</td><td>${e.status === 'active' ? `<button class="btn ghost" data-sus="${e.id}">Suspender</button> <button class="btn red" data-rev="${e.id}">Revogar</button>` : `<button class="btn ghost" data-act="${e.id}">Reactivar</button>`}</td></tr>`; }).join('') || '<tr><td colspan="6" class="muted">Ainda sem pessoas com acesso.</td></tr>'}</tbody></table></div>`;
       const setStatus = (attr, status, ask, done) => $$(`[${attr}]`).forEach(b => b.addEventListener('click', () => run(async () => { if (!confirm(ask)) return; await q(sb.from('journey_entitlements').update({ status }).eq('id', b.getAttribute(attr))); toast(done); await loadList(); })));
+      $$('[data-src]').forEach(sel => sel.addEventListener('change', () => run(async () => { await q(sb.from('journey_entitlements').update({ source: sel.value }).eq('id', sel.getAttribute('data-src'))); toast('Origem actualizada.'); await loadList(); })));
       setStatus('data-sus', 'suspended', 'Suspender este acesso? É reversível.', 'Acesso suspenso.');
       setStatus('data-rev', 'revoked', 'Revogar este acesso?', 'Acesso revogado.');
       setStatus('data-act', 'active', 'Reactivar este acesso?', 'Acesso reactivado.');
@@ -658,7 +665,7 @@
     if (!ps.length) { toast('Ainda não há produtos deste tipo. Cria-os em Sistema > Produtos.', true); return; }
     openModal(`<h2>Registar pedido</h2><p class="muted small">Usa isto quando alguém pede por WhatsApp, telefone ou pessoalmente. Fica registado para acompanhares o pagamento e a entrega.</p>
       <form id="f"><h3>1. Quem pediu</h3><label>Pessoa<select name="contact">${cs.map(c => `<option value="${c.id}"${c.id === contactId ? ' selected' : ''}>${esc(c.name || 'Sem nome')} (${esc(c.phone || 'sem telefone')})</option>`).join('')}<option value="__new"${!cs.length ? ' selected' : ''}>Outra pessoa (nova)</option></select></label>
-      <div id="newc" hidden><div class="grid2"><label>Nome<input name="nname"></label><label>Telefone / WhatsApp com indicativo<input name="nphone" placeholder="+244 9XX XXX XXX"></label></div></div>
+      <div id="newc" hidden><div class="grid2"><label>Nome<input name="nname"></label><label>Telefone / WhatsApp com indicativo (opcional)<input name="nphone" placeholder="+244 9XX XXX XXX"></label></div></div>
       <h3>2. O que pediu</h3><div class="grid2"><label>Produto<select name="product">${ps.map(p => `<option value="${p.id}" data-price="${p.price_kz == null ? '' : p.price_kz}" data-kind="${p.kind}">${esc(p.name)}</option>`).join('')}</select></label><label>Quantidade<input name="quantity" type="number" min="1" max="50" value="1" required></label><label>Valor total em Kz<input name="amount" type="number" min="0" step="0.01"></label></div>
       <h3>3. Como recebe</h3><div class="grid2"><label>Entrega<select name="delivery">${opts(DELIV, 'entrega')}</select></label></div><label>Morada, ponto de levantamento ou notas<textarea name="details"></textarea></label>
       <button class="btn" type="submit">Registar pedido</button><p class="hint">O sistema gera sozinho o número do pedido. Depois registas o pagamento dentro do pedido.</p></form>`);
@@ -669,8 +676,8 @@
     f.addEventListener('submit', e => { e.preventDefault(); run(async () => {
       let cid = val(f, 'contact');
       if (cid === '__new') {
-        const norm = val(f, 'nphone').replace(/\D/g, ''); if (!val(f, 'nname') || norm.length < 7) throw new Error('Indica o nome e um telefone válido com indicativo.');
-        const c = await q(sb.from('contacts').insert({ name: val(f, 'nname'), phone: '+' + norm, phone_norm: norm, origin: 'painel', status: 'em_processo_de_compra' }).select('id').single()); cid = c.id;
+        const norm = val(f, 'nphone').replace(/\D/g, ''); if (!val(f, 'nname')) throw new Error('Indica o nome da pessoa.'); if (norm && norm.length < 7) throw new Error('O telefone parece incompleto. Corrige-o ou deixa o campo vazio.');
+        const c = await q(sb.from('contacts').insert({ name: val(f, 'nname'), phone: norm ? '+' + norm : null, phone_norm: norm || null, origin: 'painel', status: 'em_processo_de_compra' }).select('id').single()); cid = c.id;
       }
       const r = await q(sb.from('orders').insert({ contact_id: cid, product_id: val(f, 'product'), quantity: Number(val(f, 'quantity')), delivery_method: val(f, 'delivery') || null, delivery_details: val(f, 'details') || null, amount_kz: num(val(f, 'amount')) }).select('id').single());
       toast('Pedido registado.'); closeModal(); go(ordKind === 'journey' ? 'enc-jornada' : 'enc-livro'); openOrder(r.id);

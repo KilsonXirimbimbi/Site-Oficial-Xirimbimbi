@@ -418,10 +418,23 @@ button.sending::after{content:"";display:inline-block;width:1em;height:1em;margi
 .footer .footer-stack{gap:20px;padding-top:32px;padding-bottom:28px}
 .footer .footer-follow{display:grid;justify-items:center;gap:18px}
 .footer .socials{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
-.footer .socials a{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--yellow);color:var(--deep);border:0}
+.footer .socials a{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--deep);color:var(--ink);border:1px solid rgba(247,244,239,.35)}
 .footer-subscribe input,.footer-subscribe button{border-radius:999px}
-.footer-line .terms-link::before{content:"§ ";color:var(--yellow)}
 .footer{padding-top:0!important}
 
 /* v36: telefone — título e botão da Jornada no fim da imagem */
 @media(max-width:860px){.hero-journey .journey-foot{bottom:calc(16px + env(safe-area-inset-bottom))}.hero-journey .hero-photo:after{background:linear-gradient(transparent 55%,rgba(22,11,3,.88))}}
+
+/* v38 */
+/* slogan sempre no canto inferior direito (a Jornada tem a sua própria lógica) */
+@media(min-width:861px){.hero:not(.hero-journey) .hero-foot{left:auto;right:var(--pad);bottom:48px;align-items:flex-end}.hero:not(.hero-journey) .hero-slogan{text-align:right}}
+/* Jornada: título menor e mais baixo, para não tapar o rosto */
+.hero-journey .journey-foot .btn{min-height:46px;padding-block:10px}
+@media(max-width:860px){.hero-journey .journey-foot{bottom:calc(12px + env(safe-area-inset-bottom));gap:10px}.hero-journey .journey-title{width:60%}}
+@media(min-width:861px){.hero-journey{aspect-ratio:auto;height:min(56.25vw,100svh)}.hero-journey .journey-foot{width:min(30vw,400px);bottom:28px;gap:12px}}
+/* "O que é a Jornada?" numa só linha e junto ao conteúdo */
+#jornada .title-band{padding:26px 0 4px}#jornada .title-band h2{white-space:nowrap;font-size:clamp(2rem,11vw,5.5rem)}
+#jornada .band{padding-top:8px}
+/* botão de mensagem */
+.wa{background:var(--red);color:var(--ink)}
+@media(max-width:860px){.hero-journey .journey-foot .btn{width:auto;margin-left:60px}}

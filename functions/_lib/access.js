@@ -30,7 +30,7 @@ export async function generateLink(env, { type, email, name }) {
   const c = cfg(env);
   const r = await fetch(`${c.url}/auth/v1/admin/generate_link`, {
     method: 'POST', headers: { ...svcHeaders(c.service), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type, email, redirect_to: redirectUrl(env), data: name ? { display_name: name } : {} })
+    body: JSON.stringify({ type, email, redirect_to: redirectUrl(env), data: { ...(name ? { display_name: name } : {}), ...(type === 'invite' ? { password_set: false } : {}) } })
   });
   const data = await readJson(r);
   if (!r.ok || !data || !data.action_link) return { ok: false, status: r.status, detail: (data && (data.msg || data.message || data.error_description)) || '' };
@@ -39,16 +39,28 @@ export async function generateLink(env, { type, email, name }) {
 
 // LINK_VALIDADE tem de ser igual ao "Email OTP Expiration" do Supabase (predefinido: 3600 s).
 const COPY = {
-  invite: { subject: 'O seu acesso está pronto', intro: () => 'O seu acesso a xirimbimbi.com já está preparado. Para entrar pela primeira vez, clique no botão e crie a sua palavra-passe.', button: 'Criar a minha palavra-passe', after: v => `Este link é válido durante ${v}. Se expirar, abra a página de entrada, escolha "Pedir novo acesso" e escreva este mesmo e-mail.` },
-  recovery: { subject: 'O seu novo link de acesso', intro: () => 'Aqui está o seu novo link. O anterior deixou de funcionar.', button: 'Criar a minha palavra-passe', after: v => `Válido durante ${v}.` },
+  invite: { subject: 'O seu acesso está pronto', intro: () => 'O seu acesso a xirimbimbi.com já está preparado. Para entrar pela primeira vez, clique no botão e crie a sua palavra-passe.', button: 'Criar a minha palavra-passe', after: v => `Este link é válido durante ${v} e só funciona uma vez. Se expirar, abra-o na mesma: aparece a opção de receber um novo neste e-mail (até 3 por hora).` },
+  recovery: { subject: 'O seu novo link de acesso', intro: () => 'Aqui está o seu novo link. O anterior deixou de funcionar.', button: 'Criar a minha palavra-passe', after: v => `Válido durante ${v}, uma única vez. Pode pedir até 3 links por hora.` },
   existing: { subject: 'O seu acesso está activo', intro: () => 'O seu acesso à Jornada do Criador está activo. Entre com o seu e-mail. Se não se lembra da palavra-passe, crie uma nova pelo botão.', button: 'Entrar na Jornada', after: v => `O link é válido durante ${v}.` }
 };
+
+// Verdadeiro quando a pessoa ainda não criou palavra-passe (ou nunca entrou).
+async function isFirstAccess(env, email) {
+  try {
+    const id = await findUserId(env, email); if (!id) return false;
+    const c = cfg(env), r = await fetch(`${c.url}/auth/v1/admin/users/${id}`, { headers: svcHeaders(c.service) });
+    if (!r.ok) return false;
+    const u = await r.json(), flag = (u.user_metadata || {}).password_set;
+    return flag !== true && (flag === false || !u.last_sign_in_at);
+  } catch { return false; }
+}
 
 export async function sendAccessEmail(env, { email, actionLink, name, kind }) {
   const key = env.RESEND_API_KEY || '';
   if (!key) throw new Error('resend_not_configured');
   const raw = env.RESEND_FROM_EMAIL || 'no-reply@xirimbimbi.com';
   const from = raw.includes('<') ? raw : `Xirimbimbi <${raw}>`;
+  if (kind === 'existing' && await isFirstAccess(env, email)) kind = 'invite';
   const t = COPY[kind] || COPY.recovery;
   const hello = name ? `Olá, ${esc(name)}.` : 'Olá, cria!';
   const prazo = env.LINK_VALIDADE || '1 hora';
