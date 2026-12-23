@@ -31,7 +31,7 @@
     var img = d.querySelector('.masthead-photo img'), ticking = false;
     if (img) window.addEventListener('scroll', function () {
       if (ticking) return; ticking = true;
-      requestAnimationFrame(function () { var y = Math.min(window.scrollY, 900); img.style.setProperty('--py', (y * 0.12).toFixed(1) + 'px'); ticking = false; });
+      requestAnimationFrame(function () { var y = Math.min(window.scrollY, 900); ticking = false; });
     }, { passive: true });
   });
 })();

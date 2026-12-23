@@ -315,3 +315,6 @@ body:has(.cookie-banner:not([hidden])) .zap,body.lock .zap{display:none}
 .footer .assinar{box-sizing:border-box;max-width:100%;justify-self:center}
 .assinar input{width:0;box-sizing:border-box}.assinar button{flex:none}
 .footer{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+
+.hero-photo img{filter:brightness(.65)}
+.contact-float:after{content:none!important}

@@ -100,3 +100,6 @@ document.querySelectorAll('form').forEach(f=>{
   if(!f.querySelector('[name="website"]')){const h=document.createElement('input');h.type='text';h.name='website';h.tabIndex=-1;h.autocomplete='off';h.setAttribute('aria-hidden','true');h.style.cssText='position:absolute;left:-9999px;opacity:0;height:0;width:0';f.appendChild(h);}
   f.addEventListener('submit',e=>{const h=f.querySelector('[name="website"]');if(h&&h.value){e.stopImmediatePropagation();e.preventDefault();return;}const b=f.querySelector('button[type=submit]');if(b){if(b.dataset.busy){e.stopImmediatePropagation();e.preventDefault();return;}b.dataset.busy='1';setTimeout(()=>{delete b.dataset.busy},4000);}},true);
 });})();
+
+/* v29: balão de mensagem (não é WhatsApp): abre o formulário do site. */
+document.querySelectorAll('.contact-float').forEach(a=>{const m=document.getElementById('contact-modal');if(!m){a.hidden=true;return;}a.hidden=false;a.href='#';a.removeAttribute('target');a.setAttribute('aria-label','Enviar mensagem');a.style.setProperty('background','#b3261e','important');a.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="#fff"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4V5a1 1 0 0 1 1-1z"/></svg>';a.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();m.classList.add('open');document.body.classList.add('lock');},true);});
