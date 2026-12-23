@@ -1,3 +1,5 @@
+// Links de acesso/recuperação que caiam fora da área reservada são levados para /jornada/.
+if (!location.pathname.startsWith('/jornada/') && /[#&](type=(invite|recovery)|error_code=)/.test(location.hash)) location.replace('/jornada/' + location.hash);
 // Configuração central. Preencher apenas quando os serviços estiverem publicados.
 window.SITE_CONFIG = {
   JORNADA_LEADS_ENDPOINT: '/api/form', // função do Cloudflare que grava no CRM (Supabase)

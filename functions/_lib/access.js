@@ -30,7 +30,7 @@ export async function generateLink(env, { type, email, name }) {
   const c = cfg(env);
   const r = await fetch(`${c.url}/auth/v1/admin/generate_link`, {
     method: 'POST', headers: { ...svcHeaders(c.service), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type, email, options: { redirectTo: redirectUrl(env), data: name ? { display_name: name } : {} } })
+    body: JSON.stringify({ type, email, redirect_to: redirectUrl(env), data: name ? { display_name: name } : {} })
   });
   const data = await readJson(r);
   if (!r.ok || !data || !data.action_link) return { ok: false, status: r.status, detail: (data && (data.msg || data.message || data.error_description)) || '' };
