@@ -156,3 +156,8 @@ button{transition:background-color .15s ease,border-color .15s ease}button:hover
 .bola{display:inline-block;min-width:1.5em;margin-left:.5em;padding:0 .4em;border-radius:999px;background:#c0261c;color:#fff;font-size:.75rem;line-height:1.5em;text-align:center}.bola[hidden]{display:none}
 
 @media(min-width:801px){.login{max-width:none!important;width:100%;padding:24px!important;align-items:center!important;justify-content:center}.login .panel{max-width:440px}}
+
+/* v34: login — a imagem ocupa o ecrã todo, formulário ao centro */
+.login{box-sizing:border-box;max-width:none!important;width:100%;min-height:100vh;min-height:100dvh;margin:0!important;padding:24px 16px!important;display:flex;flex-direction:column;align-items:center!important;justify-content:center;background:linear-gradient(rgba(42,24,0,.35),rgba(42,24,0,.7)),url('../assets/images/xirimbimbi-retrato.jpg') center 20%/cover no-repeat #2a1800!important}
+.login .panel{width:100%;max-width:380px}
+body:has(.login){margin:0}

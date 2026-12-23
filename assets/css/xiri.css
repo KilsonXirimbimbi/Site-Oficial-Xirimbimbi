@@ -382,9 +382,9 @@ button.portfolio-card:hover img,button.portfolio-card:focus-visible img{filter:b
 .contact-float:after{content:none!important}
 
 /* v30 */
-.band:has(.bookcard),.title-band:has(+.band .bookcard){background:#fff!important;color:#3a2216!important}
-.title-band:has(+.band .bookcard) h2{color:#3a2216!important}
-.band:has(.bookcard)::before,.title-band:has(+.band .bookcard)::before{display:none!important}
+body:not(.home) .band:has(.bookcard),body:not(.home) .title-band:has(+.band .bookcard){background:#fff!important;color:#3a2216!important}
+body:not(.home) .title-band:has(+.band .bookcard) h2{color:#3a2216!important}
+body:not(.home) .band:has(.bookcard)::before,body:not(.home) .title-band:has(+.band .bookcard)::before{display:none!important}
 @media(min-width:801px){.home .bookcard{background:#38251f!important;color:#f7f4ef;padding:22px!important;border-radius:18px}}
 .footer::before{inset:0!important;background:url(../images/estampa-official-1600.webp) top center/100% auto repeat!important;-webkit-mask-image:none!important;mask-image:none!important}
 .hero:not([aria-label="Xirimbimbi"]) .hero-slogan{font-size:clamp(1.15rem,4.6vw,2.5rem)!important}
@@ -395,3 +395,33 @@ button.portfolio-card:hover img,button.portfolio-card:focus-visible img{filter:b
 button.sending{opacity:.75;pointer-events:none}
 button.sending::after{content:"";display:inline-block;width:1em;height:1em;margin-left:.6em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:gira .7s linear infinite;vertical-align:-2px}
 @keyframes gira{to{transform:rotate(360deg)}}
+
+/* v33: destaques em castanho, "Falar comigo" creme, "Como funciona" alinhado */
+.home #projectos{background:var(--mid)}
+.home .cta{background:var(--cream);color:var(--brown)}
+.direccao-card h3{font:400 2rem/1.05 var(--display);color:var(--yellow);margin:0}
+.home .direccao-card{display:flex;flex-direction:column;justify-content:center}
+@media(min-width:861px){
+ .home #projectos .projects{display:grid;grid-template-columns:1.15fr 1fr;gap:20px;align-items:stretch}
+ .home #projectos .bookcard{grid-column:1;grid-row:1/span 2;display:flex;flex-direction:column;justify-content:center;align-items:center}
+ .home #projectos .bookcard-cover{width:min(300px,100%)}
+ .home #projectos .direccao-card{grid-column:2;grid-row:1;align-items:flex-start;width:100%}
+ .home #projectos .project:not(.direccao-card){grid-column:2;grid-row:2;grid-template-columns:140px 1fr;gap:18px}
+ .home #projectos .project:not(.direccao-card) .info p{font-size:.85rem}
+ #como .how{display:grid;grid-template-columns:repeat(6,1fr)}
+ #como .how .card{grid-column:span 2;max-width:none}
+ #como .how .card:nth-child(n+4){grid-column:span 3}
+}
+
+/* v35: rodapé mais compacto, com símbolos redondos */
+.footer{border-top:3px solid var(--yellow)}
+.footer .footer-stack{gap:20px;padding-top:32px;padding-bottom:28px}
+.footer .footer-follow{display:grid;justify-items:center;gap:18px}
+.footer .socials{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.footer .socials a{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--yellow);color:var(--deep);border:0}
+.footer-subscribe input,.footer-subscribe button{border-radius:999px}
+.footer-line .terms-link::before{content:"§ ";color:var(--yellow)}
+.footer{padding-top:0!important}
+
+/* v36: telefone — título e botão da Jornada no fim da imagem */
+@media(max-width:860px){.hero-journey .journey-foot{bottom:calc(16px + env(safe-area-inset-bottom))}.hero-journey .hero-photo:after{background:linear-gradient(transparent 55%,rgba(22,11,3,.88))}}

@@ -4,7 +4,7 @@ import { json } from '../../_lib/supabase.js';
 import { sameOrigin, clientKey, rateLimit } from '../../_lib/security.js';
 import { EMAIL_RE, findUserId, generateLink, sendAccessEmail } from '../../_lib/access.js';
 
-const GENERIC = { ok: true, message: 'Se existir uma conta associada a este email, receberás instruções de recuperação.' };
+const GENERIC = { ok: true, message: 'Se este e-mail estiver registado, vai receber um novo link. Veja também o spam.' };
 
 export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request, env)) return json({ ok: false, error: 'origem' }, 403);
@@ -23,7 +23,7 @@ export async function onRequestPost({ request, env }) {
     if (userId) {
       const link = await generateLink(env, { type: 'recovery', email });
       if (!link.ok) throw new Error('link_' + link.status);
-      await sendAccessEmail(env, { email, actionLink: link.link, kind: 'recovery' });
+      await sendAccessEmail(env, { email, actionLink: link.link, name: link.name, kind: 'recovery' });
     }
   } catch (e) {
     // Regista a causa no log do Cloudflare (sem o e-mail) e responde na mesma de forma genérica.

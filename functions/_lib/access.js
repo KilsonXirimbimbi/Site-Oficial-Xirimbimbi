@@ -34,13 +34,14 @@ export async function generateLink(env, { type, email, name }) {
   });
   const data = await readJson(r);
   if (!r.ok || !data || !data.action_link) return { ok: false, status: r.status, detail: (data && (data.msg || data.message || data.error_description)) || '' };
-  return { ok: true, link: data.action_link, user: data.user || null };
+  return { ok: true, link: data.action_link, user: data.user || null, name: data.user_metadata?.display_name || data.user_metadata?.full_name || '' };
 }
 
+// LINK_VALIDADE tem de ser igual ao "Email OTP Expiration" do Supabase (predefinido: 3600 s).
 const COPY = {
-  invite: { subject: 'O teu acesso à Jornada do Criador', intro: 'Foi criado um acesso para ti à Jornada do Criador. Para definires a tua palavra-passe e entrares, utiliza o botão abaixo.', button: 'Definir palavra-passe' },
-  existing: { subject: 'Já tens acesso à Jornada do Criador', intro: 'O teu acesso à Jornada do Criador está activo. Entra com o teu e-mail. Se não te lembras da palavra-passe, podes definir uma nova pelo botão abaixo.', button: 'Entrar na Jornada' },
-  recovery: { subject: 'Recupera o acesso à Jornada do Criador', intro: 'Recebemos um pedido para recuperares o acesso à tua conta. Podes definir uma nova palavra-passe pelo botão abaixo.', button: 'Definir nova palavra-passe' }
+  invite: { subject: 'O seu acesso está pronto', intro: () => 'O seu acesso a xirimbimbi.com já está preparado. Para entrar pela primeira vez, clique no botão e crie a sua palavra-passe.', button: 'Criar a minha palavra-passe', after: v => `Este link é válido durante ${v}. Se expirar, abra a página de entrada, escolha "Pedir novo acesso" e escreva este mesmo e-mail.` },
+  recovery: { subject: 'O seu novo link de acesso', intro: () => 'Aqui está o seu novo link. O anterior deixou de funcionar.', button: 'Criar a minha palavra-passe', after: v => `Válido durante ${v}.` },
+  existing: { subject: 'O seu acesso está activo', intro: () => 'O seu acesso à Jornada do Criador está activo. Entre com o seu e-mail. Se não se lembra da palavra-passe, crie uma nova pelo botão.', button: 'Entrar na Jornada', after: v => `O link é válido durante ${v}.` }
 };
 
 export async function sendAccessEmail(env, { email, actionLink, name, kind }) {
@@ -49,9 +50,10 @@ export async function sendAccessEmail(env, { email, actionLink, name, kind }) {
   const raw = env.RESEND_FROM_EMAIL || 'no-reply@xirimbimbi.com';
   const from = raw.includes('<') ? raw : `Xirimbimbi <${raw}>`;
   const t = COPY[kind] || COPY.recovery;
-  const hello = name ? `Olá ${esc(name)},` : 'Olá, cria!';
-  const html = `<!doctype html><html lang="pt"><body style="margin:0;background:#2a1700;color:#f7f4ef;font-family:Arial,sans-serif;padding:32px"><div style="max-width:560px;margin:auto;background:#38251f;padding:32px;border-radius:12px"><p style="letter-spacing:4px;font-size:12px;margin:0 0 18px">XIRIMBIMBI</p><h1 style="font-size:26px;margin:0 0 18px">A Jornada do Criador</h1><p>${hello}</p><p>${t.intro}</p><p style="margin:30px 0"><a href="${esc(actionLink)}" style="background:#e7bd48;color:#261914;text-decoration:none;padding:15px 24px;font-weight:bold;border-radius:999px;display:inline-block">${t.button}</a></p><p style="font-size:13px;opacity:.8">Se não pediste esta mensagem, podes ignorá-la. Por segurança, não partilhes este link.</p></div></body></html>`;
-  const text = `${name ? 'Olá ' + name + ',' : 'Olá, cria!'}\n\n${t.intro}\n\n${actionLink}\n\nSe não pediste esta mensagem, ignora-a. Não partilhes este link.\nXirimbimbi`;
+  const hello = name ? `Olá, ${esc(name)}.` : 'Olá, cria!';
+  const prazo = env.LINK_VALIDADE || '1 hora';
+  const html = `<!doctype html><html lang="pt"><body style="margin:0;background:#2a1700;color:#f7f4ef;font-family:Arial,sans-serif;padding:32px"><div style="max-width:560px;margin:auto;background:#38251f;padding:32px;border-radius:12px"><p style="letter-spacing:4px;font-size:12px;margin:0 0 18px">XIRIMBIMBI</p><h1 style="font-size:26px;margin:0 0 18px">A Jornada do Criador</h1><p>${hello}</p><p>${t.intro()}</p><p style="margin:30px 0"><a href="${esc(actionLink)}" style="background:#e7bd48;color:#261914;text-decoration:none;padding:15px 24px;font-weight:bold;border-radius:999px;display:inline-block">${t.button}</a></p><p style="font-size:13px;opacity:.8">${esc(t.after(prazo))}</p></div></body></html>`;
+  const text = `${name ? 'Olá, ' + name + '.' : 'Olá, cria!'}\n\n${t.intro()}\n\n${t.button}: ${actionLink}\n\n${t.after(prazo)}\nXirimbimbi`;
   const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [email], subject: t.subject, html, text }) });
   const data = await readJson(r);
   if (!r.ok) throw new Error('resend_' + r.status + ':' + String((data && (data.message || data.name)) || 'send_failed').slice(0, 160));
