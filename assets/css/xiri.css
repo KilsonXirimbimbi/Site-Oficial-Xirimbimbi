@@ -457,3 +457,6 @@ html body .hero.hero .hero-slogan{font-size:clamp(.6rem,2.3vw,1.25rem)!important
 
 /* janela de vídeo: mostrar só o leitor em uso */
 .video-dialog video[hidden],.video-dialog iframe[hidden]{display:none!important}
+
+/* assinatura um pouco maior */
+html body .hero.hero .hero-slogan{font-size:clamp(.75rem,2.9vw,1.55rem)!important}

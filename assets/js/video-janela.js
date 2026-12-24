@@ -10,6 +10,7 @@ document.addEventListener('click',e=>{
  e.preventDefault();e.stopImmediatePropagation();
  v.hidden=!src;f.hidden=!!src;
  if(src){v.src=src;v.play().catch(()=>{});}else f.src='https://www.instagram.com/'+ig[1]+'/'+ig[2]+'/embed/';
+ let l=m.querySelector('.ig-abrir');if(!l){l=document.createElement('a');l.className='btn ig-abrir';l.target='_blank';l.rel='noopener';l.textContent='Abrir no Instagram';m.querySelector('.dialog').append(l);}l.hidden=!!src;if(!src)l.href=b.dataset.ig;
  m.classList.add('open');document.body.style.overflow='hidden';
 },true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&m.classList.contains('open'))fechar();});})();

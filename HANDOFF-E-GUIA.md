@@ -134,3 +134,56 @@ Se o Diagnóstico do painel indicar estrutura em falta, correr primeiro os fiche
 1. `cupoes-partilha.sql`
 2. `site-conteudo.sql`
 3. `contagem-hotmart.sql`
+
+---
+## Google Analytics (via Tag Manager GTM-PRR9SN6R)
+O contentor está instalado só nas cinco páginas públicas. A área de membro e o painel ficam sem Analytics. Para o Analytics contar visitas:
+1. Em https://analytics.google.com criar a propriedade GA4 e um fluxo Web; copiar o ID `G-...`.
+2. Em https://tagmanager.google.com, no contentor: Etiquetas > Nova > **Etiqueta Google** > colar o ID > activador **Initialization - All Pages**.
+3. **Pré-visualizar** para testar e depois **Enviar/Publicar**.
+4. Confirmar no Analytics em Relatórios > Tempo real.
+
+Se nada aparecer, ver se a política de segurança do site (ficheiro `_headers`) permite googletagmanager.com e google-analytics.com. Convém avisar os visitantes sobre cookies e pedir consentimento onde a lei o exigir.
+
+---
+## Erro de permissões
+Correr `permissoes-admin.sql` depois dos outros SQL. O resultado final deve mostrar o e-mail do administrador.
+
+---
+# Actualização: instalar e ligar
+## Supabase (SQL Editor, um de cada vez)
+1. cupoes-partilha.sql
+2. site-conteudo.sql
+3. contagem-hotmart.sql
+4. permissoes-admin.sql
+5. v2-crias-apoio-crm.sql
+
+A função `registar_indicacao` NÃO se cola no Cloudflare: o contagem-hotmart.sql já faz essa chamada.
+## Cloudflare
+- Publicar o projecto completo com `functions/api/responder-apoio.js` incluído.
+- Variáveis: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY e **EMAIL_FROM** (ex.: Xirimbimbi <apoio@xirimbimbi.com>, domínio verificado no Resend).
+## WhatsApp com áudio, foto, vídeo e texto (por construir)
+Precisa da WhatsApp Cloud API: um ecrã no painel para carregar o ficheiro, o ficheiro no Supabase Storage e uma função no Cloudflare que o envia. Fora das 24 horas após a última mensagem da pessoa, só modelos aprovados.
+
+## Convites em Angola
+Correr v3-indicacao-angola.sql. Não é automático: ao confirmar o pagamento, em Partilhas e Crias clicar "+ Angola" na linha de quem convidou e escrever o e-mail do comprador. O desconto em pagamentos de Angola é aplicado à mão.
+
+## Convite automático e cópia de segurança
+Correr v4-convite-automatico.sql. Com este ficheiro, "+ Angola" passa a ser só para casos que falhem. Cópia de segurança: Sistema > Segurança e 2FA > Descarregar. Inclui os dados das tabelas; não inclui palavras-passe nem ficheiros (imagens e anexos). Guardar em local privado.
+
+## PIN e cupão pessoal
+1. Correr v5-pin-cupoes.sql.
+2. Hotmart > Ferramentas > Credenciais de programador (Hotmart Developers Credentials): criar credencial. Guia: https://developers.hotmart.com/docs/en/v1/coupon/coupon-post-coupon/
+3. No Cloudflare: HOTMART_CLIENT_ID, HOTMART_CLIENT_SECRET, HOTMART_BASIC (com a palavra Basic) e HOTMART_PRODUCT_ID (ID de 7 dígitos da 1.ª temporada). Publicar.
+4. No checkout, activar "Show an Enter Coupon option".
+5. Testar: gerar, comprar com o código e ver se o saldo baixa. Se não baixar, o evento não traz coupon_code: usar "Desconto usado" no painel.
+
+## Membros especiais, contactos e WhatsApp
+1. Correr v6-especiais.sql.
+2. WhatsApp no CRM: só funciona com a WhatsApp Cloud API. No Cloudflare: WHATSAPP_VERIFY_TOKEN (palavra escolhida por ti) e WHATSAPP_APP_SECRET (Meta > App > Definições > Básico). Na Meta > WhatsApp > Configuração: Callback URL https://xirimbimbi.com/api/whatsapp, o mesmo token, subscrever "messages".
+3. As notificações desaparecem ao abrir a área (neste navegador).
+
+## Código único (substitui a ligação de convite e o PIN numérico)
+Correr v7-codigo-unico.sql e publicar.
+Texto para acrescentar aos Termos:
+"Cada membro tem um código de convite de 4 caracteres. Por cada pessoa que comprar a Jornada e indicar o código ao criar a senha, o membro ganha 10% de desconto, até 50%. Ao gerar o cupão, o saldo volta a zero. O cupão é válido por 48 horas e, se não for usado, o desconto não é reposto. Compras reembolsadas não contam."

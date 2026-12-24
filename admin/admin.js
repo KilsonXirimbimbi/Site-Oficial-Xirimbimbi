@@ -19,7 +19,7 @@
   const DIRS = [['entrada', 'Recebida'], ['saida', 'Enviada'], ['nota', 'Nota']];
   const DELIV = [['entrega', 'Entrega'], ['levantamento', 'Levantamento'], ['digital', 'Digital (Jornada)']];
   const NAV = [
-    { g: 'Hoje', items: [['painel', 'Resumo'], ['contactos', 'Mensagens e contactos'], ['apoio', 'Pedidos de apoio'], ['playbook', 'Respostas prontas']] },
+    { g: 'Hoje', items: [['painel', 'Resumo'], ['contactos', 'Mensagens e contactos'], ['crm', 'CRM por origem'], ['membros', 'Partilhas e Crias'], ['especiais', 'Membros especiais'], ['apoio', 'Pedidos de apoio'], ['playbook', 'Respostas prontas']] },
     { g: 'Vendas', items: [['enc-livro', 'Pedidos do livro'], ['enc-jornada', 'Compras em Angola'], ['hotmart', 'Compras da Hotmart'], ['cupoes', 'Cupões'], ['produtos', 'Produtos']] },
     { g: 'O meu site', items: [['conteudo', 'Imagens e textos'], ['portfolio', 'Portfólio de Design']] },
     { g: 'A Jornada do Criador', items: [['estrutura', 'Como está organizada'], ['acessos', 'Pessoas e acessos'], ['serie', 'A Série'], ['biblioteca', 'Biblioteca Criativa'], ['mapa', 'Mapa do Criador']] },
@@ -142,21 +142,24 @@
     const n = async query => { const { count, error } = await query; return error ? 0 : count || 0; };
     const head = t => sb.from(t).select('*', { count: 'exact', head: true });
     const c = {
-      contactos: await n(head('contacts').eq('status', 'novo_lead')),
-      apoio: await n(head('journey_support_requests').not('status', 'in', '(resolvido,arquivado)')),
-      'enc-livro': await n(sb.from('orders').select('*,products!inner(kind)', { count: 'exact', head: true }).eq('products.kind', 'book').eq('payment_status', 'pendente'))
+      contactos: await n(head('contacts').eq('status', 'novo_lead').gt('created_at', visto('contactos'))),
+      apoio: await n(head('journey_support_requests').not('status', 'in', '(resolvido,arquivado)').gt('created_at', visto('apoio'))),
+      'enc-livro': await n(sb.from('orders').select('*,products!inner(kind)', { count: 'exact', head: true }).eq('products.kind', 'book').eq('payment_status', 'pendente').gt('created_at', visto('enc-livro')))
     };
     const put = (el, v) => { if (!el) return; let s = el.querySelector('.bola'); if (!s) { s = document.createElement('span'); s.className = 'bola'; el.appendChild(s); } s.textContent = v; s.hidden = !v; };
     Object.entries(c).forEach(([k, v]) => put($(`#side [data-tab="${k}"]`), v));
     put($('#navtoggle'), Object.values(c).reduce((a, b) => a + b, 0));
   }
+  function visto(t) { try { return localStorage.getItem('visto:' + t) || '1970-01-01T00:00:00Z'; } catch { return '1970-01-01T00:00:00Z'; } }
   function go(t, arg) {
     if (t === 'encomendas') t = ordKind === 'journey' ? 'enc-jornada' : 'enc-livro';
     tab = t;
+    try { localStorage.setItem('visto:' + t, new Date().toISOString()); } catch {}
+    const bola = $(`#side [data-tab="${t}"] .bola`); if (bola) { bola.hidden = true; bola.textContent = ''; if (![...$$('#side .bola')].some(x => !x.hidden)) { const m = $('#navtoggle .bola'); if (m) m.hidden = true; } }
     $$('#side [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === t); });
     const sd = $('#side'); if (sd) sd.classList.remove('open');
     const v = $('#view'); v.innerHTML = '<p class="muted">A carregar…</p>';
-    const fn = { painel: viewPainel, contactos: viewContactos, apoio: viewApoio, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: viewMapa, diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, cupoes: viewCupoes, conteudo: () => viewConteudo(arg), playbook: viewPlaybook, historico: viewHistorico, seguranca: viewSeguranca }[t];
+    const fn = { painel: viewPainel, contactos: viewContactos, apoio: viewApoio, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: viewMapa, diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, cupoes: viewCupoes, crm: viewCrm, membros: viewMembros, especiais: viewEspeciais, conteudo: () => viewConteudo(arg), playbook: viewPlaybook, historico: viewHistorico, seguranca: viewSeguranca }[t];
     run(fn);
   }
 
@@ -191,12 +194,17 @@
   /* ---------- Contactos ---------- */
   async function viewContactos() {
     const rows = await q(sb.from('contacts').select('*').order('updated_at', { ascending: false }).limit(1000));
-    $('#view').innerHTML = `<h2>Contactos</h2><div class="bar"><input id="s" placeholder="Pesquisar nome, telefone, e-mail, etiqueta"><select id="st">${opts(CONTACT_ST, '', 'Todos os estados')}</select><button class="btn" id="new">Novo contacto</button></div><div class="wrap-x" id="tbl"></div>`;
+    let area = 'Jornada';
+    $('#view').innerHTML = `<h2>Contactos</h2><div class="bar"><input id="s" placeholder="Pesquisar nome, telefone, e-mail, etiqueta"><select id="st">${opts(CONTACT_ST, '', 'Todos os estados')}</select><button class="btn" id="new">Novo contacto</button></div><div class="bar" id="areas"></div><div id="tbl"></div>`;
     const draw = () => {
       const s = $('#s').value.toLowerCase(), st = $('#st').value;
       const f = rows.filter(c => (!st || c.status === st) && (!s || [c.name, c.phone, c.email, (c.tags || []).join(' ')].join(' ').toLowerCase().includes(s)));
-      $('#tbl').innerHTML = `<table><thead><tr><th>Nome</th><th>Telefone</th><th>Estado</th><th>Origem</th><th>Actualizado</th></tr></thead><tbody>${f.map(c => `<tr class="click" data-id="${c.id}"><td>${esc(c.name || '—')}</td><td>${esc(c.phone || '—')}</td><td>${pill(CONTACT_ST, c.status)}</td><td>${esc(c.origin)}</td><td>${dt(c.updated_at)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Sem contactos.</td></tr>'}</tbody></table>`;
-      $$('tr[data-id]', $('#tbl')).forEach(tr => tr.addEventListener('click', () => run(() => openContact(tr.dataset.id))));
+      const areaDe = c => { const t = ((c.tags || []).join(' ') + ' ' + (c.origin || '')).toLowerCase(); return /jornada|hotmart|serie|série/.test(t) ? 'Jornada' : /livro|book|judas/.test(t) ? 'Livro' : /design|direc/.test(t) ? 'Design e direcção' : /whatsapp/.test(t) ? 'WhatsApp' : 'Outros'; };
+      const nomes = ['Jornada', 'Livro', 'Design e direcção', 'WhatsApp', 'Outros'];
+      $('#areas').innerHTML = nomes.map(a => `<button class="btn" type="button" data-area="${a}" style="${a === area ? 'outline:2px solid currentColor' : 'opacity:.65'}">${a} (${f.filter(c => areaDe(c) === a).length})</button>`).join('');
+      $$('#areas [data-area]').forEach(b => b.onclick = () => { area = b.dataset.area; draw(); });
+      $('#tbl').innerHTML = f.filter(c => areaDe(c) === area).map(c => `<div class="panel click" data-id="${c.id}"><b>${esc(c.name || c.email || c.phone)}</b><p class="muted small">${esc(c.phone || '')} ${esc(c.email || '')} · ${esc(c.origin || '')}</p><p>${esc(c.comportamento || '')}</p></div>`).join('') || '<p>Ninguém nesta área.</p>';
+      $$('[data-id]', $('#tbl')).forEach(tr => tr.addEventListener('click', () => run(() => openContact(tr.dataset.id))));
     };
     $('#s').addEventListener('input', draw); $('#st').addEventListener('change', draw); $('#new').addEventListener('click', () => openContactForm());
     draw();
@@ -256,9 +264,13 @@
 
   async function viewApoio(){
     const rows=await q(sb.from('journey_support_requests').select('*').order('created_at',{ascending:false}).limit(300));
-    $('#view').innerHTML=`<h2>Pedidos de apoio</h2><p class="muted small">Reclamações e problemas enviados pelos participantes na área reservada. Os anexos são privados.</p><div class="wrap-x"><table><thead><tr><th>Data</th><th>Participante</th><th>Assunto</th><th>Estado</th><th>Anexo</th></tr></thead><tbody>${rows.map(r=>`<tr class="click" data-support="${r.id}"><td>${dt(r.created_at)}</td><td>${esc(r.email)}</td><td>${esc(r.subject)}</td><td>${pill([['novo','Novo'],['em_analise','Em análise'],['resolvido','Resolvido'],['arquivado','Arquivado']],r.status)}</td><td>${r.attachment_path?'Imagem':'—'}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Ainda não há pedidos.</td></tr>'}</tbody></table></div>`;
-    $$('tr[data-support]').forEach(tr=>tr.addEventListener('click',()=>run(()=>openSupport(rows.find(x=>x.id===tr.dataset.support)))));
+    $('#view').innerHTML='<h2>Pedidos de apoio</h2>'+(rows.map(r=>`<form class="panel" data-id="${r.id}"><b>${esc(r.subject)}</b><p class="muted small">${esc(r.email)} · ${dt(r.created_at)} · ${esc(r.status)}</p><p>${esc(r.message)}</p>${r.attachment_path?`<button type="button" class="btn" data-anexo="${esc(r.attachment_path)}">Ver anexo</button>`:''}<label>Resposta<textarea name="resposta" rows="4" required>${esc(r.resposta||'')}</textarea></label><button class="btn" type="submit">Enviar resposta</button></form>`).join('')||'<p>Sem pedidos.</p>');
+    document.querySelectorAll('[data-anexo]').forEach(b=>b.onclick=()=>run(async()=>{const {data,error}=await sb.storage.from('support-attachments').createSignedUrl(b.dataset.anexo,120);if(error)throw error;window.open(data.signedUrl,'_blank');}));
+    document.querySelectorAll('form[data-id]').forEach(f=>f.onsubmit=e=>{e.preventDefault();run(async()=>{const {data}=await sb.auth.getSession();
+      const r=await fetch('/api/responder-apoio',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({id:f.dataset.id,resposta:val(f,'resposta')})});
+      const j=await r.json().catch(()=>({}));if(!r.ok)return toast(j.erro||'Falhou o envio.',true);toast(j.email?'Resposta guardada e enviada por e-mail.':'Guardada, mas o e-mail falhou.',!j.email);});});
   }
+
   async function openSupport(r){
     let image='';if(r.attachment_path){const signed=await sb.storage.from('support-attachments').createSignedUrl(r.attachment_path,600);if(!signed.error&&signed.data?.signedUrl)image=`<p><a href="${esc(signed.data.signedUrl)}" target="_blank" rel="noopener">Abrir imagem anexada</a></p><img src="${esc(signed.data.signedUrl)}" alt="Anexo do participante" style="max-width:100%;max-height:420px;border-radius:14px">`;}
     openModal(`<h2>${esc(r.subject)}</h2><p class="muted small">${esc(r.email)} · ${dt(r.created_at)}</p><div class="panel"><p style="white-space:pre-wrap">${esc(r.message)}</p>${image}</div><form id="support-edit"><label>Estado<select name="status">${opts([['novo','Novo'],['em_analise','Em análise'],['resolvido','Resolvido'],['arquivado','Arquivado']],r.status)}</select></label><label>Nota interna<textarea name="admin_note" rows="4">${esc(r.admin_note||'')}</textarea></label><button class="btn" type="submit">Guardar</button></form>`);
@@ -362,10 +374,23 @@
     $('#view').innerHTML = `<h2>Histórico de actividade</h2><p class="muted small">Últimas 200 acções. Não pode ser editado nem apagado pelo painel.</p><div class="wrap-x"><table><thead><tr><th>Quando</th><th>Quem</th><th>Acção</th><th>Onde</th><th>Detalhes</th></tr></thead><tbody>${log.map(l => `<tr><td>${dt(l.at)}</td><td>${esc(pm[l.actor] || (l.actor ? l.actor.slice(0, 8) : 'sistema'))}</td><td>${esc(l.action)}</td><td>${esc(l.entity)}</td><td class="small">${esc(sum(l.details))}</td></tr>`).join('')}</tbody></table></div>`;
   }
 
+  async function backup() {
+    const tabelas = 'contacts interactions orders products dedications playbook profiles admins audit_log journey_entitlements journey_chapters journey_modules journey_settings journey_map_elements journey_map_relations journey_support_requests library_items library_favorites portfolio_items webhook_events cupoes codigos_partilha indicacoes convites crias cupoes_pessoais site_conteudo'.split(' ');
+    const dados = { data: new Date().toISOString(), falhas: [] };
+    for (const t of tabelas) {
+      const linhas = [];
+      for (let i = 0; ; ) { const { data, error } = await sb.from(t).select('*').range(i, i + 999); if (error) { dados.falhas.push(t); break; } if (!data.length) break; linhas.push(...data); i += data.length; }
+      dados[t] = linhas;
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(dados)], { type: 'application/json' })); a.download = 'xirimbimbi-backup-' + dados.data.slice(0, 10) + '.json'; a.click();
+    toast(dados.falhas.length ? 'Cópia incompleta. Falharam: ' + dados.falhas.join(', ') : 'Cópia descarregada.', dados.falhas.length > 0);
+  }
+
   /* ---------- Segurança ---------- */
   async function viewSeguranca() {
     const fl = await sb.auth.mfa.listFactors();
     const ver = ((fl.data && fl.data.totp) || []).filter(f => f.status === 'verified');
+    setTimeout(() => { if ($('#backup')) return; const b = document.createElement('button'); b.id = 'backup'; b.className = 'btn'; b.textContent = 'Descarregar cópia de segurança'; $('#view').append(b); b.onclick = () => run(backup); });
     $('#view').innerHTML = `<h2>Segurança</h2><div class="panel"><h3 style="margin-top:0">Autenticação de dois factores</h3>
       ${ver.length ? '<p>Activa. Ao entrar, é pedido o código da aplicação de autenticação.</p>' : '<p class="danger">Ainda não está activa. Activa-a agora.</p><button class="btn" id="enroll">Activar autenticação de dois factores</button><div id="enrollbox"></div>'}</div>
       <div class="panel"><h3 style="margin-top:0">Alterar palavra-passe</h3><form id="fp"><label>Nova palavra-passe (mínimo 12 caracteres)<input name="pw" type="password" minlength="12" required autocomplete="new-password"></label><button class="btn" type="submit">Alterar</button></form></div>`;
@@ -648,9 +673,9 @@
   /* ---------- Diagnóstico ---------- */
   async function viewCupoes() {
     const rows = await q(sb.from('cupoes').select('*').order('slot'));
-    $('#view').innerHTML = '<h2>Cupões</h2><p class="muted small">Cria o cupão na Hotmart, cola aqui o mesmo código e o link de pagamento, e activa.</p>' + rows.map(c => `<form class="panel" data-slot="${esc(c.slot)}"><h3 style="margin-top:0">${esc(c.nome)}: ${c.percentagem}%</h3><div class="grid2"><label>Código na Hotmart<input name="codigo" value="${esc(c.codigo || '')}"></label><label>Link de pagamento<input name="link" type="url" value="${esc(c.link || '')}"></label><label>Válido até<input name="ate" type="date" value="${esc(c.ate || '')}"></label><label><input name="activo" type="checkbox" ${c.activo ? 'checked' : ''}> Activo</label></div><button class="btn" type="submit">Guardar cupão</button></form>`).join('');
+    $('#view').innerHTML = '<h2>Cupões</h2><p class="muted small">Cria o cupão na Hotmart, cola aqui o mesmo código e o link de pagamento, e activa.</p>' + rows.map(c => `<form class="panel" data-slot="${esc(c.slot)}"><h3 style="margin-top:0">${esc(c.nome)}: ${c.percentagem}%</h3><div class="grid2"><label>Desconto %<input name="pct" type="number" min="1" max="100" value="${c.percentagem}"></label><label>Código na Hotmart<input name="codigo" value="${esc(c.codigo || '')}"></label><label>Link de pagamento<input name="link" type="url" value="${esc(c.link || '')}"></label><label>Válido até<input name="ate" type="date" value="${esc(c.ate || '')}"></label><label><input name="activo" type="checkbox" ${c.activo ? 'checked' : ''}> Activo</label></div><button class="btn" type="submit">Guardar cupão</button></form>`).join('');
     document.querySelectorAll('form[data-slot]').forEach(f => f.addEventListener('submit', e => { e.preventDefault(); run(async () => {
-      const d = { codigo: val(f, 'codigo') || null, link: val(f, 'link') || null, ate: val(f, 'ate') || null, activo: val(f, 'activo') };
+      const d = { percentagem: +val(f, 'pct'), codigo: val(f, 'codigo') || null, link: val(f, 'link') || null, ate: val(f, 'ate') || null, activo: val(f, 'activo') };
       if (d.activo && !(d.codigo && d.link)) return toast('Falta o código ou o link.', true);
       await q(sb.from('cupoes').update(d).eq('slot', f.dataset.slot)); toast('Cupão guardado.');
     }); }));
@@ -661,17 +686,36 @@
     const rows = await q(sb.from('site_conteudo').select('*').eq('pagina', pagina));
     const itens = [...new Map([...doc.querySelectorAll('img[src]')].map(i => ['img', i.getAttribute('src')]).concat([...doc.querySelectorAll('h1,h2,h3,p')].filter(t => !t.children.length && t.textContent.trim()).map(t => ['texto', t.textContent.trim()])).map(x => [x.join('|'), x])).values()];
     const paginas = [['', 'Início'], ['design', 'Design'], ['direccao-criativa', 'Direcção criativa'], ['literatura', 'Literatura'], ['jornada-do-criador', 'Jornada do Criador']];
-    $('#view').innerHTML = '<h2>Imagens e textos</h2><label>Página<select id="pg">' + paginas.map(([v, n]) => `<option value="${v}" ${v === pagina ? 'selected' : ''}>${n}</option>`).join('') + '</select></label>' + itens.map(([tipo, o], n) => { const novo = rows.find(r => r.tipo === tipo && r.original === o)?.novo || ''; return `<form class="panel" data-n="${n}"><p class="muted small">${esc(o)}</p>${tipo === 'img' ? '<label>Nova imagem<input type="file" name="f" accept="image/jpeg,image/png,image/webp" required></label>' : `<label>Novo texto<textarea name="t" required>${esc(novo || o)}</textarea></label>`}<button class="btn" type="submit">Guardar</button> ${novo ? '<button class="btn" type="button" data-repor>Repor original</button>' : ''}</form>`; }).join('');
+    $('#view').innerHTML = '<h2>Imagens e textos</h2><p class="muted small">Escolhe a página. A imagem grava assim que a escolhes. ↶ volta à versão anterior.</p><label>Página<select id="pg">' + paginas.map(([v, n]) => `<option value="${v}" ${v === pagina ? 'selected' : ''}>${n}</option>`).join('') + '</select></label>' + itens.map(([tipo, o], n) => { const r = rows.find(x => x.tipo === tipo && x.original === o); const atual = r ? r.novo : o; return `<form class="panel" data-n="${n}" style="width:100%">${tipo === 'img' ? `<img src="${esc(/^https?:/.test(atual) ? atual : '../' + atual.replace(/^(\.\.\/|\/)+/, ''))}" alt="" style="width:100%;max-height:320px;object-fit:contain"><label>Trocar imagem<input type="file" name="f" accept="image/jpeg,image/png,image/webp"></label>` : `<label>Texto<textarea name="t" rows="3" required>${esc(atual)}</textarea></label><button class="btn" type="submit">Guardar</button> `}${r ? '<button class="btn" type="button" data-recuar>↶ Recuar</button>' : ''}</form>`; }).join('');
     $('#pg').addEventListener('change', e => run(() => viewConteudo(e.target.value)));
-    document.querySelectorAll('form[data-n]').forEach(f => { const [tipo, original] = itens[f.dataset.n];
-      f.addEventListener('submit', e => { e.preventDefault(); run(async () => {
-        let novo;
-        if (tipo === 'img') { const file = f.elements.f.files[0], path = 'site/' + Date.now() + '.' + file.type.split('/')[1]; const { error } = await sb.storage.from('site-media').upload(path, file); if (error) throw error; novo = sb.storage.from('site-media').getPublicUrl(path).data.publicUrl; }
-        else novo = f.elements.t.value.trim();
-        await q(sb.from('site_conteudo').upsert({ pagina, tipo, original, novo })); toast('Guardado.');
-      }); });
-      f.querySelector('[data-repor]')?.addEventListener('click', () => run(async () => { await q(sb.from('site_conteudo').delete().match({ pagina, tipo, original })); await viewConteudo(pagina); }));
+    document.querySelectorAll('form[data-n]').forEach(f => { const [tipo, original] = itens[f.dataset.n]; const r = rows.find(x => x.tipo === tipo && x.original === original);
+      const gravar = async novo => { await q(sb.from('site_conteudo').upsert({ pagina, tipo, original, novo, anterior: r ? r.novo : null })); toast('Guardado.'); await viewConteudo(pagina); };
+      f.onsubmit = e => { e.preventDefault(); if (tipo === 'texto') run(() => gravar(val(f, 't'))); };
+      f.querySelector('[type=file]')?.addEventListener('change', e => run(async () => { const file = e.target.files[0], path = 'site/' + Date.now() + '.' + file.type.split('/')[1]; const { error } = await sb.storage.from('site-media').upload(path, file); if (error) throw error; await gravar(sb.storage.from('site-media').getPublicUrl(path).data.publicUrl); }));
+      f.querySelector('[data-recuar]')?.addEventListener('click', () => run(async () => { const k = { pagina, tipo, original }; if (r.anterior) await q(sb.from('site_conteudo').update({ novo: r.anterior, anterior: null }).match(k)); else await q(sb.from('site_conteudo').delete().match(k)); await viewConteudo(pagina); }));
     });
+  }
+
+  async function viewCrm() {
+    const rows = await q(sb.from('contacts').select('*').order('created_at', { ascending: false }).limit(500));
+    const g = {}; rows.forEach(c => (g[c.origin || 'sem origem'] ||= []).push(c));
+    $('#view').innerHTML = '<h2>CRM por origem</h2>' + Object.entries(g).map(([o, l]) => `<details class="panel" open><summary><b>${esc(o)}</b> (${l.length})</summary>${l.map(c => `<form data-c="${c.id}" style="border-top:1px solid #8884;padding-top:8px"><b>${esc(c.name || c.email || c.phone)}</b><p class="muted small">Segmento: ${esc([].concat(c.tags || []).join(', ') || 'por definir')} · Estado: ${esc((CONTACT_ST.find(x => x[0] === c.status) || [, c.status])[1])} · desde ${dt(c.created_at)}</p><label>Comportamento<textarea name="c" rows="2">${esc(c.comportamento || '')}</textarea></label><button class="btn">Guardar</button></form>`).join('')}</details>`).join('');
+    document.querySelectorAll('form[data-c]').forEach(f => f.onsubmit = e => { e.preventDefault(); run(async () => { await q(sb.from('contacts').update({ comportamento: val(f, 'c') }).eq('id', f.dataset.c)); toast('Guardado.'); }); });
+  }
+
+  async function viewEspeciais() {
+    const l = (await q(sb.rpc('admin_membros'))).filter(m => m.cria || m.compras > 0);
+    $('#view').innerHTML = '<h2>Membros especiais</h2><form class="panel" id="add"><label>Adicionar Cria dos Crias pelo e-mail<input name="email" type="email" required></label><button class="btn">Adicionar</button></form>' + [['👑 Cria dos Crias (adicionados por ti)', l.filter(m => m.cria)], ['Por convite (automático)', l.filter(m => m.compras > 0)]].map(([t, x]) => `<div class="panel"><h3>${t}</h3>${x.map(m => `<p>${esc(m.email)} · ${m.compras} compra(s) ${m.cria && t.startsWith('👑') ? `<button class="btn" data-tirar="${m.user_id}">Retirar</button>` : ''}</p>`).join('') || '<p class="muted">Ainda ninguém.</p>'}</div>`).join('');
+    $('#add').onsubmit = e => { e.preventDefault(); run(async () => { await q(sb.rpc('admin_add_cria', { p_email: val(e.target, 'email') })); toast('Adicionado.'); await viewEspeciais(); }); };
+    document.querySelectorAll('[data-tirar]').forEach(b => b.onclick = () => run(async () => { await q(sb.from('crias').delete().eq('user_id', b.dataset.tirar)); await viewEspeciais(); }));
+  }
+
+  async function viewMembros() {
+    const l = await q(sb.rpc('admin_membros'));
+    $('#view').innerHTML = '<h2>Partilhas e Crias</h2><p class="muted small">Por ordem de inscrição: os primeiros aparecem em cima.</p><div class="wrap-x"><table><thead><tr><th>Membro</th><th>Inscrito</th><th>Partilha</th><th>Compras</th><th>Cria dos Crias</th></tr></thead><tbody>' + l.map(m => `<tr><td>${esc(m.email)}</td><td>${dt(m.inscrito)}</td><td>${m.codigo ? 'Tem ligação' : '—'}</td><td>${m.compras} <button class="btn" data-ao="${m.user_id}">+ Angola</button> <button class="btn" data-gasto="${m.user_id}">Desconto usado</button></td><td><button class="btn" data-u="${m.user_id}" data-on="${m.cria ? 1 : ''}">${m.cria ? '👑 Retirar' : 'Nomear'}</button></td></tr>`).join('') + '</tbody></table></div>';
+    document.querySelectorAll('[data-ao]').forEach(b => b.onclick = () => run(async () => { const email = prompt('E-mail da pessoa que comprou em Angola (pagamento já confirmado):'); if (!email || !email.includes('@')) return; await q(sb.rpc('indicacao_angola', { p_membro: b.dataset.ao, p_email: email })); toast('Registado.'); await viewMembros(); }));
+    document.querySelectorAll('[data-gasto]').forEach(b => b.onclick = () => run(async () => { if (!confirm('Marcar o desconto acumulado (até 50%) como usado?')) return; await q(sb.rpc('admin_usar_desconto', { p_user: b.dataset.gasto })); toast('Desconto gasto.'); }));
+    document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => run(async () => { await q(b.dataset.on ? sb.from('crias').delete().eq('user_id', b.dataset.u) : sb.from('crias').insert({ user_id: b.dataset.u })); await viewMembros(); }));
   }
 
   async function viewDiag() {
