@@ -19,11 +19,11 @@
   const DIRS = [['entrada', 'Recebida'], ['saida', 'Enviada'], ['nota', 'Nota']];
   const DELIV = [['entrega', 'Entrega'], ['levantamento', 'Levantamento'], ['digital', 'Digital (Jornada)']];
   const NAV = [
-    { g: 'Geral', items: [['painel', 'Resumo'], ['contactos', 'Mensagens e contactos'], ['apoio', 'Pedidos de apoio']] },
-    { g: 'Judas Tem Depressão', items: [['enc-livro', 'Pedidos do livro']] },
-    { g: 'Site pessoal', items: [['portfolio', 'Portfólio de Design']] },
-    { g: 'A Jornada do Criador', items: [['estrutura', 'Como está organizada'], ['acessos', 'Pessoas e acessos'], ['serie', 'A Série'], ['biblioteca', 'Biblioteca Criativa'], ['mapa', 'Mapa do Criador'], ['enc-jornada', 'Compras em Angola']] },
-    { g: 'Sistema', items: [['diag', 'Diagnóstico'], ['hotmart', 'Compras da Hotmart'], ['produtos', 'Produtos'], ['playbook', 'Respostas prontas'], ['historico', 'Histórico'], ['seguranca', 'Segurança e 2FA']] }
+    { g: 'Hoje', items: [['painel', 'Resumo'], ['contactos', 'Mensagens e contactos'], ['apoio', 'Pedidos de apoio'], ['playbook', 'Respostas prontas']] },
+    { g: 'Vendas', items: [['enc-livro', 'Pedidos do livro'], ['enc-jornada', 'Compras em Angola'], ['hotmart', 'Compras da Hotmart'], ['cupoes', 'Cupões'], ['produtos', 'Produtos']] },
+    { g: 'O meu site', items: [['conteudo', 'Imagens e textos'], ['portfolio', 'Portfólio de Design']] },
+    { g: 'A Jornada do Criador', items: [['estrutura', 'Como está organizada'], ['acessos', 'Pessoas e acessos'], ['serie', 'A Série'], ['biblioteca', 'Biblioteca Criativa'], ['mapa', 'Mapa do Criador']] },
+    { g: 'Sistema', items: [['diag', 'Diagnóstico'], ['historico', 'Histórico'], ['seguranca', 'Segurança e 2FA']] }
   ];
   let ordKind = 'book';
   const label = (list, c) => (list.find(x => x[0] === c) || [c, c])[1];
@@ -119,9 +119,13 @@
   async function logout() { await sb.auth.signOut(); location.reload(); }
 
   function shell() {
-    $('#app').innerHTML = `<header class="top"><button class="btn ghost" id="navtoggle" aria-expanded="false" aria-controls="side">Menu</button><span class="brand">XIRIMBIMBI</span><span class="spacer"></span><button class="btn ghost" id="out">Sair</button></header>
-      <div class="layout"><nav class="side" id="side" aria-label="Secções do painel">${NAV.map(g => `<p class="side-h">${g.g}</p>${g.items.map(([k, l]) => `<button data-tab="${k}">${l}</button>`).join('')}`).join('')}</nav><main id="view"></main></div>`;
+    $('#app').innerHTML = `<header class="top"><button class="btn ghost" id="navtoggle" aria-expanded="false" aria-controls="side">Menu</button><span class="brand">XIRIMBIMBI</span><span class="spacer"></span></header>
+      <div class="layout"><nav class="side" id="side" aria-label="Secções do painel">${NAV.map(g => `<p class="side-h">${g.g}</p>${g.items.map(([k, l]) => `<button data-tab="${k}">${l}</button>`).join('')}`).join('')}<p class="side-h">A minha conta</p><button id="tosite">Voltar ao site</button><button id="out">Sair</button></nav><main id="view"></main></div>`;
     $('#out').onclick = logout;
+    $('#tosite').onclick = () => { location.href = '/'; };
+    const closeMenu = () => { $('#side').classList.remove('open'); $('#navtoggle').setAttribute('aria-expanded', 'false'); };
+    document.addEventListener('pointerdown', e => { if (!e.target.closest('#side, #navtoggle')) closeMenu(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
     $('#navtoggle').addEventListener('click', () => { const o = $('#side').classList.toggle('open'); $('#navtoggle').setAttribute('aria-expanded', o); });
     $$('#side [data-tab]').forEach(b => b.addEventListener('click', () => go(b.dataset.tab)));
     startIdleTimer();
@@ -152,7 +156,7 @@
     $$('#side [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === t); });
     const sd = $('#side'); if (sd) sd.classList.remove('open');
     const v = $('#view'); v.innerHTML = '<p class="muted">A carregar…</p>';
-    const fn = { painel: viewPainel, contactos: viewContactos, apoio: viewApoio, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: viewMapa, diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, playbook: viewPlaybook, historico: viewHistorico, seguranca: viewSeguranca }[t];
+    const fn = { painel: viewPainel, contactos: viewContactos, apoio: viewApoio, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: viewMapa, diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, cupoes: viewCupoes, conteudo: () => viewConteudo(arg), playbook: viewPlaybook, historico: viewHistorico, seguranca: viewSeguranca }[t];
     run(fn);
   }
 
@@ -219,7 +223,9 @@
       q(sb.from('orders').select('id,ref,status,payment_status,amount_kz,created_at,products(name)').eq('contact_id', id).order('created_at', { ascending: false }))
     ]);
     const wa = digits(c.phone) ? `<a href="https://wa.me/${digits(c.phone)}" target="_blank" rel="noopener">Abrir no WhatsApp</a>` : '';
-    openModal(`<h2>${esc(c.name || 'Contacto')}</h2><p class="muted small">Criado em ${dt(c.created_at)} · ${wa}</p>
+    const dia = new Date(Date.now() + 864e5).toISOString().slice(0, 10).replace(/-/g, '');
+    const cal = `<a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Follow-up: ' + (c.name || c.email || c.phone || ''))}&dates=${dia}T090000Z/${dia}T093000Z" target="_blank" rel="noopener">Marcar follow-up no Google Calendar</a>`;
+    openModal(`<h2>${esc(c.name || 'Contacto')}</h2><p class="muted small">Criado em ${dt(c.created_at)} · ${wa} ${cal}</p>
       <form id="f">${contactFormHtml(c)}<button class="btn" type="submit">Guardar alterações</button></form>
       <h3>Encomendas</h3>${ords.length ? `<div class="wrap-x"><table><tbody>${ords.map(o => `<tr class="click" data-o="${o.id}"><td>${esc(o.ref)}</td><td>${esc((o.products || {}).name)}</td><td>${pill(ORDER_ST, o.status)}</td><td>${kz(o.amount_kz)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Sem encomendas.</p>'}
       <p><button class="btn ghost" id="neword">Nova encomenda para este contacto</button></p>
@@ -640,6 +646,34 @@
   }
 
   /* ---------- Diagnóstico ---------- */
+  async function viewCupoes() {
+    const rows = await q(sb.from('cupoes').select('*').order('slot'));
+    $('#view').innerHTML = '<h2>Cupões</h2><p class="muted small">Cria o cupão na Hotmart, cola aqui o mesmo código e o link de pagamento, e activa.</p>' + rows.map(c => `<form class="panel" data-slot="${esc(c.slot)}"><h3 style="margin-top:0">${esc(c.nome)}: ${c.percentagem}%</h3><div class="grid2"><label>Código na Hotmart<input name="codigo" value="${esc(c.codigo || '')}"></label><label>Link de pagamento<input name="link" type="url" value="${esc(c.link || '')}"></label><label>Válido até<input name="ate" type="date" value="${esc(c.ate || '')}"></label><label><input name="activo" type="checkbox" ${c.activo ? 'checked' : ''}> Activo</label></div><button class="btn" type="submit">Guardar cupão</button></form>`).join('');
+    document.querySelectorAll('form[data-slot]').forEach(f => f.addEventListener('submit', e => { e.preventDefault(); run(async () => {
+      const d = { codigo: val(f, 'codigo') || null, link: val(f, 'link') || null, ate: val(f, 'ate') || null, activo: val(f, 'activo') };
+      if (d.activo && !(d.codigo && d.link)) return toast('Falta o código ou o link.', true);
+      await q(sb.from('cupoes').update(d).eq('slot', f.dataset.slot)); toast('Cupão guardado.');
+    }); }));
+  }
+
+  async function viewConteudo(pagina = '') {
+    const doc = new DOMParser().parseFromString(await (await fetch('../' + (pagina ? pagina + '/' : '') + 'index.html', { cache: 'no-store' })).text(), 'text/html');
+    const rows = await q(sb.from('site_conteudo').select('*').eq('pagina', pagina));
+    const itens = [...new Map([...doc.querySelectorAll('img[src]')].map(i => ['img', i.getAttribute('src')]).concat([...doc.querySelectorAll('h1,h2,h3,p')].filter(t => !t.children.length && t.textContent.trim()).map(t => ['texto', t.textContent.trim()])).map(x => [x.join('|'), x])).values()];
+    const paginas = [['', 'Início'], ['design', 'Design'], ['direccao-criativa', 'Direcção criativa'], ['literatura', 'Literatura'], ['jornada-do-criador', 'Jornada do Criador']];
+    $('#view').innerHTML = '<h2>Imagens e textos</h2><label>Página<select id="pg">' + paginas.map(([v, n]) => `<option value="${v}" ${v === pagina ? 'selected' : ''}>${n}</option>`).join('') + '</select></label>' + itens.map(([tipo, o], n) => { const novo = rows.find(r => r.tipo === tipo && r.original === o)?.novo || ''; return `<form class="panel" data-n="${n}"><p class="muted small">${esc(o)}</p>${tipo === 'img' ? '<label>Nova imagem<input type="file" name="f" accept="image/jpeg,image/png,image/webp" required></label>' : `<label>Novo texto<textarea name="t" required>${esc(novo || o)}</textarea></label>`}<button class="btn" type="submit">Guardar</button> ${novo ? '<button class="btn" type="button" data-repor>Repor original</button>' : ''}</form>`; }).join('');
+    $('#pg').addEventListener('change', e => run(() => viewConteudo(e.target.value)));
+    document.querySelectorAll('form[data-n]').forEach(f => { const [tipo, original] = itens[f.dataset.n];
+      f.addEventListener('submit', e => { e.preventDefault(); run(async () => {
+        let novo;
+        if (tipo === 'img') { const file = f.elements.f.files[0], path = 'site/' + Date.now() + '.' + file.type.split('/')[1]; const { error } = await sb.storage.from('site-media').upload(path, file); if (error) throw error; novo = sb.storage.from('site-media').getPublicUrl(path).data.publicUrl; }
+        else novo = f.elements.t.value.trim();
+        await q(sb.from('site_conteudo').upsert({ pagina, tipo, original, novo })); toast('Guardado.');
+      }); });
+      f.querySelector('[data-repor]')?.addEventListener('click', () => run(async () => { await q(sb.from('site_conteudo').delete().match({ pagina, tipo, original })); await viewConteudo(pagina); }));
+    });
+  }
+
   async function viewDiag() {
     $('#view').innerHTML = '<h2>Diagnóstico</h2><p class="muted">A verificar o site, a base de dados e o e-mail…</p>';
     const r = await api('/api/admin/health');

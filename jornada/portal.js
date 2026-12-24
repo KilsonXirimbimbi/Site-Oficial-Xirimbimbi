@@ -82,6 +82,7 @@ async function bootSession(){
  }
  if(!access?.length&&!previewMode){authView('A tua conta existe, mas ainda não tem acesso activo. Podes comprar através de uma das opções acima ou contactar o apoio se já pagaste.');return;}
  try{const {data:pf}=await sb.from('profiles').select('display_name').eq('id',user.id).maybeSingle();displayName=(pf&&pf.display_name)||'';}catch(e){displayName='';}
+ if(displayName&&user.email&&displayName.toLowerCase()===user.email.split('@')[0].toLowerCase())displayName='';
  await loadData();await loadAvatar();const m=new URLSearchParams(location.search).get('mapa');if(m&&chapters.some(x=>String(x.id)===m)){section='mapa';activeChapter=chapters.find(x=>String(x.id)===m).id;}render();
 }
 const NAV_ICONS={inicio:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',temporadas:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',biblioteca:'<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l4-1 1 16-4 .5z"/>',favoritos:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>',conta:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',ajuda:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1.1 1.1-1.9 1.5-1.9 3.3M12 17.5v.1"/>'};
@@ -191,6 +192,7 @@ function account(c){
  ${fold('Mudar o e-mail','Pedido feito à equipa',`<p>O teu e-mail está ligado à compra, por isso a mudança é feita por nós.</p><button class="action" type="button" data-help="Mudar o e-mail da minha conta">Pedir mudança</button>`)}
  <h2 class="group">Segurança</h2>
  ${fold('Mudar a palavra-passe','Pede a palavra-passe actual',`<form id="password"><label class="field"><span>Palavra-passe actual</span><input name="current" type="password" required autocomplete="current-password"></label><label class="field"><span>Nova palavra-passe (mínimo 8)</span><input name="password" type="password" minlength="8" required autocomplete="new-password"></label><label class="field"><span>Repete a nova</span><input name="again" type="password" minlength="8" required autocomplete="new-password"></label><button class="action primary">Guardar</button><p class="notice" role="status" hidden></p></form>`)}
+ ${fold('Convidar e ganhar descontos','10% por cada pessoa que comprar',`<div id="partilha"><p>A carregar…</p></div>`)}
  ${fold('Sessões','Sair em todos os dispositivos',`<p>Usa isto se entraste num telefone ou computador que não é teu.</p><button class="action" type="button" id="out-all">Terminar todas as sessões</button>`)}
  <h2 class="group">O meu acesso</h2>
  ${fold('Detalhes do acesso','Estado e origem',`<div class="account-details"><div><span>Estado</span><strong>${entitlement?'Activo':'Pré-visualização'}</strong></div><div><span>Origem</span><strong>${esc(ORIGEM[entitlement?.source]||'—')}</strong></div></div>`)}
@@ -214,7 +216,18 @@ function account(c){
   const check=await sb.auth.signInWithPassword({email:user.email,password:f.get('current')});
   if(check.error){b.disabled=false;await sessaoUnica();return say(form,'A palavra-passe actual está errada.');}
   const {error}=await sb.auth.updateUser({password,data:{password_set:true}});b.disabled=false;if(!error)form.reset();await sessaoUnica();say(form,error?'Não foi possível alterar a palavra-passe.':'Palavra-passe actualizada.');};
- c.querySelector('#out-all').onclick=async()=>{loading('A fechar as tuas sessões…');await sb.rpc('libertar_sessao',{p_todas:true});await sb.auth.signOut({scope:'global'});authView();};
+ sb.rpc('meu_desconto').then(({data:d,error})=>{const el=c.querySelector('#partilha');if(!el)return;if(error||!d){el.textContent='A partilha ainda não está disponível.';return;}
+el.textContent='';const add=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;el.append(n);return n;};
+const url=location.origin+'/jornada-do-criador/?ref='+d.codigo_partilha;
+add('h3','Convida quem cria contigo');
+add('p','Partilha a tua ligação. Por cada pessoa que comprar por ela, ganhas mais 10% de desconto, até 50%.');
+const campo=add('input','');campo.readOnly=true;campo.value=url;campo.setAttribute('aria-label','A tua ligação de convite');campo.style.width='100%';
+const copiar=add('button','Copiar ligação','btn');copiar.type='button';copiar.onclick=async()=>{try{await navigator.clipboard.writeText(url);copiar.textContent='Ligação copiada';}catch{campo.select();}};
+const wa=add('a','Convidar pelo WhatsApp','btn');wa.href='https://wa.me/?text='+encodeURIComponent('Conhece A Jornada do Criador: '+url);wa.target='_blank';wa.rel='noopener';wa.style.marginLeft='8px';
+const n=d.compras;add('p','Compras pelo teu convite: '+n+(n<5?' · próximo nível: '+(n+1)*10+'%':' · nível máximo'));
+const barra=add('progress','');barra.max=5;barra.value=Math.min(n,5);barra.style.width='100%';
+[d.cupao,d.natal].forEach(k=>{if(!k)return;add('p',(k.slot==='natal'?'Cupão de Natal':'O teu cupão')+' ('+k.percentagem+'%): '+k.codigo);if(k.link){const u=new URL(k.link);u.searchParams.set('offDiscount',k.codigo);const a=add('a','Comprar com desconto','btn');a.href=u;a.target='_blank';a.rel='noopener';}});});
+c.querySelector('#out-all').onclick=async()=>{loading('A fechar as tuas sessões…');await sb.rpc('libertar_sessao',{p_todas:true});await sb.auth.signOut({scope:'global'});authView();};
 }
 // Despedida antes de cancelar. Cada origem segue o seu caminho:
 // Angola: o site retira o acesso e abre o WhatsApp. Hotmart: cancela-se lá e o webhook retira o acesso.

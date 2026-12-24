@@ -438,3 +438,22 @@ button.sending::after{content:"";display:inline-block;width:1em;height:1em;margi
 /* botão de mensagem */
 .wa{background:var(--red);color:var(--ink)}
 @media(max-width:860px){.hero-journey .journey-foot .btn{width:auto;margin-left:60px}}
+
+/* v40 */
+.home .cta{background:var(--red);color:var(--ink)}
+@media(min-width:861px){.home #projectos .project:not(.direccao-card){grid-row:1/span 2;align-self:center}}
+/* Literatura: fundo castanho e título branco numa só linha */
+#livros .title-band,#livros .band{background:var(--mid);color:#fff}
+#livros .title-band h2{color:#fff;white-space:nowrap;font-size:clamp(2rem,10vw,6rem)}
+/* Jornada no telemóvel: título grande, no fim da fotografia, centrado com o botão */
+@media(max-width:860px){
+.hero-journey .journey-foot{left:0;right:0;width:auto;align-items:center;bottom:calc(14px + env(safe-area-inset-bottom));gap:12px}
+.hero-journey .journey-title{width:90%;margin-inline:auto}
+.hero-journey .journey-foot .btn{margin:0 auto}
+}
+
+/* slogan da hero: metade do tamanho */
+html body .hero.hero .hero-slogan{font-size:clamp(.6rem,2.3vw,1.25rem)!important}
+
+/* janela de vídeo: mostrar só o leitor em uso */
+.video-dialog video[hidden],.video-dialog iframe[hidden]{display:none!important}
