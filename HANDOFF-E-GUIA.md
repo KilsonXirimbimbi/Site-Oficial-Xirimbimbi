@@ -187,3 +187,17 @@ Correr v4-convite-automatico.sql. Com este ficheiro, "+ Angola" passa a ser só 
 Correr v7-codigo-unico.sql e publicar.
 Texto para acrescentar aos Termos:
 "Cada membro tem um código de convite de 4 caracteres. Por cada pessoa que comprar a Jornada e indicar o código ao criar a senha, o membro ganha 10% de desconto, até 50%. Ao gerar o cupão, o saldo volta a zero. O cupão é válido por 48 horas e, se não for usado, o desconto não é reposto. Compras reembolsadas não contam."
+
+## Versão 42
+1. Correr v8-natal.sql (depois do v7).
+2. Lista de Natal: Membros especiais > Lista de Natal. O cupão "natal" tem de estar activo em Cupões.
+3. Sem notificação de resposta: confirmar que functions/api/responder-apoio.js foi publicado, que existem EMAIL_FROM e RESEND_API_KEY, e responder pelo botão "Enviar resposta" em Pedidos de apoio. A foto mostrada é assets/images/xirimbimbi-retrato.jpg.
+
+## Ainda por fazer
+Menu principal; cartões da Direcção criativa; ajuste (recorte) da foto de perfil; coroa animada e título Mestre da Jornada; partilha do título; mensagens entre amigos; pedido ao Começo do Cria (lista de espera); registo automático do comportamento no site; balão do WhatsApp na página 404 (404.html e xiri.js não vieram no zip); ligação ao WhatsApp, Gmail e mensagens automáticas.
+
+## Versão 43
+Correr v9-amigos.sql. Traz amigos (quem usa o código), mensagens, progresso marcado pelo membro, foto visível a amigos se permitir, Mestre da Jornada, lista de espera, visitas e ajuste da foto. Acrescentar aos Termos/privacidade que as visitas são registadas e que a equipa vê as mensagens.
+
+## Versão 44
+Correr v10-vibracao.sql. Traz a vibração entre amigos e a nova página 404. O iPhone não permite vibrar a partir de um site (o ecrã abana); no Android o telefone só vibra depois de a pessoa ter tocado na página. A vibração é verificada ao abrir a área e de 20 em 20 segundos.

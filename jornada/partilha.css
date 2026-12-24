@@ -8,3 +8,10 @@
 .cv-niveis span{border-top:10px solid #ffffff22;border-radius:6px;padding-top:6px;text-align:center;font-size:.78rem;opacity:.65}
 .cv-niveis span.on{border-top-color:#e8b647;opacity:1;font-weight:700}
 .cv-codigo{display:flex;align-items:center;gap:10px;margin:14px 0}.cv-codigo strong{flex:1;font-size:2rem;letter-spacing:.3em;text-align:center;border:2px dashed #e8b647;border-radius:12px;padding:10px}.cv-icone{width:48px;height:48px;border:0;border-radius:12px;background:#e8b647;color:#2a1800;font-size:1.4rem;cursor:pointer}.cv-cupao{font-weight:700}
+.coroa{text-align:center;animation:coroa 1.6s ease-in-out infinite}@keyframes coroa{50%{transform:translateY(-8px) rotate(6deg)}}
+#amigos{margin-top:18px}#amigos input:not([type=checkbox]){width:100%;box-sizing:border-box;margin:8px 0;padding:12px;border-radius:10px;border:1px solid #fff3;background:#24140c;color:#fff}#amigos details{margin:10px 0}
+.vib-fundo{position:fixed;inset:0;z-index:9999;background:#000a;display:flex;align-items:flex-start;justify-content:center;padding:70px 16px}
+.vib-caixa{max-width:380px;width:100%;text-align:center;color:#fff}.vib-x{display:block;margin:16px auto 0;background:none;border:0;color:#fff;opacity:.45;font-size:1rem;cursor:pointer}
+@keyframes abanar{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}.a-vibrar .vib-caixa,.a-vibrar>*:not(.vib-fundo){animation:abanar .18s linear infinite}
+@media(prefers-reduced-motion:reduce){.a-vibrar *{animation:none!important}}
+.gaviao{text-align:center;margin:12px 0}.cv-icone svg{width:22px;height:22px;display:block;margin:auto}

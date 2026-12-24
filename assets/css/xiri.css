@@ -460,3 +460,16 @@ html body .hero.hero .hero-slogan{font-size:clamp(.6rem,2.3vw,1.25rem)!important
 
 /* assinatura um pouco maior */
 html body .hero.hero .hero-slogan{font-size:clamp(.75rem,2.9vw,1.55rem)!important}
+
+/* v42 */
+.hero .hero-photo{filter:brightness(.82)}
+#projectos .project,#projectos .bookcard,#projectos .feature{border:2px solid rgba(231,189,72,.6);border-radius:18px;height:100%;box-sizing:border-box}
+.projects{align-items:stretch}
+.wrap.book{background:#3d281f;border:2px solid rgba(231,189,72,.6);border-radius:22px;padding:28px 22px}
+.wrap.book,.wrap.book h2,.wrap.book h3,.wrap.book p{color:#fff}
+@media(min-width:900px){html body .hero.hero-journey.hero .hero-slogan,html body .hero-journey.hero h1{text-align:left!important;margin-right:auto!important;margin-left:0!important}html body .hero-journey.hero p{font-size:1.35rem!important;text-align:left!important}}
+
+/* cartões ajustados ao tamanho de cada peça */
+.wrap.book{width:fit-content;max-width:calc(100% - 32px);margin-inline:auto;padding:20px}
+.wrap.book .bookcard-cover img,#projectos .bookcard-cover img{height:clamp(340px,56vh,520px);width:auto;max-width:100%;object-fit:contain;margin-inline:auto}
+@media(min-width:900px){#projectos .projects{display:flex;justify-content:center;gap:24px}#projectos .bookcard{flex:0 0 auto}#projectos .project{flex:1 1 0;max-width:680px}}
