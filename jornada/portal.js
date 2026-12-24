@@ -13,7 +13,19 @@ const foto=k=>`url(&quot;${esc(new URL(/^https:\/\//i.test(settings[k]||'')?sett
 // Foto de perfil: armazenamento privado, só o próprio a lê. Chega como ficheiro, sem endereço público.
 let avatar='',avatarDe='';
 async function loadAvatar(){if(avatar)URL.revokeObjectURL(avatar);avatar='';avatarDe=user.id;try{const {data}=await sb.storage.from('avatars').download(user.id+'/foto.jpg');if(data)avatar=URL.createObjectURL(data);}catch{}}
-async function ajustar(file){const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});return new Promise((ok,nao)=>{const d=document.createElement('dialog');d.innerHTML='<p>Ajusta a fotografia</p><canvas width="512" height="512" style="width:min(70vw,320px);border-radius:50%"></canvas><label>Zoom<input type="range" name="z" min="1" max="3" step="0.01" value="1"></label><label>Horizontal<input type="range" name="x" min="0" max="1" step="0.01" value="0.5"></label><label>Vertical<input type="range" name="y" min="0" max="1" step="0.01" value="0.5"></label><button type="button" value="ok">Usar foto</button> <button type="button">Cancelar</button>';d.style.cssText='border:0;border-radius:16px;padding:18px;display:grid;gap:10px;justify-items:center';document.body.append(d);const cv=d.querySelector('canvas'),g=cv.getContext('2d'),v=n=>+d.querySelector('[name='+n+']').value;const draw=()=>{const l=Math.min(bmp.width,bmp.height)/v('z');g.drawImage(bmp,(bmp.width-l)*v('x'),(bmp.height-l)*v('y'),l,l,0,0,512,512);};d.oninput=draw;draw();d.querySelectorAll('button').forEach(b=>b.onclick=()=>{d.close();d.remove();if(b.value==='ok')cv.toBlob(ok,'image/jpeg',.9);else nao(new Error('cancelado'));});d.showModal();});}
+async function ajustar(file){const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});return new Promise((ok,nao)=>{const d=document.createElement('dialog');d.className='cortar';
+ const r=(n,t,min,max,v)=>`<label>${t}<input type="range" name="${n}" min="${min}" max="${max}" step="0.01" value="${v}"></label>`;
+ d.innerHTML='<h3>Ajusta a fotografia</h3><p>Arrasta a foto. Junta ou afasta dois dedos para ampliar.</p><canvas width="512" height="512"></canvas>'+r('z','Zoom',1,3,1)+r('x','Horizontal',0,1,.5)+r('y','Vertical',0,1,.5)+'<button type="button" value="ok">Usar foto</button><button type="button" class="sec">Cancelar</button>';
+ document.body.append(d);const cv=d.querySelector('canvas'),g=cv.getContext('2d'),el=n=>d.querySelector('[name='+n+']'),v=n=>+el(n).value,lado=()=>Math.min(bmp.width,bmp.height)/v('z');
+ const draw=()=>{const l=lado();g.drawImage(bmp,(bmp.width-l)*v('x'),(bmp.height-l)*v('y'),l,l,0,0,512,512);};d.oninput=draw;draw();
+ const P=new Map();cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,e);};cv.onpointerup=cv.onpointercancel=e=>P.delete(e.pointerId);
+ cv.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;const outro=[...P.values()].find(q=>q.pointerId!==e.pointerId);
+  if(outro){const h=q=>Math.hypot(q.clientX-outro.clientX,q.clientY-outro.clientY);el('z').value=v('z')*h(e)/(h(o)||1);}
+  else{const l=lado(),k=l/cv.clientWidth,mx=bmp.width-l,my=bmp.height-l;if(mx)el('x').value=v('x')-(e.clientX-o.clientX)*k/mx;if(my)el('y').value=v('y')-(e.clientY-o.clientY)*k/my;}
+  P.set(e.pointerId,e);draw();};
+ cv.onwheel=e=>{e.preventDefault();el('z').value=v('z')-e.deltaY/500;draw();};
+ const fim=sim=>{d.close();d.remove();if(sim)cv.toBlob(ok,'image/jpeg',.9);else nao(new Error('cancelado'));};
+ d.oncancel=e=>{e.preventDefault();fim(false);};d.querySelectorAll('button').forEach(b=>b.onclick=()=>fim(b.value==='ok'));d.showModal();});}
 async function quadrada(file){const bmp=await createImageBitmap(file,{imageOrientation:'from-image'}),m=Math.min(bmp.width,bmp.height),c=document.createElement('canvas');c.width=c.height=512;c.getContext('2d').drawImage(bmp,(bmp.width-m)/2,(bmp.height-m)/2,m,m,0,0,512,512);return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('imagem')),'image/jpeg',0.85));}
 const CATS={filmes:'Filmes',series:'Séries',reels:'Reels',livros:'Livros',musica:'Música',artes_plasticas:'Artes plásticas',outras:'Outras'};
 const img=(u,alt,cls)=>safeUrl(u)?`<img class="${cls||''}" src="${safeUrl(u)}" alt="${esc(alt||'')}" loading="lazy">`:'';
@@ -54,7 +66,7 @@ function setPasswordView(message=''){
   const pin=String(f.get('pin')||'').trim();
    loading('A guardar a tua palavra-passe…');
   const {error}=await sb.auth.updateUser({password:pw,data:{password_set:true}});
-   if(!error&&/^[A-Za-z0-9]{4}$/.test(pin))await sb.rpc('usar_pin',{p_pin:pin});
+   if(!error&&/^[A-Za-z0-9]{4}$/.test(pin)){const {data:v,error:ev}=await sb.rpc('usar_pin',{p_pin:pin});if(ev||!v)alert('A palavra-passe foi guardada, mas o código de convite não foi aceite. Envia-o à equipa pelo Apoio.');}
   if(error)return setPasswordView('Não foi possível guardar a palavra-passe. Pede um novo link e tenta outra vez.');
   needsPassword=false;await sb.rpc('libertar_sessao',{p_todas:true});await sb.auth.signOut({scope:'others'});await bootSession();};
 }
@@ -88,13 +100,13 @@ async function bootSession(){
  if(displayName&&user.email&&displayName.toLowerCase()===user.email.split('@')[0].toLowerCase())displayName='';
  await loadData();await loadAvatar();const m=new URLSearchParams(location.search).get('mapa');if(m&&chapters.some(x=>String(x.id)===m)){section='mapa';activeChapter=chapters.find(x=>String(x.id)===m).id;}render();
 }
-const NAV_ICONS={inicio:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',temporadas:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',biblioteca:'<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l4-1 1 16-4 .5z"/>',favoritos:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>',conta:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',ajuda:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1.1 1.1-1.9 1.5-1.9 3.3M12 17.5v.1"/>'};
+const NAV_ICONS={mensagens:'<path d="M4 5h16v11H10l-6 4z"/>',inicio:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',temporadas:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',biblioteca:'<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l4-1 1 16-4 .5z"/>',favoritos:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>',conta:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',ajuda:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1.1 1.1-1.9 1.5-1.9 3.3M12 17.5v.1"/>'};
 const navIcon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICONS[k]}</svg>`;
 let menuOpen=false;
 function setMenu(open){menuOpen=open;const m=document.getElementById('member-menu'),t=document.getElementById('member-toggle');if(!m||!t)return;m.hidden=!open;t.setAttribute('aria-expanded',String(open));}
 function render(){
  menuOpen=false;
- const items=[['temporadas','Temporadas'],['biblioteca','Biblioteca'],['favoritos','Favoritos'],['conta','Minha conta'],['ajuda','Ajuda']];
+ const items=[['temporadas','Temporadas'],['biblioteca','Biblioteca'],['favoritos','Favoritos'],['mensagens','Mensagens'],['conta','Minha conta'],['ajuda','Ajuda']];
  const current=section==='inicio'?'temporadas':section;
  app.innerHTML=`<div class="shell"><header class="top"><div class="brand">XIRIMBIMBI</div><nav class="top-nav" aria-label="Navegação"><button class="icon-btn${section==='inicio'?' active':''}" data-section="inicio" aria-label="Início">${navIcon('inicio')}</button><button class="icon-btn" id="member-toggle" aria-label="Menu" aria-expanded="false" aria-controls="member-menu"><span class="burger" aria-hidden="true"></span></button></nav><div class="member-menu" id="member-menu" hidden>${items.map(([k,t])=>`<button data-section="${k}" class="${current===k?'active':''}">${navIcon(k)}<span>${t}</span></button>`).join('')}<small>${esc(user.email||'')}</small>${btn('Sair','logout')}</div></header>${previewMode?'<div class="preview-bar" role="status">Pré-visualização do administrador: vês o que o participante vê (só o conteúdo publicado). <a href="../admin/">Voltar ao painel</a></div>':''}<div class="layout"><main class="content" id="content"></main></div><footer class="m-foot"><nav><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-7 8 7v9h-5v-6H9v6H4z"/></svg>Página inicial</a><button id="foot-terms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>Termos e serviços</button><button data-section="ajuda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Reclamações</button></nav><small>© Xirimbimbi. Todos os direitos reservados.<br>NIF 006855723LA043</small></footer></div>`;
  document.getElementById('foot-terms').onclick=e=>{e.stopPropagation();document.querySelector('body > button[data-terms-open]')?.click();};
@@ -106,6 +118,7 @@ function render(){
  else if(section==='biblioteca'||section==='favoritos')libraryView(c,section==='favoritos');
  else if(section==='conta')account(c);
  else if(section==='ajuda')supportView(c);
+ else if(section==='mensagens')c.innerHTML='<div id="chat">A carregar…</div>';
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false);});
 document.addEventListener('click',e=>{if(menuOpen&&!e.target.closest('#member-menu,#member-toggle'))setMenu(false);});
@@ -229,22 +242,19 @@ sb.rpc('meu_desconto').then(({data:d,error})=>{const el=c.querySelector('#partil
 el.textContent='';const add=(tag,text,cls)=>{const x=document.createElement(tag);x.textContent=text;if(cls)x.className=cls;el.append(x);return x;};
 const n=d.compras,pct=Math.min(50,n*10);
 add('h3','O teu código de convite');
-add('p','Dá este código a um amigo. Quando ele comprar a Jornada e escrever o código ao criar a senha, ganhas 10% de desconto. Cada amigo soma mais 10%, até 50%.');
+add('p','O teu amigo compra a Jornada e escreve este código ao criar a palavra-passe. Tu sobes um degrau.');
 const linha=add('div','','cv-codigo');const cod=document.createElement('strong');cod.textContent=d.pin;linha.append(cod);
 const icone=(simbolo,nome,f)=>{const b=document.createElement('button');b.type='button';b.className='cv-icone';b.innerHTML=simbolo;b.setAttribute('aria-label',nome);b.title=nome;b.onclick=()=>f(b);linha.append(b);};
 const copiar=async b=>{try{await navigator.clipboard.writeText(d.pin);b.textContent='OK';}catch{}};
 icone('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 9h11v11H9z M5 15H4V4h11v1"/></svg>','Copiar código',copiar);
 icone('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7 M8 7h9v9"/></svg>','Partilhar código',b=>{if(navigator.share)navigator.share({text:'O meu código para A Jornada do Criador é '+d.pin+'. Escreve-o ao criares a tua senha.'}).catch(()=>{});else copiar(b);});
-const niveis=add('div','','cv-niveis');[1,2,3,4,5].forEach(i=>{const x=document.createElement('span');x.textContent=i*10+'%';if(n>=i)x.className='on';niveis.append(x);});
+const niveis=add('div','','cv-voo');[['Ninho','🪺',0],['Chocou','🐣',10],['Pequeno','🐥',20],['Médio','🐦',30],['Grande','🦅',40],['Voa','🪽',50]].forEach(([t,ic,v],i)=>{const x=document.createElement('span');x.innerHTML='<i>'+ic+'</i><b>'+t+'</b><small>'+(i?i+(i>1?' amigos':' amigo')+' · '+v+'%':'começo')+'</small>';if(Math.min(n,5)>=i)x.className='on';niveis.append(x);});
 add('p',pct?'Tens '+pct+'% de desconto para usar.':'Ainda não tens desconto. O primeiro amigo dá-te 10%.');
 const out=add('p','','cv-cupao');const mostra=k=>out.textContent='O teu cupão: '+k.codigo+' ('+k.percentagem+'%), válido até '+new Date(k.expira).toLocaleString('pt-PT')+'. Cola-o na Hotmart.';
 if(d.cupao_activo)mostra(d.cupao_activo);
 if(pct){const g=add('button','Gerar o meu cupão de '+pct+'%','btn');g.type='button';add('p','Ao gerar, a barra volta a zero. O cupão vale 48 horas; se não o usares, o desconto perde-se.');
-g.onclick=async()=>{if(!confirm('Gerar o cupão agora? A barra volta a zero e o cupão vale 48 horas.'))return;g.disabled=true;const {data:x}=await sb.auth.getSession();const r=await fetch('/api/meu-cupao',{method:'POST',headers:{Authorization:'Bearer '+x.session.access_token}});const j=await r.json().catch(()=>({}));if(!r.ok){g.disabled=false;out.textContent=j.erro||'Não foi possível gerar o cupão.';return;}mostra(j);g.remove();niveis.querySelectorAll('span').forEach(s=>s.className='');};}
-const nomes=['O teu gavião ainda está no ninho. Convida o primeiro amigo!','Gavião bebé: o teu gavião nasceu','Gavião pequeno: o teu gavião está a crescer','Gavião jovem: já abre as asas','Gavião grande: está a voar alto','Gavião robusto: chegaste ao topo'];niveis.before(Object.assign(document.createElement('h3'),{textContent:nomes[Math.min(n,5)]}));
-niveis.before(Object.assign(document.createElement('div'),{className:'gaviao',innerHTML:'<svg viewBox="0 0 64 40" width="'+(48+Math.min(n,5)*16)+'" fill="#e7bd48" aria-hidden="true"><path d="M32 16c6-9 18-14 31-13-4 3-6 5-8 9-3-1-6-1-8 0 0 3-2 5-5 6l-6 3 3 11-7-6-7 6 3-11-6-3c-3-1-5-3-5-6-2-1-5-1-8 0-2-4-4-6-8-9 13-1 25 4 31 13z"/></svg>'}));
-add('p','O desconto serve para qualquer produto ligado à Jornada: o Começo do Cria, uma Jornada para oferecer ou o próximo capítulo.');
-const inf=document.createElement('details');inf.innerHTML='<summary>ⓘ O que é o Começo do Cria?</summary><p>É uma plataforma que mapeia os teus interesses, o teu conhecimento, o que já fazes, concorrentes e clientes, para definir a melhor forma de comunicar, descobrir o teu diferencial e, principalmente, um produto ou serviço a vender. O foco é a comunicação e a oferta. Não é só para quem começa: ajuda quem já tem negócio a criar a base da comunicação e da marca pessoal.</p>';el.append(inf);
+g.onclick=async()=>{if(!confirm('Gerar o cupão agora? A barra volta a zero e o cupão vale 48 horas.'))return;g.disabled=true;const {data:x}=await sb.auth.getSession();const r=await fetch('/api/meu-cupao',{method:'POST',headers:{Authorization:'Bearer '+x.session.access_token}});const j=await r.json().catch(()=>({}));if(!r.ok){g.disabled=false;out.textContent=j.erro||'Não foi possível gerar o cupão.';return;}mostra(j);g.remove();niveis.querySelectorAll('span').forEach((s,i)=>s.className=i?'':'on');};}
+add('h3','Onde podes usar o desconto');const onde=add('div','','cv-onde');['Começo do Cria','Jornada para oferecer','Próximo capítulo'].forEach(t=>{const x=document.createElement('span');x.textContent=t;onde.append(x);});
 sb.rpc('meu_natal').then(({data:k})=>{if(k)add('p','O teu cupão de Natal ('+k.percentagem+'%): '+k.codigo);});});
 c.querySelector('#out-all').onclick=async()=>{loading('A fechar as tuas sessões…');await sb.rpc('libertar_sessao',{p_todas:true});await sb.auth.signOut({scope:'global'});authView();};
 }

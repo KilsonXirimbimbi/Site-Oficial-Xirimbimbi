@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /jornada/
+Disallow: /api/
+Sitemap: https://xirimbimbi.com/sitemap.xml

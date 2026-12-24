@@ -240,11 +240,12 @@
       <form id="f">${contactFormHtml(c)}<button class="btn" type="submit">Guardar alterações</button></form>
       <h3>Encomendas</h3>${ords.length ? `<div class="wrap-x"><table><tbody>${ords.map(o => `<tr class="click" data-o="${o.id}"><td>${esc(o.ref)}</td><td>${esc((o.products || {}).name)}</td><td>${pill(ORDER_ST, o.status)}</td><td>${kz(o.amount_kz)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Sem encomendas.</p>'}
       <p><button class="btn ghost" id="neword">Nova encomenda para este contacto</button></p>
-      <h3>Conversas e notas</h3><form id="fi"><div class="grid2"><label>Canal<select name="channel">${opts(CHANNELS, 'whatsapp')}</select></label><label>Tipo<select name="direction">${opts(DIRS, 'nota')}</select></label></div>
+      <h3>Responder por e-mail</h3><form id="fm"><label>Mensagem<textarea name="texto" required></textarea></label><button class="btn" type="submit">Enviar e-mail</button></form><h3>Conversas e notas</h3><form id="fi"><div class="grid2"><label>Canal<select name="channel">${opts(CHANNELS, 'whatsapp')}</select></label><label>Tipo<select name="direction">${opts(DIRS, 'nota')}</select></label></div>
       <label>Registo<textarea name="body" required maxlength="4000"></textarea></label><button class="btn" type="submit">Adicionar ao histórico</button></form>
       <div class="tl">${inter.map(i => `<p><small>${dt(i.created_at)} · ${esc(label(CHANNELS, i.channel))} · ${esc(label(DIRS, i.direction))}</small><br>${esc(i.body).replace(/\n/g, '<br>')}</p>`).join('') || '<p class="muted">Sem registos.</p>'}</div>`);
     $('#f').addEventListener('submit', e => { e.preventDefault(); run(async () => { await q(sb.from('contacts').update(readContact(e.target)).eq('id', id)); toast('Guardado.'); if (tab === 'contactos') go('contactos'); }); });
     $('#fi').addEventListener('submit', e => { e.preventDefault(); run(async () => { await q(sb.from('interactions').insert({ contact_id: id, channel: val(e.target, 'channel'), direction: val(e.target, 'direction'), body: val(e.target, 'body'), author: user.id })); await q(sb.from('contacts').update({ last_contact_at: new Date().toISOString() }).eq('id', id)); toast('Registado.'); openContact(id); }); });
+    $('#fm').addEventListener('submit', e => { e.preventDefault(); run(async () => { const {data}=await sb.auth.getSession(), texto=val(e.target,'texto'); const r=await fetch('/api/responder-apoio',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({contacto:id,resposta:texto})}); const j=await r.json().catch(()=>({})); if(!j.email) return toast(j.erro||j.detalhe||'Falhou o envio (erro '+r.status+').',true); await q(sb.from('interactions').insert({contact_id:id,channel:'email',direction:'saida',body:texto,author:user.id})); toast('E-mail enviado.'); openContact(id); }); });
     $('#neword').addEventListener('click', () => run(() => openNewOrder(id)));
     $$('tr[data-o]', $('#modal-body')).forEach(tr => tr.addEventListener('click', () => run(() => openOrder(tr.dataset.o))));
   }
@@ -267,11 +268,13 @@
 
   async function viewApoio(){
     const rows=await q(sb.from('journey_support_requests').select('*').order('created_at',{ascending:false}).limit(300));
-    $('#view').innerHTML='<h2>Pedidos de apoio</h2>'+(rows.map(r=>`<form class="panel" data-id="${r.id}"><b>${esc(r.subject)}</b><p class="muted small">${esc(r.email)} · ${dt(r.created_at)} · ${esc(r.status)}</p><p>${esc(r.message)}</p>${r.attachment_path?`<button type="button" class="btn" data-anexo="${esc(r.attachment_path)}">Ver anexo</button>`:''}<label>Resposta<textarea name="resposta" rows="4" required>${esc(r.resposta||'')}</textarea></label><button class="btn" type="submit">Enviar resposta</button></form>`).join('')||'<p>Sem pedidos.</p>');
+    const feitas=viewApoio.feitas,lista=rows.filter(r=>feitas?r.resposta:!r.resposta);
+    $('#view').innerHTML='<h2>Pedidos de apoio</h2><div class="bar"><button class="btn'+(feitas?' ghost':'')+'" data-aba="">Por responder</button><button class="btn'+(feitas?'':' ghost')+'" data-aba="1">Respostas enviadas</button></div>'+(lista.map(r=>`<form class="panel" data-id="${r.id}"><b>${esc(r.subject)}</b><p class="muted small">${esc(r.email)} · ${dt(r.created_at)} · ${esc(r.status)}</p><p>${esc(r.message)}</p>${r.attachment_path?`<button type="button" class="btn" data-anexo="${esc(r.attachment_path)}">Ver anexo</button>`:''}<label>Resposta<textarea name="resposta" rows="4" required>${esc(r.resposta||'')}</textarea></label><button class="btn" type="submit">Enviar resposta</button><p class="estado muted small" role="status"></p></form>`).join('')||'<p>Sem pedidos.</p>');
+    $$('[data-aba]').forEach(b=>b.onclick=()=>{viewApoio.feitas=!!b.dataset.aba;run(viewApoio);});
     document.querySelectorAll('[data-anexo]').forEach(b=>b.onclick=()=>run(async()=>{const {data,error}=await sb.storage.from('support-attachments').createSignedUrl(b.dataset.anexo,120);if(error)throw error;window.open(data.signedUrl,'_blank');}));
     document.querySelectorAll('form[data-id]').forEach(f=>f.onsubmit=e=>{e.preventDefault();run(async()=>{const {data}=await sb.auth.getSession();
       const r=await fetch('/api/responder-apoio',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({id:f.dataset.id,resposta:val(f,'resposta')})});
-      const j=await r.json().catch(()=>({}));if(!r.ok)return toast(j.erro||'Falhou o envio.',true);toast(j.email?'Resposta guardada e enviada por e-mail.':'Guardada, mas o e-mail falhou.',!j.email);});});
+      const j=await r.json().catch(()=>({}));const msg=!r.ok?(j.erro||'Falhou o envio (erro '+r.status+').'):j.email?'Resposta guardada e enviada por e-mail.':'Guardada, mas o e-mail falhou: '+j.detalhe;f.querySelector('.estado').textContent=msg;toast(msg,!j.email);});});
   }
 
   async function openSupport(r){
