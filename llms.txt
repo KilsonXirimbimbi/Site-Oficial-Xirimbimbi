@@ -1,11 +1,16 @@
 # Xirimbimbi
-> Escritor, director criativo e cofundador da Colossal Editora.
 
-## Páginas
-- [Início](https://xirimbimbi.com/)
-- [Biografia](https://xirimbimbi.com/sobre/)
-- [Literatura](https://xirimbimbi.com/literatura/)
-- [Livro Judas Tem Depressão](https://xirimbimbi.com/literatura/judas-tem-depressao/)
-- [Design de marca e editorial](https://xirimbimbi.com/design/)
-- [Direcção criativa e roteirização](https://xirimbimbi.com/direccao-criativa/)
-- [A Jornada do Criador](https://xirimbimbi.com/jornada-do-criador/)
+> Escritor e criador angolano, cofundador da Colossal Editora e autor de Judas Tem Depressão. Trabalha em literatura, direcção criativa e design.
+
+## Páginas oficiais
+
+- [Biografia](https://xirimbimbi.com/sobre/): quem é Xirimbimbi, percurso e contactos
+- [Literatura](https://xirimbimbi.com/literatura/): livros
+- [Judas Tem Depressão](https://xirimbimbi.com/livros/judas-tem-depressao/): página do livro e compra
+- [Direcção criativa](https://xirimbimbi.com/direccao-criativa/): conceito, roteiro e conteúdo
+- [Design](https://xirimbimbi.com/design/): brand design e design editorial
+- [A Jornada do Criador](https://xirimbimbi.com/jornada-do-criador/): imersão criativa
+
+## Contacto
+
+- contacto@xirimbimbi.com

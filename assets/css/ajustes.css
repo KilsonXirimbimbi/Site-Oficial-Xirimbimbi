@@ -1,0 +1,90 @@
+/* Ajustes v46. Carrega depois de xiri.css. */
+
+/* ---------- Menu principal ---------- */
+html .menu{background:rgba(12,6,2,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+html .menu nav{width:min(440px,100%);padding:22px 22px calc(28px + env(safe-area-inset-bottom));gap:0;background:var(--deep);border-left:3px solid var(--yellow)}
+html .menu-close{top:16px;right:18px;width:44px;height:44px;border-radius:50%;background:var(--yellow);color:var(--deep);font-size:1.7rem}
+.menu .mn-marca{font:800 .8rem var(--body);letter-spacing:.24em;height:44px;display:flex;align-items:center;margin-bottom:18px}
+html .menu nav a.mn-inicio{font:400 2.4rem/1 var(--display);padding:0 0 16px;border-bottom:1px solid #f7f4ef24}
+html .menu .menu-group{margin:22px 0 10px;font:800 .68rem var(--body);letter-spacing:.2em;display:block}
+.menu .mn-lista{display:grid;gap:6px}
+html .menu nav a.mn-item{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;padding:12px 16px;border-radius:12px;background:var(--brown);transition:background .2s,transform .2s}
+.mn-item b{font:400 1.75rem/1.05 var(--display)}
+.mn-item small{grid-column:1;font:500 .76rem/1.4 var(--body);opacity:.72}
+.mn-item i{grid-column:2;grid-row:1/span 2;font-style:normal;color:var(--yellow);font-size:1.2rem}
+html .menu nav a.mn-item:hover{background:var(--mid);transform:translateX(-3px)}
+.menu .mn-duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+html .menu .mn-peca{display:grid;gap:8px;align-content:start;text-align:left;padding:8px;border-radius:14px;background:var(--brown);font:400 1.3rem/1.05 var(--display);color:var(--ink)}
+.mn-peca img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:8px}
+.menu .mn-fim{display:grid;gap:8px;margin-top:22px}
+html .menu nav .mn-fim a{font:800 .76rem var(--body);letter-spacing:.1em;text-transform:uppercase;text-align:center;padding:15px;border-radius:10px;background:var(--red)}
+html .menu nav .mn-fim a+a{background:none;border:1px solid var(--yellow);color:var(--yellow)}
+html .menu [aria-current=page].mn-item{background:var(--yellow);color:var(--deep)}
+html .menu [aria-current=page].mn-item i{color:var(--deep)}
+
+/* ---------- Início: projectos em destaque ---------- */
+html body.home #projectos{display:block;padding:44px 0 52px;background:var(--mid)}
+html body.home #projectos .title-band{padding:0 0 24px;text-align:center;background:none}
+html body.home #projectos .title-band h2{font-size:clamp(2.8rem,8vw,5.6rem)}
+html body.home #projectos .band{padding:0;background:none}
+html body #projectos .dq{display:grid;grid-template-columns:1fr;gap:18px;width:min(900px,100% - 32px);margin-inline:auto}
+html body #projectos .dq-card{display:flex;flex-direction:column;gap:16px;padding:18px;border-radius:18px;background:var(--brown);border:2px solid rgba(231,189,72,.55)}
+.dq-capa{display:flex;justify-content:center;align-items:center;height:340px;padding:0;width:100%}
+.dq-capa img{height:100%;width:auto;max-width:100%;object-fit:contain;border-radius:12px}
+.dq-card h3{font-size:2.3rem;color:var(--yellow);text-align:center}
+html body #projectos .dq-texto{font-size:.92rem;line-height:1.65;text-align:left;margin:0;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;hyphens:manual;min-height:calc(1.65em * 5)}
+html body #projectos .dq-texto p{margin:0 0 6px;font-size:inherit}
+.dq-botoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:auto}
+.dq-botoes .btn{width:100%;min-height:52px;padding:12px}
+@media(min-width:760px){html body #projectos .dq{grid-template-columns:1fr 1fr;gap:22px}.dq-capa{height:420px}}
+
+/* ---------- Literatura: um só cartão castanho ---------- */
+html body #livros{padding:48px 16px 56px;background:#fff}
+html body #livros .lv-card{width:min(340px,100%);margin-inline:auto;padding:22px 18px 18px;border-radius:20px;background:var(--brown);border:2px solid rgba(231,189,72,.6);display:grid;grid-template-columns:minmax(0,1fr);gap:16px;text-align:center}
+html body #livros .lv-card h2{color:#fff;font-size:clamp(2.3rem,10vw,2.9rem);white-space:nowrap;margin:0}
+html body #livros .lv-capa{display:block;width:100%;border-radius:12px;overflow:hidden}
+html body #livros .lv-capa img{display:block;width:100%;height:auto;aspect-ratio:494/826;object-fit:cover;border-radius:12px}
+html body #livros .lv-card .btn{width:100%}
+
+/* ---------- Design: abre por baixo de cada cartão ---------- */
+html body .duo{align-items:start}
+.ds{display:flex;flex-direction:column;min-width:0}
+html body .ds .spec{position:relative;z-index:1;min-height:190px;width:100%}
+.ds .spec:after{content:"";width:12px;height:12px;margin:2px auto 0;border-right:3px solid var(--deep);border-bottom:3px solid var(--deep);transform:rotate(45deg);transition:transform .3s}
+.ds.aberto .spec:after{transform:rotate(225deg)}
+html body .ds.aberto .spec{border-radius:18px 18px 0 0;transform:none}
+.ds-corpo{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .55s cubic-bezier(.2,.8,.2,1),visibility .55s}
+.ds-corpo>div{overflow:hidden;min-height:0}
+.ds.aberto .ds-corpo{grid-template-rows:1fr;visibility:visible}
+.ds-corpo ol{list-style:none;margin:0;padding:6px 16px 18px;display:grid;gap:8px;background:var(--yellow);border-radius:0 0 18px 18px}
+.ds-corpo li{display:flex;align-items:center;gap:14px;background:#fbf3df;color:var(--deep);border-radius:12px;padding:12px 14px;font-size:.95rem;opacity:0;transform:translateY(-14px);transition:opacity .3s,transform .3s}
+.ds.aberto li{opacity:1;transform:none;transition-delay:calc(var(--i)*90ms + .12s)}
+.ds-corpo li b{flex:none;width:34px;height:34px;border-radius:50%;background:var(--deep);color:var(--yellow);display:grid;place-items:center;font:400 1.3rem/1 var(--display)}
+
+/* ---------- Jornada: fotografia sem escurecer, título à esquerda ---------- */
+html body .hero.hero-journey .hero-photo,html body .hero.hero-journey .hero-photo img{filter:none}
+html body .hero.hero-journey .hero-photo:after{display:none}
+html body .hero-journey .journey-title svg{filter:drop-shadow(0 2px 6px rgba(0,0,0,.75)) drop-shadow(0 8px 26px rgba(0,0,0,.55))}
+@media(min-width:861px){
+ html body .hero-journey .journey-foot{left:3.5vw;right:auto;bottom:7%;width:31vw;max-width:640px;display:flex;flex-direction:column;align-items:flex-start;gap:20px}
+ html body .hero-journey .journey-title{width:90%;margin:0}
+ html body .hero-journey .journey-foot .btn{width:100%;min-height:66px;margin:0;font-size:1.05rem}
+}
+@media(max-width:860px){
+ html body .hero-journey .journey-foot{left:0;right:0;width:auto;align-items:center;bottom:calc(16px + env(safe-area-inset-bottom));gap:14px}
+ html body .hero-journey .journey-title{width:80%;margin-inline:auto}
+ html body .hero-journey .journey-foot .btn{width:88%;min-height:56px;margin:0 auto}
+ html body:has(.hero-journey) .wa{bottom:calc(150px + 42vw)}
+}
+
+/* ---------- Páginas de biografia e de livro ---------- */
+.pg{width:min(820px,100% - 32px);margin-inline:auto;padding:100px 0 56px}
+.pg h1{font-size:clamp(3rem,12vw,5.6rem);margin-bottom:18px}
+.pg h2{font-size:2.3rem;color:var(--yellow);margin:34px 0 12px}
+.pg h3{font-family:var(--body);font-weight:800;font-size:1rem;margin:18px 0 4px}
+.pg a:not(.btn){text-decoration:underline;color:var(--yellow)}
+.pg-topo{display:grid;gap:22px}
+.pg-topo img{width:min(300px,100%);height:auto;border-radius:16px;margin-inline:auto}
+.pg-botoes{display:flex;gap:10px;flex-wrap:wrap}
+.pg .migalhas{font-size:.78rem;opacity:.75;margin-bottom:14px}
+@media(min-width:760px){.pg-topo{grid-template-columns:300px 1fr;align-items:start}}

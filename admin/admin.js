@@ -19,7 +19,7 @@
   const DIRS = [['entrada', 'Recebida'], ['saida', 'Enviada'], ['nota', 'Nota']];
   const DELIV = [['entrega', 'Entrega'], ['levantamento', 'Levantamento'], ['digital', 'Digital (Jornada)']];
   const NAV = [
-    { g: 'Hoje', items: [['painel', 'Resumo'], ['contactos', 'Mensagens e contactos'], ['crm', 'CRM por origem'], ['membros', 'Partilhas e Crias'], ['especiais', 'Membros especiais'], ['social', 'Mensagens de membros'], ['apoio', 'Pedidos de apoio'], ['playbook', 'Respostas prontas']] },
+    { g: 'Hoje', items: [['painel', 'Resumo'], ['contactos', 'Mensagens e contactos'], ['crm', 'CRM por origem'], ['membros', 'Partilhas e Crias'], ['especiais', 'Membros especiais'], ['social', 'Mensagens de membros'], ['apoio', 'Pedidos de apoio'], ['respostas', 'Respostas'], ['playbook', 'Respostas prontas']] },
     { g: 'Vendas', items: [['enc-livro', 'Pedidos do livro'], ['enc-jornada', 'Compras em Angola'], ['hotmart', 'Compras da Hotmart'], ['cupoes', 'Cupões'], ['produtos', 'Produtos']] },
     { g: 'O meu site', items: [['conteudo', 'Imagens e textos'], ['portfolio', 'Portfólio de Design']] },
     { g: 'A Jornada do Criador', items: [['estrutura', 'Como está organizada'], ['acessos', 'Pessoas e acessos'], ['serie', 'A Série'], ['biblioteca', 'Biblioteca Criativa'], ['mapa', 'Mapa do Criador']] },
@@ -159,7 +159,7 @@
     $$('#side [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === t); });
     const sd = $('#side'); if (sd) sd.classList.remove('open');
     const v = $('#view'); v.innerHTML = '<p class="muted">A carregar…</p>';
-    const fn = { painel: viewPainel, contactos: viewContactos, apoio: viewApoio, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: viewMapa, diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, cupoes: viewCupoes, crm: viewCrm, membros: viewMembros, especiais: viewEspeciais, social: viewSocial, conteudo: () => viewConteudo(arg), playbook: viewPlaybook, historico: viewHistorico, seguranca: viewSeguranca }[t];
+    const fn = { painel: viewPainel, contactos: viewContactos, apoio: viewApoio, respostas: viewRespostas, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: viewMapa, diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, cupoes: viewCupoes, crm: viewCrm, membros: viewMembros, especiais: viewEspeciais, social: viewSocial, conteudo: () => viewConteudo(arg), playbook: viewPlaybook, historico: viewHistorico, seguranca: viewSeguranca }[t];
     run(fn);
   }
 
@@ -191,6 +191,31 @@
     bindOrderRows();
   }
 
+  /* ---------- Google (Gmail e Agenda), só se houver GOOGLE_CLIENT_ID em config.js ---------- */
+  let gToken = null, gFim = 0;
+  if (cfg.GOOGLE_CLIENT_ID) { const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; document.head.appendChild(sc); }
+  function googleToken() {
+    if (gToken && Date.now() < gFim) return Promise.resolve(gToken);
+    if (!window.google?.accounts) return Promise.reject(new Error('O Google não carregou. Verifica a política de segurança (_headers).'));
+    return new Promise((ok, no) => google.accounts.oauth2.initTokenClient({ client_id: cfg.GOOGLE_CLIENT_ID, scope: 'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/calendar.events',
+      callback: t => { if (t.error) return no(new Error('Google: ' + t.error)); gToken = t.access_token; gFim = Date.now() + (Number(t.expires_in) - 60) * 1000; ok(gToken); },
+      error_callback: e => no(new Error('Google: ' + (e.type || 'janela fechada'))) }).requestAccessToken());
+  }
+  async function google_(url, corpo) {
+    const r = await fetch(url, { method: 'POST', headers: { Authorization: 'Bearer ' + await googleToken(), 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error('Google: ' + (j.error?.message || r.status)); }
+    return r.json();
+  }
+  const b64 = t => btoa(String.fromCharCode(...new TextEncoder().encode(t)));
+  function gmailEnviar(para, assunto, texto) {
+    const msg = `To: ${para.replace(/[\r\n]/g, '')}\r\nSubject: =?UTF-8?B?${b64(assunto.replace(/[\r\n]/g, ' '))}?=\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64(texto)}`;
+    return google_('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { raw: b64(msg).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') });
+  }
+  function agendar(titulo, descricao) {
+    const d = new Date(Date.now() + 864e5); d.setHours(10, 0, 0, 0);
+    return google_('https://www.googleapis.com/calendar/v3/calendars/primary/events', { summary: titulo, description: descricao, start: { dateTime: d.toISOString() }, end: { dateTime: new Date(+d + 18e5).toISOString() } });
+  }
+
   /* ---------- Contactos ---------- */
   async function viewContactos() {
     const rows = await q(sb.from('contacts').select('*').order('updated_at', { ascending: false }).limit(1000));
@@ -202,11 +227,10 @@
       const areaDe = c => { const t = ((c.tags || []).join(' ') + ' ' + (c.origin || '')).toLowerCase(); return /jornada|hotmart|s[eé]rie/.test(t) ? 'Jornada' : /livro|book|judas/.test(t) ? 'Livro' : /design/.test(t) ? 'Design' : /direc|v[ií]deo/.test(t) ? 'Direcção criativa' : 'Outros'; };
       const lido = c => { try { return localStorage.getItem('lido:' + c.id) || ''; } catch { return ''; } };
       const novo = c => !lido(c) && Date.now() - new Date(c.created_at) < 7 * 864e5;
-      const mql = c => { const tags = (c.tags || []).map(t => t.toLowerCase()); if (/^(pago|cliente|perdido|arquivado)/.test(c.status || '')) return false; return tags.includes('mql') || ['interessado', 'em_processo_de_compra', 'a_aguardar_pagamento'].includes(c.status) || areaDe(c) !== 'Outros'; };
-      const naArea = a => f.filter(c => a === 'MQL' ? mql(c) : a === 'Recentes' ? Date.now() - new Date(c.created_at) < 7 * 864e5 : areaDe(c) === a);
-      $('#areas').innerHTML = ['Recentes', 'MQL', 'Jornada', 'Livro', 'Design', 'Direcção criativa', 'Outros'].map(a => { const n = naArea(a).filter(novo).length; return `<button class="btn" type="button" data-area="${a}" style="margin:0 6px 6px 0;${a === area ? 'outline:2px solid currentColor' : 'opacity:.7'}">${a}${n ? ` <b style="background:#c0392b;color:#fff;border-radius:9px;padding:0 7px">${n}</b>` : ''}</button>`; }).join('');
+      const naArea = a => f.filter(c => a === 'Recentes' ? Date.now() - new Date(c.created_at) < 7 * 864e5 : areaDe(c) === a);
+      $('#areas').innerHTML = ['Recentes', 'Jornada', 'Livro', 'Design', 'Direcção criativa', 'Outros'].map(a => { const n = naArea(a).filter(novo).length; return `<button class="btn" type="button" data-area="${a}" style="margin:0 6px 6px 0;${a === area ? 'outline:2px solid currentColor' : 'opacity:.7'}">${a}${n ? ` <b style="background:#c0392b;color:#fff;border-radius:9px;padding:0 7px">${n}</b>` : ''}</button>`; }).join('');
       $$('#areas [data-area]').forEach(b => b.onclick = () => { area = b.dataset.area; draw(); });
-      $('#tbl').innerHTML = naArea(area).map(c => `<div class="panel click" data-id="${c.id}">${novo(c) ? '<b style="color:#c0392b">novo · </b>' : ''}<b>${esc(c.name || c.email || c.phone)}</b> ${mql(c) ? `<span class="pill">MQL${c.consent_marketing ? '' : ' · sem autorização de marketing'}</span>` : ''} <span class="muted small">${esc(areaDe(c))} · ${esc(c.origin || '')} · ${dt(c.created_at)}</span><p class="muted small">${esc(c.comportamento || c.email || c.phone || '')}</p></div>`).join('') || '<p>Ninguém nesta área.</p>';
+      $('#tbl').innerHTML = naArea(area).map(c => `<div class="panel click" data-id="${c.id}">${novo(c) ? '<b style="color:#c0392b">novo · </b>' : ''}<b>${esc(c.name || c.email || c.phone)}</b> <span class="muted small">${esc(areaDe(c))} · ${esc(c.origin || '')} · ${dt(c.created_at)}</span><p class="muted small">${esc(c.comportamento || c.email || c.phone || '')}</p></div>`).join('') || '<p>Ninguém nesta área.</p>';
       $$('#tbl [data-id]').forEach(el => el.addEventListener('click', () => { try { localStorage.setItem('lido:' + el.dataset.id, '1'); } catch {} el.querySelector('b[style]')?.remove(); }));
       $$('[data-id]', $('#tbl')).forEach(tr => tr.addEventListener('click', () => run(() => openContact(tr.dataset.id))));
     };
@@ -236,17 +260,31 @@
     ]);
     const wa = digits(c.phone) ? `<a href="https://wa.me/${digits(c.phone)}" target="_blank" rel="noopener">Abrir no WhatsApp</a>` : '';
     const dia = new Date(Date.now() + 864e5).toISOString().slice(0, 10).replace(/-/g, '');
-    const cal = `<a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Follow-up: ' + (c.name || c.email || c.phone || ''))}&dates=${dia}T090000Z/${dia}T093000Z" target="_blank" class="btn" rel="noopener">Marcar follow-up</a>`;
+    const cal = `<a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Follow-up: ' + (c.name || c.email || c.phone || ''))}&dates=${dia}T090000Z/${dia}T093000Z" target="_blank" class="btn" rel="noopener" id="agendar">Marcar follow-up</a>`;
     openModal(`<h2>${esc(c.name || 'Contacto')}</h2><p class="muted small">Criado em ${dt(c.created_at)} · ${wa} ${cal}</p>
       <form id="f">${contactFormHtml(c)}<button class="btn" type="submit">Guardar alterações</button></form>
       <h3>Encomendas</h3>${ords.length ? `<div class="wrap-x"><table><tbody>${ords.map(o => `<tr class="click" data-o="${o.id}"><td>${esc(o.ref)}</td><td>${esc((o.products || {}).name)}</td><td>${pill(ORDER_ST, o.status)}</td><td>${kz(o.amount_kz)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Sem encomendas.</p>'}
       <p><button class="btn ghost" id="neword">Nova encomenda para este contacto</button></p>
-      <h3>Responder por e-mail</h3><form id="fm"><label>Mensagem<textarea name="texto" required></textarea></label><button class="btn" type="submit">Enviar e-mail</button></form><h3>Conversas e notas</h3><form id="fi"><div class="grid2"><label>Canal<select name="channel">${opts(CHANNELS, 'whatsapp')}</select></label><label>Tipo<select name="direction">${opts(DIRS, 'nota')}</select></label></div>
+      <h3>Responder</h3><form id="fr" class="panel"><label>Enviar por<select name="canal">${opts([['email','E-mail'+(c.email?'':' (sem e-mail)')],['whatsapp','WhatsApp'+(c.phone?'':' (sem telefone)')]], c.email ? 'email' : 'whatsapp')}</select></label><label>Assunto (só e-mail)<input name="assunto" maxlength="150"></label><label>Mensagem<textarea name="texto" rows="4" maxlength="4000"></textarea></label><label>Modelo aprovado do WhatsApp (só para iniciar conversa)<input name="modelo" placeholder="nome_do_modelo"></label><label>Foto, vídeo, áudio ou documento (só WhatsApp)<input name="ficheiro" type="file" accept="image/jpeg,image/png,video/mp4,video/3gpp,audio/aac,audio/mp4,audio/mpeg,audio/amr,audio/ogg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt"></label><button class="btn" type="submit">Enviar</button> <button class="btn ghost" type="button" id="gmail" hidden>Enviar pelo meu Gmail</button><p id="fr-estado" role="status"></p></form>
+      <h3>Conversas e notas</h3><form id="fi"><div class="grid2"><label>Canal<select name="channel">${opts(CHANNELS, 'whatsapp')}</select></label><label>Tipo<select name="direction">${opts(DIRS, 'nota')}</select></label></div>
       <label>Registo<textarea name="body" required maxlength="4000"></textarea></label><button class="btn" type="submit">Adicionar ao histórico</button></form>
       <div class="tl">${inter.map(i => `<p><small>${dt(i.created_at)} · ${esc(label(CHANNELS, i.channel))} · ${esc(label(DIRS, i.direction))}</small><br>${esc(i.body).replace(/\n/g, '<br>')}</p>`).join('') || '<p class="muted">Sem registos.</p>'}</div>`);
     $('#f').addEventListener('submit', e => { e.preventDefault(); run(async () => { await q(sb.from('contacts').update(readContact(e.target)).eq('id', id)); toast('Guardado.'); if (tab === 'contactos') go('contactos'); }); });
     $('#fi').addEventListener('submit', e => { e.preventDefault(); run(async () => { await q(sb.from('interactions').insert({ contact_id: id, channel: val(e.target, 'channel'), direction: val(e.target, 'direction'), body: val(e.target, 'body'), author: user.id })); await q(sb.from('contacts').update({ last_contact_at: new Date().toISOString() }).eq('id', id)); toast('Registado.'); openContact(id); }); });
-    $('#fm').addEventListener('submit', e => { e.preventDefault(); run(async () => { const {data}=await sb.auth.getSession(), texto=val(e.target,'texto'); const r=await fetch('/api/responder-apoio',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({contacto:id,resposta:texto})}); const j=await r.json().catch(()=>({})); if(!j.email) return toast(j.erro||j.detalhe||'Falhou o envio (erro '+r.status+').',true); await q(sb.from('interactions').insert({contact_id:id,channel:'email',direction:'saida',body:texto,author:user.id})); toast('E-mail enviado.'); openContact(id); }); });
+    const fr = $('#fr'), estado = $('#fr-estado');
+    fr.addEventListener('submit', e => { e.preventDefault(); run(async () => {
+      const b = $('button[type=submit]', fr); b.disabled = true; estado.textContent = 'A enviar…';
+      let corpo = { contacto: id, canal: val(fr, 'canal'), assunto: val(fr, 'assunto'), texto: val(fr, 'texto'), modelo: val(fr, 'canal') === 'whatsapp' ? val(fr, 'modelo') : '' };
+      const anexo = $('[name="ficheiro"]', fr).files[0];
+      if (anexo) { const f = new FormData(); Object.entries(corpo).forEach(([n, v]) => f.append(n, v || '')); f.append('ficheiro', anexo); corpo = f; }
+      const { ok, j } = await chamar('/api/enviar-mensagem', corpo);
+      b.disabled = false; if (!ok) { estado.textContent = 'Não enviada. ' + (j.erro || ''); return; }
+      await q(sb.from('contacts').update({ last_contact_at: new Date().toISOString() }).eq('id', id)); toast('Mensagem enviada.'); openContact(id); }); });
+    if (cfg.GOOGLE_CLIENT_ID) {
+      const gm = $('#gmail'); gm.hidden = !c.email;
+      gm.onclick = () => run(async () => { if (!val(fr, 'texto')) { estado.textContent = 'Escreve a mensagem.'; return; } await gmailEnviar(c.email, val(fr, 'assunto') || 'Mensagem de Xirimbimbi', val(fr, 'texto')); await q(sb.from('interactions').insert({ contact_id: id, channel: 'email', direction: 'saida', body: val(fr, 'texto'), author: user.id })); toast('Enviada pelo Gmail.'); openContact(id); });
+      const ag = $('#agendar'); if (ag) ag.onclick = e => { e.preventDefault(); run(async () => { await agendar('Follow-up: ' + (c.name || c.email || c.phone || ''), c.email || c.phone || ''); toast('Criado na tua Agenda, amanhã às 10h.'); }); };
+    }
     $('#neword').addEventListener('click', () => run(() => openNewOrder(id)));
     $$('tr[data-o]', $('#modal-body')).forEach(tr => tr.addEventListener('click', () => run(() => openOrder(tr.dataset.o))));
   }
@@ -267,15 +305,36 @@
     const del=$('#delete-portfolio');if(del)del.onclick=()=>run(()=>confirmDelete('portfolio_items',r.id,'este trabalho',()=>{closeModal();go('portfolio');}));
   }
 
+  async function chamar(caminho, corpo) {
+    const { data } = await sb.auth.getSession();
+    try {
+      const ficheiros = corpo instanceof FormData, headers = { Authorization: 'Bearer ' + data.session.access_token };
+      if (!ficheiros) headers['Content-Type'] = 'application/json';
+      const r = await fetch(caminho, { method: 'POST', headers, body: ficheiros ? corpo : JSON.stringify(corpo) });
+      const j = await r.json().catch(() => ({ erro: r.status === 404 ? 'A função ' + caminho + ' não está publicada no Cloudflare.' : 'Erro ' + r.status }));
+      return { ok: r.ok, j };
+    } catch (e) { return { ok: false, j: { erro: 'Sem ligação: ' + e.message } }; }
+  }
   async function viewApoio(){
     const rows=await q(sb.from('journey_support_requests').select('*').order('created_at',{ascending:false}).limit(300));
-    const feitas=viewApoio.feitas,lista=rows.filter(r=>feitas?r.resposta:!r.resposta);
-    $('#view').innerHTML='<h2>Pedidos de apoio</h2><div class="bar"><button class="btn'+(feitas?' ghost':'')+'" data-aba="">Por responder</button><button class="btn'+(feitas?'':' ghost')+'" data-aba="1">Respostas enviadas</button></div>'+(lista.map(r=>`<form class="panel" data-id="${r.id}"><b>${esc(r.subject)}</b><p class="muted small">${esc(r.email)} · ${dt(r.created_at)} · ${esc(r.status)}</p><p>${esc(r.message)}</p>${r.attachment_path?`<button type="button" class="btn" data-anexo="${esc(r.attachment_path)}">Ver anexo</button>`:''}<label>Resposta<textarea name="resposta" rows="4" required>${esc(r.resposta||'')}</textarea></label><button class="btn" type="submit">Enviar resposta</button><p class="estado muted small" role="status"></p></form>`).join('')||'<p>Sem pedidos.</p>');
-    $$('[data-aba]').forEach(b=>b.onclick=()=>{viewApoio.feitas=!!b.dataset.aba;run(viewApoio);});
+    $('#view').innerHTML='<h2>Pedidos de apoio</h2>'+(rows.map(r=>`<form class="panel" data-id="${r.id}"><b>${esc(r.subject)}</b><p class="muted small">${esc(r.email)} · ${dt(r.created_at)} · ${esc(r.status)}${r.respondido_em?' · respondido em '+dt(r.respondido_em):''}</p><p>${esc(r.message)}</p>${r.attachment_path?`<button type="button" class="btn" data-anexo="${esc(r.attachment_path)}">Ver anexo</button>`:''}<label>Resposta<textarea name="resposta" rows="4" required>${esc(r.resposta||'')}</textarea></label><button class="btn" type="submit">${r.resposta?'Enviar novamente':'Enviar resposta'}</button><p class="estado-envio" role="status"></p></form>`).join('')||'<p>Sem pedidos.</p>');
     document.querySelectorAll('[data-anexo]').forEach(b=>b.onclick=()=>run(async()=>{const {data,error}=await sb.storage.from('support-attachments').createSignedUrl(b.dataset.anexo,120);if(error)throw error;window.open(data.signedUrl,'_blank');}));
-    document.querySelectorAll('form[data-id]').forEach(f=>f.onsubmit=e=>{e.preventDefault();run(async()=>{const {data}=await sb.auth.getSession();
-      const r=await fetch('/api/responder-apoio',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({id:f.dataset.id,resposta:val(f,'resposta')})});
-      const j=await r.json().catch(()=>({}));const msg=!r.ok?(j.erro||'Falhou o envio (erro '+r.status+').'):j.email?'Resposta guardada e enviada por e-mail.':'Guardada, mas o e-mail falhou: '+j.detalhe;toast(msg,!j.email);if(r.ok){viewApoio.feitas=true;run(viewApoio);}else f.querySelector('.estado').textContent=msg;});});
+    document.querySelectorAll('form[data-id]').forEach(f=>f.onsubmit=e=>{e.preventDefault();run(async()=>{const b=$('button[type=submit]',f),p=$('.estado-envio',f);b.disabled=true;p.textContent='A enviar…';
+      const {ok,j}=await chamar('/api/responder-apoio',{id:f.dataset.id,resposta:val(f,'resposta')});b.disabled=false;
+      p.textContent=!ok?'Não enviada. '+(j.erro||''):j.email?'Enviada por e-mail e visível na conta do membro.':'Guardada na conta do membro, mas o e-mail não saiu. '+(j.motivo||'');
+      p.style.color=ok&&j.email?'#8fd19e':'#ffb4ab';});});
+  }
+  async function viewRespostas(){
+    const [apoio,leads,enviadas]=await Promise.all([
+      q(sb.from('journey_support_requests').select('id,email,subject,message,created_at,resposta').order('created_at',{ascending:false}).limit(200)),
+      q(sb.from('contacts').select('id,name,email,phone,created_at').eq('status','novo_lead').order('created_at',{ascending:false}).limit(100)),
+      soft(sb.from('respostas_enviadas').select('*').order('enviada',{ascending:false}).limit(200))]);
+    const falta=apoio.filter(a=>!a.resposta);
+    $('#view').innerHTML=`<h2>Respostas</h2>
+      <h3>Por responder (${falta.length+leads.length})</h3>${falta.map(a=>`<div class="panel click" data-go="apoio"><b>Apoio: ${esc(a.subject)}</b><p class="muted small">${esc(a.email)} · ${dt(a.created_at)}</p><p>${esc(a.message)}</p></div>`).join('')}${leads.map(c=>`<div class="panel click" data-lead="${c.id}"><b>${esc(c.name||c.email||c.phone)}</b><p class="muted small">${esc(c.email||'')} ${esc(c.phone||'')} · ${dt(c.created_at)}</p></div>`).join('')||(falta.length?'':'<p>Tudo respondido.</p>')}
+      <h3>Enviadas</h3>${enviadas===null?'<div class="panel warn">Falta correr database/v11-convites-mensagens.sql no Supabase.</div>':enviadas.map(x=>`<div class="panel"><b>${x.canal==='email'?'E-mail':'WhatsApp'} para ${esc(x.destino)}</b><p class="muted small">${dt(x.enviada)}${x.assunto?' · '+esc(x.assunto):''}</p><p style="white-space:pre-wrap">${esc(x.texto)}</p></div>`).join('')||'<p class="muted">Ainda não enviaste respostas pelo painel.</p>'}`;
+    $$('[data-go]').forEach(x=>x.onclick=()=>go('apoio'));
+    $$('[data-lead]').forEach(x=>x.onclick=()=>run(()=>openContact(x.dataset.lead)));
   }
 
   async function openSupport(r){
@@ -382,7 +441,7 @@
   }
 
   async function backup() {
-    const tabelas = 'contacts interactions orders products dedications playbook profiles admins audit_log journey_entitlements journey_chapters journey_modules journey_settings journey_map_elements journey_map_relations journey_support_requests library_items library_favorites portfolio_items webhook_events cupoes codigos_partilha indicacoes convites crias cupoes_pessoais natal_lista site_conteudo'.split(' ');
+    const tabelas = 'contacts interactions orders products dedications playbook profiles admins audit_log journey_entitlements journey_chapters journey_modules journey_settings journey_map_elements journey_map_relations journey_support_requests library_items library_favorites portfolio_items webhook_events cupoes codigos_partilha indicacoes convites crias cupoes_pessoais natal_lista site_conteudo mensagens respostas_enviadas social progresso'.split(' ');
     const dados = { data: new Date().toISOString(), falhas: [] };
     for (const t of tabelas) {
       const linhas = [];
@@ -714,20 +773,48 @@
     const l = (await q(sb.rpc('admin_membros'))).filter(m => m.cria || m.compras > 0);
     $('#view').innerHTML = '<h2>Membros especiais</h2><form class="panel" id="add"><label>Adicionar Mestre da Jornada pelo e-mail<input name="email" type="email" required></label><button class="btn">Adicionar</button></form>' + [['Mestre da Jornada (adicionados por ti)', l.filter(m => m.cria)], ['Por convite (automático)', l.filter(m => m.compras > 0)]].map(([t, x]) => `<div class="panel"><h3>${t}</h3>${x.map(m => `<p>${esc(m.email)} · ${m.compras} compra(s) ${m.cria && t.startsWith('') ? `<button class="btn" data-tirar="${m.user_id}">Retirar</button>` : ''}</p>`).join('') || '<p class="muted">Ainda ninguém.</p>'}</div>`).join('');
     const nl = await q(sb.from('natal_lista').select('*').order('criado'));
-    $('#view').insertAdjacentHTML('beforeend', '<form class="panel" id="natal"><h3>Lista de Natal (' + nl.length + ')</h3><label>Adicionar pelo e-mail<input name="email" type="email" required></label><button class="btn">Adicionar</button>' + nl.map(x => `<p>${esc(x.email)} <button type="button" class="btn" data-nt="${esc(x.email)}">Retirar</button></p>`).join('') + '</form>');
-    $('#natal').onsubmit = e => { e.preventDefault(); run(async () => { await q(sb.from('natal_lista').upsert({ email: val(e.target, 'email').trim().toLowerCase() })); await viewEspeciais(); }); };
+    const porEnviar = nl.filter(x => !x.enviado_em).length;
+    $('#view').insertAdjacentHTML('beforeend', '<form class="panel" id="natal"><h3>Lista de Natal (' + nl.length + ')</h3><label>E-mails a adicionar (um por linha ou separados por vírgulas)<textarea name="emails" rows="4" required></textarea></label><button class="btn">Adicionar</button> <button type="button" class="btn" id="nt-enviar">Enviar cupão por e-mail (' + porEnviar + ' por enviar)</button><p id="nt-estado" role="status"></p><p class="muted small">Envia apenas a quem aceitou receber mensagens.</p>' + nl.map(x => `<p>${esc(x.email)} · ${x.enviado_em ? 'enviado ' + dt(x.enviado_em) : x.falha ? 'falhou: ' + esc(x.falha) : 'por enviar'} <button type="button" class="btn" data-nt="${esc(x.email)}">Retirar</button></p>`).join('') + '</form>');
+    $('#natal').onsubmit = e => { e.preventDefault(); run(async () => {
+      const novos = [...new Set(val(e.target, 'emails').toLowerCase().split(/[\s,;]+/).filter(x => /^[^@]+@[^@]+\.[^@]+$/.test(x)))];
+      if (!novos.length) { toast('Nenhum e-mail válido.', true); return; }
+      await q(sb.from('natal_lista').upsert(novos.map(email => ({ email })), { onConflict: 'email', ignoreDuplicates: true })); await viewEspeciais(); }); };
+    $('#nt-enviar').onclick = e => run(async () => {
+      if (!confirm('Enviar o cupão de Natal por e-mail a quem ainda não o recebeu?')) return;
+      const b = e.target, estado = $('#nt-estado'); b.disabled = true;
+      let total = 0, primeiro = true, fim = '';
+      while (true) {
+        estado.textContent = 'A enviar… ' + total + ' enviado(s).';
+        const { ok, j } = await chamar('/api/enviar-natal', { repetirFalhas: primeiro }); primeiro = false;
+        if (!ok) { fim = j.erro || 'Erro no envio.'; break; }
+        total += j.enviados;
+        if (j.falhas.length) { fim = 'Parou em ' + j.falhas[0].email + ': ' + j.falhas[0].motivo; break; }
+        if (!j.restantes || !j.enviados) break;
+      }
+      await viewEspeciais(); $('#nt-estado').textContent = total + ' enviado(s). ' + fim;
+    });
     $$('[data-nt]').forEach(b => b.onclick = () => run(async () => { await q(sb.from('natal_lista').delete().eq('email', b.dataset.nt)); await viewEspeciais(); }));
     $('#add').onsubmit = e => { e.preventDefault(); run(async () => { await q(sb.rpc('admin_add_cria', { p_email: val(e.target, 'email') })); toast('Adicionado.'); await viewEspeciais(); }); };
     document.querySelectorAll('[data-tirar]').forEach(b => b.onclick = () => run(async () => { await q(sb.from('crias').delete().eq('user_id', b.dataset.tirar)); await viewEspeciais(); }));
   }
 
+  let conversaCom = null;
   async function viewSocial() {
-    const [m, l, e, v] = await Promise.all([q(sb.from('mensagens').select('*').order('criada', { ascending: false }).limit(200)), q(sb.rpc('admin_membros')), q(sb.from('espera_cria').select('*').order('criado')), q(sb.from('visitas').select('*').not('email', 'is', null).order('quando', { ascending: false }).limit(200))]);
+    const [m, l, e, v] = await Promise.all([q(sb.from('mensagens').select('*').order('criada', { ascending: false }).limit(500)), q(sb.rpc('admin_membros')), q(sb.from('espera_cria').select('*').order('criado')), q(sb.from('visitas').select('*').not('email', 'is', null).order('quando', { ascending: false }).limit(200))]);
     const de = id => esc(l.find(x => x.user_id === id)?.email || id);
     const porEmail = {}; v.forEach(x => (porEmail[x.email] ||= []).push(x.pagina));
     const { data: s } = await sb.auth.getSession(), eu = s.session.user.id;
-    $('#view').innerHTML = '<h2>Mensagens de membros</h2><form class="panel" id="msg"><label>Para<select name="para">' + l.map(x => `<option value="${x.user_id}">${esc(x.email)}</option>`).join('') + '</select></label><label>Mensagem<textarea name="texto" required></textarea></label><button class="btn">Enviar</button></form><div class="panel">' + (m.map(x => `<p><b>${x.de === eu ? 'Tu → ' + de(x.para) : de(x.de) + ' → ' + de(x.para)}</b><br>${esc(x.texto)}</p>`).join('') || '<p>Sem mensagens.</p>') + '</div><div class="panel"><h3>Lista de espera do Começo do Cria</h3>' + e.map(x => `<p>${de(x.user_id)} · ${dt(x.criado)}</p>`).join('') + '</div><div class="panel"><h3>Comportamento no site</h3>' + Object.entries(porEmail).map(([k, p]) => `<p><b>${esc(k)}</b>: ${esc([...new Set(p)].join(', '))}</p>`).join('') + '</div>';
-    $('#msg').onsubmit = ev => { ev.preventDefault(); run(async () => { await q(sb.from('mensagens').insert({ para: val(ev.target, 'para'), texto: val(ev.target, 'texto') })); toast('Enviada.'); await viewSocial(); }); };
+    const meus = m.filter(x => x.de === eu || x.para === eu).reverse();
+    const com = l.filter(x => x.user_id !== eu);
+    if (!com.some(x => x.user_id === conversaCom)) conversaCom = meus.length ? [meus.at(-1).de, meus.at(-1).para].find(x => x !== eu) : com[0]?.user_id;
+    const novas = id => meus.filter(x => x.de === id && x.para === eu && !x.lida).length;
+    const fio = meus.filter(x => x.de === conversaCom || x.para === conversaCom);
+    $('#view').innerHTML = '<h2>Mensagens de membros</h2>' + (com.length ? '<form class="panel" id="msg"><label>Conversa com<select name="para">' + com.map(x => `<option value="${x.user_id}"${x.user_id === conversaCom ? ' selected' : ''}>${esc(x.email)}${novas(x.user_id) ? ' (' + novas(x.user_id) + ' novas)' : ''}</option>`).join('') + '</select></label><div id="fio" style="max-height:340px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin:10px 0">' + (fio.map(x => `<p style="margin:0;padding:8px 12px;border-radius:12px;max-width:80%;white-space:pre-wrap;${x.de === eu ? 'align-self:flex-end;background:#e7bd48;color:#2a1800' : 'align-self:flex-start;background:#ffffff14'}">${esc(x.texto)}<br><small style="opacity:.65">${dt(x.criada)}</small></p>`).join('') || '<p class="muted">Sem mensagens com esta pessoa.</p>') + '</div><label>Mensagem<textarea name="texto" required maxlength="2000"></textarea></label><button class="btn" type="submit">Enviar</button><p id="msg-estado" role="status"></p></form>' : '<div class="panel">Ainda não há membros além de ti.</div>') + '<div class="panel"><h3>Lista de espera do Começo do Cria</h3>' + e.map(x => `<p>${de(x.user_id)} · ${dt(x.criado)}</p>`).join('') + '</div><div class="panel"><h3>Comportamento no site</h3>' + Object.entries(porEmail).map(([k, p]) => `<p><b>${esc(k)}</b>: ${esc([...new Set(p)].join(', '))}</p>`).join('') + '</div>';
+    const f = $('#msg'); if (!f) return;
+    const caixa = $('#fio'); caixa.scrollTop = caixa.scrollHeight;
+    if (novas(conversaCom)) await sb.from('mensagens').update({ lida: true }).eq('de', conversaCom).eq('para', eu);
+    el(f, 'para').onchange = ev => { conversaCom = ev.target.value; run(viewSocial); };
+    f.onsubmit = ev => { ev.preventDefault(); run(async () => { const { error } = await sb.from('mensagens').insert({ para: val(f, 'para'), texto: val(f, 'texto') }); if (error) { $('#msg-estado').textContent = 'Não enviada: ' + error.message; return; } toast('Enviada.'); await viewSocial(); }); };
   }
 
   async function viewMembros() {

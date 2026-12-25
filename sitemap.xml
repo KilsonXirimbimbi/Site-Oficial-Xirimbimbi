@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-<url><loc>https://xirimbimbi.com/</loc><image:image><image:loc>https://xirimbimbi.com/assets/images/xirimbimbi-retrato.jpg</image:loc></image:image></url>
-<url><loc>https://xirimbimbi.com/sobre/</loc><image:image><image:loc>https://xirimbimbi.com/assets/images/xirimbimbi-retrato.jpg</image:loc></image:image></url>
-<url><loc>https://xirimbimbi.com/literatura/</loc><image:image><image:loc>https://xirimbimbi.com/assets/images/judas-capa.jpg</image:loc></image:image></url>
-<url><loc>https://xirimbimbi.com/literatura/judas-tem-depressao/</loc><image:image><image:loc>https://xirimbimbi.com/assets/images/judas-capa.jpg</image:loc></image:image></url>
-<url><loc>https://xirimbimbi.com/design/</loc></url>
-<url><loc>https://xirimbimbi.com/direccao-criativa/</loc></url>
-<url><loc>https://xirimbimbi.com/jornada-do-criador/</loc><image:image><image:loc>https://xirimbimbi.com/assets/images/jornada-lupa-horizontal.jpg</image:loc></image:image></url>
+  <url><loc>https://xirimbimbi.com/</loc><image:image><image:loc>https://xirimbimbi.com/assets/images/xirimbimbi-retrato.jpg</image:loc></image:image><image:image><image:loc>https://xirimbimbi.com/assets/images/judas-capa.jpg</image:loc></image:image><image:image><image:loc>https://xirimbimbi.com/assets/images/jornada-cartao.jpg</image:loc></image:image></url>
+  <url><loc>https://xirimbimbi.com/sobre/</loc><image:image><image:loc>https://xirimbimbi.com/assets/images/xirimbimbi-retrato.jpg</image:loc></image:image></url>
+  <url><loc>https://xirimbimbi.com/literatura/</loc></url>
+  <url><loc>https://xirimbimbi.com/livros/judas-tem-depressao/</loc><image:image><image:loc>https://xirimbimbi.com/assets/images/judas-capa.jpg</image:loc></image:image></url>
+  <url><loc>https://xirimbimbi.com/direccao-criativa/</loc></url>
+  <url><loc>https://xirimbimbi.com/design/</loc></url>
+  <url><loc>https://xirimbimbi.com/jornada-do-criador/</loc><image:image><image:loc>https://xirimbimbi.com/assets/images/jornada-lupa-horizontal.jpg</image:loc></image:image></url>
 </urlset>

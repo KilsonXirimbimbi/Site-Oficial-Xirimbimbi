@@ -1,279 +1,156 @@
-# HANDOFF ACTUAL (25/12/2026, v49). Manda sobre o histórico mais abaixo.
+# Xirimbimbi v47: handoff e guia de aplicação (25/12/2026)
 
-## 1. Estado
-| Item | Código | Falta |
-|---|---|---|
-| Correcções visuais (menu, hero, destaques, livros, Design) | feito | testar em PC e telefone (tu) |
-| Mensagens, fotografia, progresso, convite | feito | correr v11 e testar (tu) |
-| Respostas por e-mail | feito | variáveis Resend no Cloudflare (tu) |
-| E-mail de acesso | texto pronto | colar no Supabase (tu) |
-| SEO base e /sobre/ | feito | Search Console (tu), biografia completa (tu + eu) |
-| MQL no painel | feito | confirmar o critério (tu) |
-| Anti-spam (Turnstile) | por fazer | ficheiros em falta (tu), depois código (eu) |
-| WhatsApp API, automações, Google | por montar | contas e chaves (tu), código (eu) |
+Este é o documento a seguir. O HANDOFF-ANTERIOR.md fica só para consulta (Make, Meta, Analytics, SQL antigos).
 
-**v50:** mapa e imagens em ecrã inteiro. Testar no iPhone, Android e PC: abrir o mapa, deslizar, ampliar, puxar para baixo para fechar. O portfólio mantém a galeria própria.
+## 1. Antes de começar: o que este pacote é
+- Não é o site completo. Copia **por cima** do projecto publicado.
+- Nenhum dos dois ZIP que enviaste traz as imagens, `site.js`, `xiri.js`, `portal.css`, `terms.js`, `config.js`, `portfolio.js`, `vendor`, `admin/index.html`, `/api/auth/recover`, a função do formulário de contacto, o código que envia o e-mail de acesso nem o `_headers`. Esses ficam os teus.
+- Do ZIP v46 aproveitei o modelo do e-mail de acesso, o aviso de código não aceite e a lista de testes e de MQL. O `xiri.css` incluído é o limpo (sem o bloco v46), para não entrar em conflito com o `ajustes.css`.
+- Testei com dados simulados e imagens provisórias. Nada foi testado no teu Supabase, Resend, Hotmart, Meta ou Google, nem com as tuas imagens e ficheiros em falta.
 
-## 2. Preciso de ti
-1. O projecto COMPLETO: faltam no ZIP `site.js`, `xiri.js`, `config.js`, `portal.css`, `_headers`, o resto de `functions/api` e os SQL antigos.
-2. Biografia verdadeira, fotografia oficial, ISBN, data da edição, ligação da Amazon.
-3. Contas: Resend, Cloudflare, Supabase, Hotmart, Meta Business, Make, Google (Search Console, Analytics).
-4. Capturas dos erros que aparecerem. Nunca envies chaves ou palavras-passe no chat.
-
-## v51: verificação humana (Cloudflare Turnstile) só ao criar a palavra-passe
-Não aparece no login nem em mais lado nenhum, só na página "Cria a tua palavra-passe" (depois de abrir o link do e-mail de acesso).
-1. Cloudflare > Turnstile > criar widget para xirimbimbi.com (tipo "Managed").
-2. Guardar a **Site Key** (pública) e a **Secret Key**.
-3. No `config.js` (ficheiro que falta enviar-me), acrescentar: `TURNSTILE_SITE_KEY: "a_tua_site_key"`.
-4. No Cloudflare Pages > Variáveis: `TURNSTILE_SECRET` = a Secret Key. Publicar, incluindo `functions/api/verificar-humano.js`.
-5. **Sem TURNSTILE_SITE_KEY no config.js, este passo fica desligado automaticamente** — ninguém fica bloqueado antes de configurares.
-6. Testar: abrir o link de acesso, confirmar o quadrado do Turnstile, criar a palavra-passe. Depois testar com a extensão de bloqueio de scripts desligada e ligada, e no telefone.
-
-## 3. Ordem de activação
-### A. E-mail (primeiro)
-Resend: verificar o domínio (DNS), criar chave. Cloudflare: RESEND_API_KEY, EMAIL_FROM, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY. Publicar. Testar uma resposta. No Supabase Authentication, configurar SMTP próprio com o Resend para os e-mails de acesso.
-
-### B. Anti-spam: recomendo Cloudflare Turnstile em vez do reCAPTCHA
-O site já usa Cloudflare. O reCAPTCHA passou para o Google Cloud, com 10 000 avaliações grátis por mês e facturação acima disso: https://docs.cloud.google.com/recaptcha/docs/migration-overview
-1. Cloudflare > Turnstile > criar widget para xirimbimbi.com.
-2. Guardar a Site Key (pública) e a Secret Key (só em variável: TURNSTILE_SECRET).
-3. Código (eu): widget nos formulários e verificação no servidor. Sem a verificação no servidor não protege.
-
-### C. Google
-1. Search Console: verificar domínio, enviar sitemap.xml, inspeccionar /, /sobre/ e o livro.
-2. Analytics 4 pelo Tag Manager GTM-PRR9SN6R (passos no histórico).
-3. Gmail: para LER/responder, reencaminhar apoio@ para o teu Gmail ou usar o módulo Gmail no Make. Para ENVIAR a clientes, usar o Resend.
-4. Calendar: o botão de follow-up já existe.
-
-### D. WhatsApp Cloud API
-`functions/api/whatsapp.js` só recebe mensagens para o CRM. Enviar do painel está por construir.
-1. Meta Business > app > produto WhatsApp; número (de preferência novo); token permanente; método de pagamento.
-2. Cloudflare: WHATSAPP_VERIFY_TOKEN, WHATSAPP_APP_SECRET; para envio (eu): WHATSAPP_TOKEN, WHATSAPP_PHONE_ID.
-3. Callback: https://xirimbimbi.com/api/whatsapp, subscrever "messages".
-4. Custos: desde 01/10/2026 as respostas dentro das 24 h também são cobradas, depois de uma franquia mensal de 1000 por número (indicada por parceiros da Meta). Confirmar: https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing
-Fora das 24 h só modelos aprovados.
-
-### E. Automações (Make), por esta ordem
-| Gatilho | Acção | Precisa |
-|---|---|---|
-| Novo contacto | e-mail de boas-vindas | consentimento no formulário para marketing |
-| Contacto MQL | aviso para ti; follow-up em 24 h | critério no cenário |
-| Compra aprovada (webhook_events) | agradecimento | webhook Hotmart |
-| Pedido de apoio novo | aviso no teu e-mail | webhook Supabase |
-| Pagamento em Angola por confirmar há 2 dias | lembrete | modelo de mensagem |
-| Entrada na lista Começo do Cria | etiqueta mql | cenário |
-| Semanal | resumo de contactos e vendas | cenário |
-| Semanal | cópia de segurança (hoje é manual no painel) | rotina |
-Testar cada uma com o teu contacto antes de activar.
-
-## 4. SQL (Supabase, um de cada vez)
-cupoes-partilha, site-conteudo, contagem-hotmart, permissoes-admin, v2 a v10, v11-equipa. Não voltes a correr os que já passaram sem cópia de segurança.
-
-## 5. Manutenção
-Mensal: testar formulário, e-mail e compra; rever Search Console; descarregar cópia. A cada alteração: actualizar este ficheiro e a MEMORIA.
-
----
-# Histórico (versões anteriores)
-# Xirimbimbi: handoff e guia final (23/12/2026)
-
-## O que mudou
-- Painel arrumado em: Hoje, Vendas, O meu site, A Jornada, Sistema.
-- Novo: **Cupões** e **Imagens e textos**.
-- Perfil do membro: **Partilhar a série** (ligação pessoal, compras, cupão).
-- O site guarda o `?ref=` e junta `sck` às ligações da Hotmart.
-
-## Instalar
-1. Cópia de segurança do projecto e da base de dados.
-2. Copiar estes ficheiros **por cima** do projecto completo. `portal.js` e `jornada/index.html` partem da v41; compara com os teus antes.
-3. No Supabase > SQL Editor: `database/cupoes-partilha.sql` e depois `database/site-conteudo.sql`.
-4. O espaço `site-media` tem de existir, público, com permissão de envio para o admin.
-5. Publicar.
-
-## Usar
-- **Trocar imagem ou texto:** O meu site > Imagens e textos > escolher a página > Guardar. "Repor original" desfaz. Não muda imagens de fundo (CSS) nem textos com formatação interna.
-- **Cupões:** criar na Hotmart; em Vendas > Cupões colar código e link; activar. No Natal, definir a data final.
-- **Partilha:** o membro copia a ligação no perfil.
-
-## Falta: webhook
-No código do webhook (pasta `functions`), depois de validar a Hotmart, chamar com a chave de serviço:
-
-    rpc registar_indicacao(p_codigo = data.purchase.origin.sck,
-      p_email = data.buyer.email, p_transacao = data.purchase.transaction,
-      p_valida = true na aprovação, false em reembolso ou chargeback)
-
-Confirma os nomes dos campos num evento de teste. Sem este passo, a contagem fica a zero.
-Se o botão de compra não for uma ligação normal para a Hotmart, o `sck` não é acrescentado.
-
-## Testar
-Trocar um texto e repor; abrir o perfil; abrir o site com a ligação de partilha e clicar em comprar; fazer uma compra de teste depois de ligar o webhook. Os SQL ainda não foram corridos numa base de dados.
-
-## Revisão (24/12)
+## 2. Estado dos pedidos
 | Pedido | Estado |
 |---|---|
-| Texto da hero menor | Feito no CSS; confirmar a leitura no telefone |
-| Painel arrumado | Feito; falta ver com sessão iniciada |
-| Trocar imagens e textos | Código feito; falta testar no Supabase e a permissão de `site-media` |
-| Cupões (painel e perfil) | Código feito, com ligação de compra no perfil; falta criar na Hotmart |
-| Contagem das compras partilhadas | **Não funciona até ligar o webhook** |
-| Natal para visitantes sem conta | **Por fazer**: só aparece no perfil |
-| WhatsApp automático, Gmail, Agenda | Por fazer (ver acima) |
-| Prévias com fotografias | Por fazer: faltam as imagens |
+| Resposta a reclamações não chegava por e-mail | Corrigido no código. Mostra o motivo se o envio falhar. Falta testar com o Resend |
+| Área de respostas no painel | Feita (menu Respostas) |
+| Mensagens do admin para membros | Permissões repostas no SQL v11 e o erro passa a aparecer. Não consegui reproduzir a falha; testa |
+| Mensagens dos membros | Refeitas em formato de conversa. Testadas em simulação |
+| Projectos em destaque desalinhados | Feito |
+| Literatura: cartão castanho | Feito |
+| Menu principal | Feito (usa classes do teu `xiri.js`: confirmar que abre e fecha) |
+| Design: abrir para baixo | Feito |
+| Hero da Jornada, PC e telefone | Feito. Confirmar com a tua fotografia |
+| Código de convite | Corrigido no código e no SQL v11. Falta testar com uma compra real |
+| Área de convites e degraus do gavião | Feita |
+| Mensagens e amigos no menu, com contador | Feito |
+| O meu progresso | Feito |
+| Fotografia: arrastar, zoom, fundo desfocado | Feito |
+| E-mail de acesso | Modelo feito. Tens de o colar no Supabase (passo 4.5) |
+| Responder a clientes por e-mail e WhatsApp | Feito. Precisa de chaves |
+| Gmail e Agenda a partir do painel | Feito. Precisa do ID Google (passo 6) |
+| Página /sobre/, página do livro, sitemap, robots, llms, dados estruturados | Feito |
+| reCAPTCHA | **Por fazer** (ver 8) |
+| WhatsApp com áudio, foto, vídeo e documento | Envio feito (passo 7). Ficheiros recebidos ainda não são guardados |
+| Cupão de Natal para quem não tem conta | Feito: envio por e-mail à Lista de Natal (passo 7A) |
+| Palavras-chave e concorrentes | Pesquisa inicial em SEO-PESQUISA.md, sem volumes de procura |
+| Auditoria de desempenho e verificação de indexação | **Por fazer** (passo 13) |
 
-Só a sintaxe do JavaScript foi verificada. Os SQL, o painel e o perfil não foram testados a funcionar.
+## 3. Instalar
+1. Cópia de segurança do projecto e da base de dados (painel: Sistema > Segurança e 2FA > Descarregar; guarda também as imagens).
+2. Se alteraste `index.html`, `portal.js`, `admin.js` ou alguma página depois de me enviares o ZIP, compara antes de substituir. Se já tens `sitemap.xml` ou `robots.txt`, compara também.
+3. Copia todos os ficheiros por cima, incluindo `functions/` e `functions/_lib/`.
 
-## Ordem para pôr a funcionar
-1. Instalar (ver "Instalar").
-2. Testar "Imagens e textos".
-3. Criar o cupão de Natal na Hotmart, colar código e link, definir a data final e activar.
-4. Ligar o webhook (precisa da pasta `functions`) e fazer uma compra de teste.
-5. Criar os níveis 10% a 50% na Hotmart e activá-los.
-6. Ligações externas.
+## 4. Supabase
+1. SQL Editor: confirma que os SQL antigos já correram (v2 a v10, `cupoes-partilha`, `site-conteudo`, `contagem-hotmart`, `permissoes-admin`). Corre só os que faltarem, por ordem de versão, e `permissoes-admin.sql` no fim.
+2. Corre `database/v11-convites-mensagens.sql`. No fim aparece uma tabela: as quatro linhas têm de dizer OK.
+3. Corre `database/v12-natal-email.sql`. Tem de dizer OK.
+4. Se já correste o `v11-equipa.sql` do pacote antigo, não há problema.
+5. Authentication > Email Templates: cola o conteúdo de `email-acesso-jornada.html` no modelo que envia o acesso (Invite ou Reset password). Assunto: "O teu acesso à Jornada está preparado".
+6. Envia um acesso de teste. Se o texto antigo continuar, o e-mail sai de uma função tua que não veio no ZIP: procura "O seu acesso a" no projecto e troca por: "O teu acesso à Jornada está preparado. Para entrares pela primeira vez, clica no botão e cria a tua palavra-passe."
 
-## Actualização: SQL a aplicar (substitui a secção do webhook acima)
-Supabase > SQL Editor > New query > colar o ficheiro inteiro > Run. Um de cada vez, por esta ordem:
+## 5. Cloudflare Pages: variáveis
+| Variável | Para quê |
+|---|---|
+| SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY | Funções do site |
+| RESEND_API_KEY | Envio de e-mail |
+| EMAIL_FROM | `Xirimbimbi <apoio@xirimbimbi.com>` (domínio verificado no Resend) |
+| EMAIL_REPLY_TO | A caixa onde queres receber as respostas |
+| HOTMART_CLIENT_ID, HOTMART_CLIENT_SECRET, HOTMART_BASIC | Cupões |
+| HOTMART_PRODUCT_ID | Um ou vários IDs, separados por vírgulas |
+| WHATSAPP_TOKEN, WHATSAPP_PHONE_ID | Enviar pelo painel |
+| WHATSAPP_VERIFY_TOKEN, WHATSAPP_APP_SECRET | Receber respostas |
+| WHATSAPP_API_VERSION, WHATSAPP_TEMPLATE_LANG | Opcionais (v25.0 e pt_PT) |
 
-1. `cupoes-partilha.sql`
-2. `site-conteudo.sql`
-3. `contagem-hotmart.sql`
+Depois publica de novo e, no navegador, recarrega o painel sem cache (Ctrl+F5).
 
-A contagem lê os eventos que o webhook já grava em `webhook_events`; não é preciso mexer em `functions`. Só funciona se o evento completo da Hotmart ficar gravado. Confirmar com:
+## 6. Google (Gmail e Agenda)
+1. Em console.cloud.google.com cria um projecto e activa **Gmail API** e **Google Calendar API**.
+2. Ecrã de consentimento: acrescenta o teu e-mail como utilizador de teste.
+3. Credenciais > ID de cliente OAuth > Aplicação Web. Origem autorizada: `https://xirimbimbi.com` (e `www`, se usares).
+4. Em `assets/js/config.js`, dentro de `window.SITE_CONFIG`, acrescenta `GOOGLE_CLIENT_ID: 'o-teu-id'`.
+5. Se o teu `_headers` tiver política de segurança, permite accounts.google.com, gmail.googleapis.com e www.googleapis.com.
 
-    select * from webhook_events order by received_at desc limit 1;
+Sem este ID, o resto funciona na mesma; a Agenda abre por ligação.
 
-Deve aparecer uma coluna com os dados do comprador e da transacção. Testados numa base de dados simulada, não na tua.
+## 7. WhatsApp
+1. Segue a secção Meta do HANDOFF-ANTERIOR.md (número, token permanente, modelos).
+2. Webhook na Meta: `https://xirimbimbi.com/api/whatsapp`, o teu token de verificação, subscrever `messages`.
+3. Texto livre só até 24 horas depois da última mensagem da pessoa. Fora disso, só modelos aprovados.
+4. Envia só a quem deu autorização.
 
-## Follow-up
-Na ficha do contacto: "Marcar follow-up no Google Calendar" abre o evento preenchido para amanhã; ajustas e guardas. Não precisa de chaves.
+No painel, abre o contacto > Responder > WhatsApp e escolhe o ficheiro. Limites: imagem JPG ou PNG até 5 MB; vídeo MP4, áudio (MP3, M4A, AAC, AMR, OGG) e documentos até 16 MB. No áudio, o texto segue numa segunda mensagem. Gravações feitas no navegador em formato WEBM não são aceites.
 
----
-# Automações: passo a passo
+## 7A. Cupão de Natal por e-mail (hoje é dia 25)
+1. Correr `v12-natal-email.sql` e publicar.
+2. Na Hotmart, criar o cupão; em Cupões, preencher o código, o link e a data final do cupão "natal" e activar.
+3. Membros especiais > Lista de Natal: colar os e-mails de quem entrou cedo e aceitou receber mensagens.
+4. Testa primeiro só com o teu e-mail na lista.
+5. Carregar em "Enviar cupão por e-mail". Cada endereço recebe uma vez; se um envio falhar, o painel mostra o motivo e pára. Carrega outra vez depois de corrigir.
+6. Confirma o limite diário de envios do teu plano Resend antes de enviar para muita gente.
 
-Caminho recomendado, sem escrever código: **Supabase** (avisa) > **Make** (decide) > **Resend** (e-mail) e **WhatsApp Cloud API** (mensagem). Os planos e preços mudam: confirma-os antes de activar. Isto ainda não está montado nem testado.
+## 8. reCAPTCHA
+Não está feito porque faltam o `site.js` e a função que recebe o formulário. Envia-me esses dois ficheiros. Para adiantar, cria a chave em google.com/recaptcha/admin para o teu domínio e guarda a chave secreta só no Cloudflare.
 
-## 0. Antes de tudo: consentimento
-Só envia a quem aceitou receber. Acrescenta ao formulário uma caixa de autorização e guarda a resposta (por exemplo, a etiqueta `aceita-mensagens` no contacto). Cada mensagem deve permitir sair.
+## 9. Testar (PC e telefone)
+- [ ] Menu abre, fecha e todas as ligações funcionam
+- [ ] Início, Literatura, Design (abrir os dois), hero da Jornada
+- [ ] /sobre/ e /livros/judas-tem-depressao/: imagens, sinopse e botões de compra
+- [ ] Responder a um pedido de apoio e a um contacto: o e-mail chega (ver spam)
+- [ ] Mensagens: membro para equipa, equipa para membro, amigo para amigo; número no menu
+- [ ] Fotografia: arrastar, dois dedos, guardar
+- [ ] Convite: conta nova, escrever o código, pagamento confirmado, o degrau sobe no lado de quem convidou
+- [ ] Progresso: marcar um capítulo e recarregar
 
-## 1. E-mail automático (começa por aqui)
-1. Criar conta em https://resend.com
-2. Adicionar o domínio e copiar os registos DNS para onde geres o domínio: https://resend.com/docs/add-a-domain
-3. Criar a chave: https://resend.com/docs/create-an-api-key . Não a ponhas no `config.js` nem a envies no chat.
-4. O `RESEND_API_KEY` no Cloudflare continua a servir o site; o Make usa a mesma conta.
+No telefone, confirma se o botão flutuante de mensagens não tapa o botão "Comprar em Angola".
 
-## 2. WhatsApp Cloud API
-Guia oficial: https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started
-1. Criar o portefólio em https://business.facebook.com
-2. Em https://developers.facebook.com/apps criar uma app de tipo Business e adicionar o produto WhatsApp.
-3. Testar com o número de teste (até 5 destinatários).
-4. Juntar o teu número. Confirma antes o que acontece ao uso desse número na aplicação normal do WhatsApp; o mais seguro é um número novo.
-5. Criar um utilizador de sistema e um token permanente com `business_management`, `whatsapp_business_messaging` e `whatsapp_business_management`.
-6. Guardar o **Phone Number ID**, o **Business Account ID** e o token.
-7. Criar os modelos (templates) e esperar aprovação. Para iniciar conversa só podes usar modelos.
-8. Adicionar o meio de pagamento na Meta: https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing
+Código de convite: só conta com compra confirmada (Hotmart pelo webhook; Angola marcada como paga ou "+ Angola"). O próprio código não vale. O código de 4 caracteres não precisa de ser criado na Hotmart.
 
-## 3. Make
-1. Criar conta em https://www.make.com
-2. Novo cenário > **Webhooks > Custom webhook** > copiar o endereço (é secreto).
-3. Ligar o WhatsApp: https://apps.make.com/whatsapp-business-cloud
+## 10. Imagens que as páginas novas esperam
+Em `assets/images/`: `xirimbimbi-retrato.jpg`, `judas-capa.jpg`, `jornada-cartao.jpg`, `jornada-lupa-horizontal.jpg`. Se os nomes forem outros, muda o nome ou avisa-me.
 
-## 4. Supabase a avisar o Make
-Documentação: https://supabase.com/docs/guides/database/webhooks
-1. No painel: https://supabase.com/dashboard/project/_/integrations/webhooks/overview
-2. Criar webhook: tabela `contacts`, evento **Insert**, método POST, endereço do Make.
-3. Submeter o formulário do site uma vez, para o Make aprender os campos (`record.name`, `record.email`, `record.phone`, `record.origin`).
+## 11. Privacidade
+Acrescenta aos Termos e à privacidade: as visitas são registadas; a equipa consegue ver as mensagens enviadas na área de membros; os contactos por e-mail e WhatsApp dependem de autorização.
 
-## 5. Cenário "Boas-vindas", ligado ao Playbook
-1. Webhook.
-2. Supabase (ou HTTP): ler da tabela `playbook` o `body` com o `slug` escolhido, por exemplo `boas-vindas` (criar no painel).
-3. Filtro: só continua se houver autorização.
-4. Router: com e-mail, enviar pelo Resend (módulo HTTP, POST https://api.resend.com/emails, cabeçalho `Authorization: Bearer` + chave) com o texto do Playbook. Com telefone, **Send a Template Message** (o texto é o do modelo aprovado; o Playbook só preenche variáveis).
-5. Testar com o teu contacto e só depois activar.
+## 12. MQL e SQL
+Se por "MQL" querias dizer SQL, é o passo 4. Se querias dizer contacto qualificado de marketing, proponho:
+- **MQL:** deu autorização de contacto e fez pelo menos um: pediu a compra, entrou na lista do Começo do Cria, enviou o formulário com interesse num serviço.
+- **No painel:** etiqueta `mql`, seguimento em 24 horas.
+- **Passa a oportunidade de venda:** quando responde e pede preço ou pagamento.
+- **Medir:** visitas > contactos > MQL > vendas, uma vez por semana.
 
-## 6. Outros cenários
-- **Compra:** webhook na tabela `webhook_events` (Insert), filtro `record.event_type` = `PURCHASE_APPROVED`, mensagem de obrigado.
-- **Follow-up:** cenário diário que lê os contactos por acompanhar e te envia a lista. O follow-up continua manual, com o botão do Google Calendar.
-- **Para todos de uma vez:** e-mail por Broadcasts no Resend; WhatsApp por modelo de marketing, só com autorização.
+## 13. SEO: o que fazer depois de publicar
+1. Google Search Console: verificar o domínio, submeter `https://xirimbimbi.com/sitemap.xml`, pedir indexação de `/`, `/sobre/` e da página do livro.
+2. Bing Webmaster Tools: importar da Search Console.
+3. GA4: ligar pelo Tag Manager (HANDOFF-ANTERIOR.md).
+4. Validar as páginas em search.google.com/test/rich-results e validator.schema.org.
+5. Medir o desempenho em pagespeed.web.dev.
+6. Pôr a mesma biografia curta e a ligação do site em Instagram, Substack, Amazon Author Central, Hotmart, Goodreads e Colossal Editora.
+7. Painel de conhecimento da Google: não se cria nem se garante. Se aparecer, usa "Reivindicar este painel". Ajudam fontes externas independentes (entrevistas, notícias, bibliotecas, ISBN).
 
-## 7. Google
-- **Calendar (manual):** já feito, não precisa de chaves.
-- **Calendar ou Gmail automáticos:** no Make, adicionar o módulo e iniciar sessão com a tua conta Google. Para os envios aos clientes usa o Resend.
-- Só se um programador quiser ligar directamente: https://developers.google.com/workspace/calendar/api/quickstart/js
+A pesquisa de palavras-chave está em `SEO-PESQUISA.md`.
 
-## Não partilhar
-Tokens, chaves e endereços de webhook ficam no Make, Supabase ou Cloudflare.
+### Ideias editoriais (rascunhos teus, não publicados)
+- Quem é Xirimbimbi e o que escreve
+- Os bastidores de Judas Tem Depressão
+- Realismo mágico em Angola: leituras e influências
+- O que é direcção criativa, com um caso teu
+- Roteirização para marcas pessoais
+- Diário da Jornada do Criador
 
----
-## Vídeos no telefone
-`assets/js/video-janela.js` abre o vídeo numa janela na própria página. Nos reels do Instagram, toca no botão de reprodução dentro da janela; o Instagram pode não permitir a reprodução de alguns. Testar no iPhone e no Android depois de publicar.
+### Plano de 12 meses
+| Meses | Foco | Medir |
+|---|---|---|
+| 1 | Search Console, Bing, GA4, perfis alinhados | Páginas indexadas |
+| 2 e 3 | 2 textos por mês (livro e biografia) | Pesquisas pelo nome e pelo título |
+| 4 a 6 | 2 textos por mês (literatura em Angola), 2 entrevistas ou menções externas | Cliques e ligações recebidas |
+| 7 a 9 | Direcção criativa e casos com autorização | Contactos e MQL |
+| 10 a 12 | Actualizar o que já tem procura, rever palavras-chave | Visitas orgânicas e vendas |
 
-## Todos os SQL, por ordem
-Se o Diagnóstico do painel indicar estrutura em falta, correr primeiro os ficheiros da pasta `database` do projecto (`ATUALIZAR-TUDO.sql`). Depois:
-1. `cupoes-partilha.sql`
-2. `site-conteudo.sql`
-3. `contagem-hotmart.sql`
+## 14. O que preciso de ti
+1. O projecto completo publicado (com imagens, `site.js`, `xiri.js`, `portal.css`, `admin/index.html`, `_headers` e todas as `functions`).
+2. Biografia verdadeira e nome tal como queres que apareça.
+3. Fotografia oficial.
+4. ISBN, edição e ano do livro, e as ligações oficiais de compra.
+5. A tua relação exacta com a Colossal Editora (o site diz cofundador: confirma).
 
----
-## Google Analytics (via Tag Manager GTM-PRR9SN6R)
-O contentor está instalado só nas cinco páginas públicas. A área de membro e o painel ficam sem Analytics. Para o Analytics contar visitas:
-1. Em https://analytics.google.com criar a propriedade GA4 e um fluxo Web; copiar o ID `G-...`.
-2. Em https://tagmanager.google.com, no contentor: Etiquetas > Nova > **Etiqueta Google** > colar o ID > activador **Initialization - All Pages**.
-3. **Pré-visualizar** para testar e depois **Enviar/Publicar**.
-4. Confirmar no Analytics em Relatórios > Tempo real.
-
-Se nada aparecer, ver se a política de segurança do site (ficheiro `_headers`) permite googletagmanager.com e google-analytics.com. Convém avisar os visitantes sobre cookies e pedir consentimento onde a lei o exigir.
-
----
-## Erro de permissões
-Correr `permissoes-admin.sql` depois dos outros SQL. O resultado final deve mostrar o e-mail do administrador.
-
----
-# Actualização: instalar e ligar
-## Supabase (SQL Editor, um de cada vez)
-1. cupoes-partilha.sql
-2. site-conteudo.sql
-3. contagem-hotmart.sql
-4. permissoes-admin.sql
-5. v2-crias-apoio-crm.sql
-
-A função `registar_indicacao` NÃO se cola no Cloudflare: o contagem-hotmart.sql já faz essa chamada.
-## Cloudflare
-- Publicar o projecto completo com `functions/api/responder-apoio.js` incluído.
-- Variáveis: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY e **EMAIL_FROM** (ex.: Xirimbimbi <apoio@xirimbimbi.com>, domínio verificado no Resend).
-## WhatsApp com áudio, foto, vídeo e texto (por construir)
-Precisa da WhatsApp Cloud API: um ecrã no painel para carregar o ficheiro, o ficheiro no Supabase Storage e uma função no Cloudflare que o envia. Fora das 24 horas após a última mensagem da pessoa, só modelos aprovados.
-
-## Convites em Angola
-Correr v3-indicacao-angola.sql. Não é automático: ao confirmar o pagamento, em Partilhas e Crias clicar "+ Angola" na linha de quem convidou e escrever o e-mail do comprador. O desconto em pagamentos de Angola é aplicado à mão.
-
-## Convite automático e cópia de segurança
-Correr v4-convite-automatico.sql. Com este ficheiro, "+ Angola" passa a ser só para casos que falhem. Cópia de segurança: Sistema > Segurança e 2FA > Descarregar. Inclui os dados das tabelas; não inclui palavras-passe nem ficheiros (imagens e anexos). Guardar em local privado.
-
-## PIN e cupão pessoal
-1. Correr v5-pin-cupoes.sql.
-2. Hotmart > Ferramentas > Credenciais de programador (Hotmart Developers Credentials): criar credencial. Guia: https://developers.hotmart.com/docs/en/v1/coupon/coupon-post-coupon/
-3. No Cloudflare: HOTMART_CLIENT_ID, HOTMART_CLIENT_SECRET, HOTMART_BASIC (com a palavra Basic) e HOTMART_PRODUCT_ID (ID de 7 dígitos da 1.ª temporada). Publicar.
-4. No checkout, activar "Show an Enter Coupon option".
-5. Testar: gerar, comprar com o código e ver se o saldo baixa. Se não baixar, o evento não traz coupon_code: usar "Desconto usado" no painel.
-
-## Membros especiais, contactos e WhatsApp
-1. Correr v6-especiais.sql.
-2. WhatsApp no CRM: só funciona com a WhatsApp Cloud API. No Cloudflare: WHATSAPP_VERIFY_TOKEN (palavra escolhida por ti) e WHATSAPP_APP_SECRET (Meta > App > Definições > Básico). Na Meta > WhatsApp > Configuração: Callback URL https://xirimbimbi.com/api/whatsapp, o mesmo token, subscrever "messages".
-3. As notificações desaparecem ao abrir a área (neste navegador).
-
-## Código único (substitui a ligação de convite e o PIN numérico)
-Correr v7-codigo-unico.sql e publicar.
-Texto para acrescentar aos Termos:
-"Cada membro tem um código de convite de 4 caracteres. Por cada pessoa que comprar a Jornada e indicar o código ao criar a senha, o membro ganha 10% de desconto, até 50%. Ao gerar o cupão, o saldo volta a zero. O cupão é válido por 48 horas e, se não for usado, o desconto não é reposto. Compras reembolsadas não contam."
-
-## Versão 42
-1. Correr v8-natal.sql (depois do v7).
-2. Lista de Natal: Membros especiais > Lista de Natal. O cupão "natal" tem de estar activo em Cupões.
-3. Sem notificação de resposta: confirmar que functions/api/responder-apoio.js foi publicado, que existem EMAIL_FROM e RESEND_API_KEY, e responder pelo botão "Enviar resposta" em Pedidos de apoio. A foto mostrada é assets/images/xirimbimbi-retrato.jpg.
-
-## Ainda por fazer
-Menu principal; cartões da Direcção criativa; ajuste (recorte) da foto de perfil; coroa animada e título Mestre da Jornada; partilha do título; mensagens entre amigos; pedido ao Começo do Cria (lista de espera); registo automático do comportamento no site; balão do WhatsApp na página 404 (404.html e xiri.js não vieram no zip); ligação ao WhatsApp, Gmail e mensagens automáticas.
-
-## Versão 43
-Correr v9-amigos.sql. Traz amigos (quem usa o código), mensagens, progresso marcado pelo membro, foto visível a amigos se permitir, Mestre da Jornada, lista de espera, visitas e ajuste da foto. Acrescentar aos Termos/privacidade que as visitas são registadas e que a equipa vê as mensagens.
-
-## Versão 44
-Correr v10-vibracao.sql. Traz a vibração entre amigos e a nova página 404. O iPhone não permite vibrar a partir de um site (o ecrã abana); no Android o telefone só vibra depois de a pessoa ter tocado na página. A vibração é verificada ao abrir a área e de 20 em 20 segundos.
+No briefing aparece "Jornada da Depressão"; o site diz "Judas Tem Depressão". Mantive o do site.

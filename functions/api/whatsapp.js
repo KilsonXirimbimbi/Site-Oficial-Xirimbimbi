@@ -21,6 +21,9 @@ export async function onRequestPost({ request, env }) {
         : await fetch(url, { method: 'POST', headers: h, body: JSON.stringify({ ...novo, origin: 'whatsapp' }) });
       if (!r.ok && !c) r = await fetch(url, { method: 'POST', headers: h, body: JSON.stringify({ ...novo, origin: 'manual' }) });
       if (!r.ok) return new Response('erro', { status: 500 });
+      // Guarda a mensagem recebida no histórico do contacto, para aparecer no painel.
+      const [ct] = await (await fetch(`${url}?phone_norm=eq.${fone}&select=id&limit=1`, { headers: h })).json().catch(() => []);
+      if (ct) await fetch(`${env.SUPABASE_URL}/rest/v1/interactions`, { method: 'POST', headers: h, body: JSON.stringify({ contact_id: ct.id, channel: 'whatsapp', direction: 'entrada', body: texto.slice(0, 4000) }) }).catch(() => {});
     }
   }
   return new Response('ok');

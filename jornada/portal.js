@@ -13,19 +13,6 @@ const foto=k=>`url(&quot;${esc(new URL(/^https:\/\//i.test(settings[k]||'')?sett
 // Foto de perfil: armazenamento privado, só o próprio a lê. Chega como ficheiro, sem endereço público.
 let avatar='',avatarDe='';
 async function loadAvatar(){if(avatar)URL.revokeObjectURL(avatar);avatar='';avatarDe=user.id;try{const {data}=await sb.storage.from('avatars').download(user.id+'/foto.jpg');if(data)avatar=URL.createObjectURL(data);}catch{}}
-async function ajustar(file){const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});return new Promise((ok,nao)=>{const d=document.createElement('dialog');d.className='cortar';
- const r=(n,t,min,max,v)=>`<label>${t}<input type="range" name="${n}" min="${min}" max="${max}" step="0.01" value="${v}"></label>`;
- d.innerHTML='<h3>Ajusta a fotografia</h3><p>Arrasta a foto. Junta ou afasta dois dedos para ampliar.</p><canvas width="512" height="512"></canvas>'+r('z','Zoom',1,3,1)+r('x','Horizontal',0,1,.5)+r('y','Vertical',0,1,.5)+'<button type="button" value="ok">Usar foto</button><button type="button" class="sec">Cancelar</button>';
- document.body.append(d);const cv=d.querySelector('canvas'),g=cv.getContext('2d'),el=n=>d.querySelector('[name='+n+']'),v=n=>+el(n).value,lado=()=>Math.min(bmp.width,bmp.height)/v('z');
- const draw=()=>{const l=lado();g.drawImage(bmp,(bmp.width-l)*v('x'),(bmp.height-l)*v('y'),l,l,0,0,512,512);};d.oninput=draw;draw();
- const P=new Map();cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,e);};cv.onpointerup=cv.onpointercancel=e=>P.delete(e.pointerId);
- cv.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;const outro=[...P.values()].find(q=>q.pointerId!==e.pointerId);
-  if(outro){const h=q=>Math.hypot(q.clientX-outro.clientX,q.clientY-outro.clientY);el('z').value=v('z')*h(e)/(h(o)||1);}
-  else{const l=lado(),k=l/cv.clientWidth,mx=bmp.width-l,my=bmp.height-l;if(mx)el('x').value=v('x')-(e.clientX-o.clientX)*k/mx;if(my)el('y').value=v('y')-(e.clientY-o.clientY)*k/my;}
-  P.set(e.pointerId,e);draw();};
- cv.onwheel=e=>{e.preventDefault();el('z').value=v('z')-e.deltaY/500;draw();};
- const fim=sim=>{d.close();d.remove();if(sim)cv.toBlob(ok,'image/jpeg',.9);else nao(new Error('cancelado'));};
- d.oncancel=e=>{e.preventDefault();fim(false);};d.querySelectorAll('button').forEach(b=>b.onclick=()=>fim(b.value==='ok'));d.showModal();});}
 async function quadrada(file){const bmp=await createImageBitmap(file,{imageOrientation:'from-image'}),m=Math.min(bmp.width,bmp.height),c=document.createElement('canvas');c.width=c.height=512;c.getContext('2d').drawImage(bmp,(bmp.width-m)/2,(bmp.height-m)/2,m,m,0,0,512,512);return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('imagem')),'image/jpeg',0.85));}
 const CATS={filmes:'Filmes',series:'Séries',reels:'Reels',livros:'Livros',musica:'Música',artes_plasticas:'Artes plásticas',outras:'Outras'};
 const img=(u,alt,cls)=>safeUrl(u)?`<img class="${cls||''}" src="${safeUrl(u)}" alt="${esc(alt||'')}" loading="lazy">`:'';
@@ -58,31 +45,15 @@ const OCUPADA='A tua conta está aberta noutro dispositivo. Sai lá primeiro (bo
 async function sessaoUnica(){try{const u=await sb.auth.getUser();if(!(u.error&&(u.error.code==='session_not_found'||u.error.status===403))){const {data,error}=await sb.rpc('ocupar_sessao');if(error){console.error('ocupar_sessao',error.message);return true;}if(data!==false)return true;}}catch{return true;}await sb.auth.signOut({scope:'local'});user=null;authView(OCUPADA);return false;}
 setInterval(()=>{if(user)sessaoUnica();},20000);
 document.addEventListener('visibilitychange',()=>{if(user&&!document.hidden)sessaoUnica();});
-// Verificação humana (Cloudflare Turnstile): só nesta página, só ao activar a conta.
-// Sem cfg.TURNSTILE_SITE_KEY no config.js, o passo é ignorado (não bloqueia ninguém).
-let turnstileCarregado=false;
-function carregarTurnstile(pronto){
- if(window.turnstile)return pronto();
- if(turnstileCarregado)return setTimeout(()=>carregarTurnstile(pronto),200);
- turnstileCarregado=true;const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js';s.async=true;s.defer=true;s.onload=pronto;document.head.append(s);
-}
 function setPasswordView(message=''){
- app.innerHTML=`<main class="auth"><div class="eyebrow">A Jornada do Criador</div><h1>${user?.user_metadata?.password_set===false?'Bem-vindo, cria':'Cria a tua palavra-passe'}</h1><p>Escolhe uma palavra-passe para entrares sempre que quiseres.</p>${message?`<div class="notice">${esc(message)}</div>`:''}<form id="setpw"><label class="field"><span>Nova palavra-passe (mínimo 8 caracteres)</span><input name="password" type="password" minlength="8" required autocomplete="new-password"></label><label class="field"><span>Repete a palavra-passe</span><input name="again" type="password" minlength="8" required autocomplete="new-password"></label><label>Código de quem te convidou (opcional)<input name="pin" maxlength="4" pattern="[A-Za-z0-9]{4}" autocapitalize="characters" autocomplete="off"></label><p>Se um amigo te deu um código de 4 letras e números, escreve-o aqui. Com a tua compra paga, ele ganha 10% de desconto.</p>${cfg.TURNSTILE_SITE_KEY?`<div id="humano" class="cf-turnstile" data-sitekey="${esc(cfg.TURNSTILE_SITE_KEY)}" data-theme="dark"></div>`:''}<button class="action primary" type="submit">Guardar e entrar</button></form></main>`;
- if(cfg.TURNSTILE_SITE_KEY)carregarTurnstile(()=>window.turnstile.render('#humano'));
+ app.innerHTML=`<main class="auth"><div class="eyebrow">A Jornada do Criador</div><h1>${user?.user_metadata?.password_set===false?'Bem-vindo, cria':'Cria a tua palavra-passe'}</h1><p>Escolhe uma palavra-passe para entrares sempre que quiseres.</p>${message?`<div class="notice">${esc(message)}</div>`:''}<form id="setpw"><label class="field"><span>Nova palavra-passe (mínimo 8 caracteres)</span><input name="password" type="password" minlength="8" required autocomplete="new-password"></label><label class="field"><span>Repete a palavra-passe</span><input name="again" type="password" minlength="8" required autocomplete="new-password"></label><label>Código de quem te convidou (opcional)<input name="pin" maxlength="4" pattern="[A-Za-z0-9]{4}" autocapitalize="characters" autocomplete="off"></label><p>Se um amigo te deu um código de 4 letras e números, escreve-o aqui. Com a tua compra paga, ele ganha 10% de desconto.</p><button class="action primary" type="submit">Guardar e entrar</button></form></main>`;
  document.getElementById('setpw').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),pw=String(f.get('password')||''),again=String(f.get('again')||'');
   if(pw.length<8)return setPasswordView('A palavra-passe precisa de pelo menos 8 caracteres.');
   if(pw!==again)return setPasswordView('As duas palavras-passe não coincidem.');
   const pin=String(f.get('pin')||'').trim();
-  if(cfg.TURNSTILE_SITE_KEY){
-   const token=window.turnstile?.getResponse?.();
-   if(!token)return setPasswordView('Confirma que não és um robô antes de continuares.');
-   loading('A confirmar que não és um robô…');
-   let humanoOk=false;try{const r=await fetch('/api/verificar-humano',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});humanoOk=r.ok&&(await r.json()).ok;}catch(err){console.error(err);}
-   if(!humanoOk)return setPasswordView('Não foi possível confirmar que não és um robô. Tenta outra vez.');
-  }
    loading('A guardar a tua palavra-passe…');
   const {error}=await sb.auth.updateUser({password:pw,data:{password_set:true}});
-   if(!error&&/^[A-Za-z0-9]{4}$/.test(pin)){const {data:v,error:ev}=await sb.rpc('usar_pin',{p_pin:pin});if(ev||!v)alert('A palavra-passe foi guardada, mas o código de convite não foi aceite. Envia-o à equipa pelo Apoio.');}
+   if(!error&&/^[A-Za-z0-9]{4}$/.test(pin)){const {data:v,error:ev}=await sb.rpc('usar_pin',{p_pin:pin});if(ev||!v)alert('A palavra-passe foi guardada, mas o código de convite não foi aceite. Confirma-o em Minha conta, nos convites.');}
   if(error)return setPasswordView('Não foi possível guardar a palavra-passe. Pede um novo link e tenta outra vez.');
   needsPassword=false;await sb.rpc('libertar_sessao',{p_todas:true});await sb.auth.signOut({scope:'others'});await bootSession();};
 }
@@ -116,15 +87,15 @@ async function bootSession(){
  if(displayName&&user.email&&displayName.toLowerCase()===user.email.split('@')[0].toLowerCase())displayName='';
  await loadData();await loadAvatar();const m=new URLSearchParams(location.search).get('mapa');if(m&&chapters.some(x=>String(x.id)===m)){section='mapa';activeChapter=chapters.find(x=>String(x.id)===m).id;}render();
 }
-const NAV_ICONS={mensagens:'<path d="M4 5h16v11H10l-6 4z"/>',inicio:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',temporadas:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',biblioteca:'<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l4-1 1 16-4 .5z"/>',favoritos:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>',conta:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',ajuda:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1.1 1.1-1.9 1.5-1.9 3.3M12 17.5v.1"/>'};
+const NAV_ICONS={mensagens:'<path d="M4 5h16v11H10l-6 4z"/><path d="M8 9h8M8 12.5h5"/>',inicio:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',temporadas:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',biblioteca:'<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l4-1 1 16-4 .5z"/>',favoritos:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>',conta:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',ajuda:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1.1 1.1-1.9 1.5-1.9 3.3M12 17.5v.1"/>'};
 const navIcon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICONS[k]}</svg>`;
 let menuOpen=false;
 function setMenu(open){menuOpen=open;const m=document.getElementById('member-menu'),t=document.getElementById('member-toggle');if(!m||!t)return;m.hidden=!open;t.setAttribute('aria-expanded',String(open));}
 function render(){
  menuOpen=false;
- const items=[['temporadas','Temporadas'],['biblioteca','Biblioteca'],['favoritos','Favoritos'],['mensagens','Mensagens'],['conta','Minha conta'],['ajuda','Ajuda']];
+ const items=[['temporadas','Temporadas'],['mensagens','Mensagens e amigos'],['biblioteca','Biblioteca'],['favoritos','Favoritos'],['conta','Minha conta'],['ajuda','Ajuda']];
  const current=section==='inicio'?'temporadas':section;
- app.innerHTML=`<div class="shell"><header class="top"><div class="brand">XIRIMBIMBI</div><nav class="top-nav" aria-label="Navegação"><button class="icon-btn${section==='inicio'?' active':''}" data-section="inicio" aria-label="Início">${navIcon('inicio')}</button><button class="icon-btn" id="member-toggle" aria-label="Menu" aria-expanded="false" aria-controls="member-menu"><span class="burger" aria-hidden="true"></span></button></nav><div class="member-menu" id="member-menu" hidden>${items.map(([k,t])=>`<button data-section="${k}" class="${current===k?'active':''}">${navIcon(k)}<span>${t}</span></button>`).join('')}<small>${esc(user.email||'')}</small>${btn('Sair','logout')}</div></header>${previewMode?'<div class="preview-bar" role="status">Pré-visualização do administrador: vês o que o participante vê (só o conteúdo publicado). <a href="../admin/">Voltar ao painel</a></div>':''}<div class="layout"><main class="content" id="content"></main></div><footer class="m-foot"><nav><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-7 8 7v9h-5v-6H9v6H4z"/></svg>Página inicial</a><button id="foot-terms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>Termos e serviços</button><button data-section="ajuda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Reclamações</button></nav><small>© Xirimbimbi. Todos os direitos reservados.<br>NIF 006855723LA043</small></footer></div>`;
+ app.innerHTML=`<div class="shell"><header class="top"><div class="brand">XIRIMBIMBI</div><nav class="top-nav" aria-label="Navegação"><button class="icon-btn${section==='inicio'?' active':''}" data-section="inicio" aria-label="Início">${navIcon('inicio')}</button><button class="icon-btn msg-btn${section==='mensagens'?' active':''}" data-section="mensagens" aria-label="Mensagens e amigos">${navIcon('mensagens')}<em class="bola" hidden></em></button><button class="icon-btn" id="member-toggle" aria-label="Menu" aria-expanded="false" aria-controls="member-menu"><span class="burger" aria-hidden="true"></span></button></nav><div class="member-menu" id="member-menu" hidden>${items.map(([k,t])=>`<button data-section="${k}" class="${current===k?'active':''}">${navIcon(k)}<span>${t}</span>${k==='mensagens'?'<em class="bola" hidden></em>':''}</button>`).join('')}<small>${esc(user.email||'')}</small>${btn('Sair','logout')}</div></header>${previewMode?'<div class="preview-bar" role="status">Pré-visualização do administrador: vês o que o participante vê (só o conteúdo publicado). <a href="../admin/">Voltar ao painel</a></div>':''}<div class="layout"><main class="content" id="content"></main></div><footer class="m-foot"><nav><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-7 8 7v9h-5v-6H9v6H4z"/></svg>Página inicial</a><button id="foot-terms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>Termos e serviços</button><button data-section="ajuda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Reclamações</button></nav><small>© Xirimbimbi. Todos os direitos reservados.<br>NIF 006855723LA043</small></footer></div>`;
  document.getElementById('foot-terms').onclick=e=>{e.stopPropagation();document.querySelector('body > button[data-terms-open]')?.click();};
  document.getElementById('member-toggle').onclick=()=>setMenu(!menuOpen);
  document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{section=b.dataset.section==='temporadas'?'inicio':b.dataset.section;activeChapter=null;libCat=null;render();window.scrollTo(0,0);});
@@ -134,8 +105,14 @@ function render(){
  else if(section==='biblioteca'||section==='favoritos')libraryView(c,section==='favoritos');
  else if(section==='conta')account(c);
  else if(section==='ajuda')supportView(c);
- else if(section==='mensagens')c.innerHTML='<div id="chat">A carregar…</div>';
+ else if(section==='mensagens')messagesView(c);
+ if(section!=='mensagens')window.XiriSocial?.parar();
+ contador();
 }
+async function contador(){if(!user||!window.XiriSocial)return;const n=await window.XiriSocial.naoLidas(sb,user);document.querySelectorAll('.shell .bola').forEach(b=>{b.hidden=!n;b.textContent=n>9?'9+':n;});}
+setInterval(()=>{if(user&&!document.hidden)contador();},20000);
+window.XiriAbrirMensagens=()=>{section='mensagens';activeChapter=null;render();window.scrollTo(0,0);};
+function messagesView(c){c.innerHTML='<div class="eyebrow">A tua rede</div><h1>Mensagens e amigos</h1><div id="chat-box">A carregar…</div>';window.XiriSocial.chat(c.querySelector('#chat-box'),{sb,user,aoLer:contador});}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false);});
 document.addEventListener('click',e=>{if(menuOpen&&!e.target.closest('#member-menu,#member-toggle'))setMenu(false);});
 
@@ -217,9 +194,12 @@ const fold=(title,hint,body)=>`<details class="opt" name="conta"><summary><span>
 function account(c){
  const nome=displayName||user.user_metadata?.full_name||'';
  const desde=new Date(entitlement?.created_at||user.created_at||Date.now()).toLocaleDateString('pt-PT');
- c.innerHTML=`<header class="me">${avatar&&avatarDe===user.id?`<img class="avatar" src="${avatar}" alt="A tua foto">`:`<span class="avatar" aria-hidden="true">${esc((nome||user.email||'C').trim().charAt(0).toUpperCase())}</span>`}<div><h1>${esc(nome||'Cria')}</h1><p>${esc(user.email||'')}</p><small>Na Jornada desde ${desde}</small></div></header>
+ c.innerHTML=`<header class="me">${avatar&&avatarDe===user.id?`<img class="avatar" src="${avatar}" alt="A tua foto">`:`<span class="avatar" aria-hidden="true">${esc((nome||user.email||'C').trim().charAt(0).toUpperCase())}</span>`}<div><h1>${esc(nome||'Cria')}</h1><span id="titulo-mestre"></span><p>${esc(user.email||'')}</p><small>Na Jornada desde ${desde}</small></div></header>
+ <form id="photo" class="foto-form"><label class="xbtn">Trocar fotografia<input name="foto" type="file" accept="image/*" class="sr-file"></label>${avatar?'<button class="xbtn fraco" type="button" id="nophoto">Remover</button>':''}<p class="notice" role="status" hidden></p></form>
+ <h2 class="group">O meu progresso</h2>
+ <div class="convite" id="progresso"><p>A carregar…</p></div>
+ <label class="partilha-amigos"><input type="checkbox" id="ver-amigos"><span>Os meus amigos podem ver a minha foto e o meu progresso</span></label>
  <h2 class="group">Perfil</h2>
- ${fold('Foto de perfil','Só tu a vês',`<form id="photo"><label class="field"><span>Escolhe uma fotografia</span><input name="foto" type="file" accept="image/*" required></label><button class="action primary">Guardar foto</button>${avatar?' <button class="action" type="button" id="nophoto">Remover foto</button>':''}<p class="notice" role="status" hidden></p></form>`)}
  ${fold('Mudar o nome','Como queres que te chamemos',`<form id="rename"><label class="field"><span>Nome</span><input name="nome" required minlength="2" maxlength="40" value="${esc(nome)}" autocomplete="nickname"></label><button class="action primary">Guardar nome</button><p class="notice" role="status" hidden></p></form>`)}
  ${fold('Mudar o e-mail','Pedido feito à equipa',`<p>O teu e-mail está ligado à compra, por isso a mudança é feita por nós.</p><button class="action" type="button" data-help="Mudar o e-mail da minha conta">Pedir mudança</button>`)}
  <div id="respostas"></div>
@@ -236,42 +216,33 @@ function account(c){
  c.querySelectorAll('[data-help]').forEach(b=>b.onclick=()=>{supportSubject=b.dataset.help;section='ajuda';render();window.scrollTo(0,0);});
  c.querySelector('#terms').onclick=e=>{e.stopPropagation();document.querySelector('body > button[data-terms-open]')?.click();};
  c.querySelector('#cancel').onclick=farewellView;
- c.querySelector('#photo').onsubmit=async e=>{e.preventDefault();const form=e.target,file=form.elements.foto.files[0],b=form.querySelector('button');if(!file)return;b.disabled=true;say(form,'A preparar a tua fotografia…');
-  try{const blob=await ajustar(file);const {error}=await sb.storage.from('avatars').upload(user.id+'/foto.jpg',blob,{contentType:'image/jpeg',upsert:true});if(error)throw error;await loadAvatar();render();}
-  catch(err){console.error(err);b.disabled=false;say(form,'Não foi possível guardar a foto. Experimenta uma imagem JPG ou PNG.');}};
- const semFoto=c.querySelector('#nophoto');if(semFoto)semFoto.onclick=async()=>{const {error}=await sb.storage.from('avatars').remove([user.id+'/foto.jpg']);if(error)return say(c.querySelector('#photo'),'Não foi possível remover a foto.');URL.revokeObjectURL(avatar);avatar='';render();};
+ const fform=c.querySelector('#photo'),finput=fform.elements.foto;
+ const eu=c.querySelector('header.me .avatar');if(eu){eu.style.cursor='pointer';eu.title='Trocar fotografia';eu.onclick=()=>finput.click();}
+ fform.onsubmit=e=>e.preventDefault();
+ finput.onchange=async()=>{const file=finput.files[0];if(!file)return;
+  try{const blob=await window.XiriConta.ajustar(file);say(fform,'A guardar a tua fotografia…');const {error}=await sb.storage.from('avatars').upload(user.id+'/foto.jpg',blob,{contentType:'image/jpeg',upsert:true});if(error)throw error;await loadAvatar();render();}
+  catch(err){finput.value='';if(err.message==='cancelado')return;console.error(err);say(fform,'Não foi possível guardar a foto. Experimenta uma imagem JPG ou PNG.');}};
+ const semFoto=c.querySelector('#nophoto');if(semFoto)semFoto.onclick=async()=>{const {error}=await sb.storage.from('avatars').remove([user.id+'/foto.jpg']);if(error)return say(fform,'Não foi possível remover a foto.');URL.revokeObjectURL(avatar);avatar='';render();};
+ window.XiriSocial.progresso(c.querySelector('#progresso'),{sb,user,capitulos:chapters});
+ const ver=c.querySelector('#ver-amigos');sb.from('social').select('partilha').eq('user_id',user.id).maybeSingle().then(({data:x})=>{ver.checked=!!x?.partilha;});
+ ver.onchange=()=>sb.from('social').upsert({user_id:user.id,nome:(displayName||'').split(' ')[0],partilha:ver.checked});
  c.querySelector('#rename').onsubmit=async e=>{e.preventDefault();const form=e.target,b=form.querySelector('button');b.disabled=true;say(form,'A guardar o teu nome…');
   const {data,error}=await sb.rpc('mudar_nome',{p_nome:form.elements.nome.value});b.disabled=false;
   if(error){const m=error.message||'';return say(form,/nome_ofensivo/.test(m)?'Esse nome não pode ser usado. Escolhe outro.':/nome_caracteres/.test(m)?'Usa só letras, espaços, hífen ou apóstrofo.':/nome_tamanho/.test(m)?'O nome precisa de 2 a 40 letras.':'Não foi possível mudar o nome agora. Fala com a equipa.');}
-  displayName=data;render();};
+  displayName=data;await sb.from('social').upsert({user_id:user.id,nome:data.split(' ')[0],partilha:c.querySelector('#ver-amigos').checked});render();};
  c.querySelector('#password').onsubmit=async e=>{e.preventDefault();const form=e.target,f=new FormData(form),password=f.get('password'),b=form.querySelector('button');
   if(password!==f.get('again'))return say(form,'As palavras-passe novas não coincidem.');
   b.disabled=true;say(form,'A confirmar e a guardar…');await sb.rpc('libertar_sessao');
   const check=await sb.auth.signInWithPassword({email:user.email,password:f.get('current')});
   if(check.error){b.disabled=false;await sessaoUnica();return say(form,'A palavra-passe actual está errada.');}
   const {error}=await sb.auth.updateUser({password,data:{password_set:true}});b.disabled=false;if(!error)form.reset();await sessaoUnica();say(form,error?'Não foi possível alterar a palavra-passe.':'Palavra-passe actualizada.');};
- sb.rpc('sou_cria').then(({data:k})=>{const el=c.querySelector('#partilha');if(!k||!el)return;const h=document.createElement('h3');h.textContent='Mestre da Jornada';el.before(h);if(k.cupao){const t=document.createElement('p');t.textContent='Cupão de Mestre ('+k.cupao.percentagem+'%): '+k.cupao.codigo;h.after(t);}});
+ sb.rpc('sou_cria').then(({data:k})=>{const el=c.querySelector('#partilha'),tm=c.querySelector('#titulo-mestre');if(!k||!el)return;const h=document.createElement('div');h.className='mestre';h.innerHTML='<svg viewBox="0 0 48 32" width="44" aria-hidden="true"><path d="M4 28 2 6l12 9L24 2l10 13 12-9-2 22z"/></svg><strong>Mestre da Jornada</strong>';const sh=document.createElement('button');sh.type='button';sh.className='xbtn fraco';sh.textContent='Partilhar título';sh.onclick=()=>navigator.share?.({text:'Sou Mestre da Jornada em A Jornada do Criador'}).catch(()=>{});h.append(sh);tm.append(h);if(k.cupao){const t=document.createElement('p');t.textContent='Cupão de Mestre ('+k.cupao.percentagem+'%): '+k.cupao.codigo;h.after(t);}});
 sb.from('journey_support_requests').select('id,subject,resposta,respondido_em').not('resposta','is',null).order('respondido_em',{ascending:false}).limit(10).then(({data:l})=>{const el=c.querySelector('#respostas');if(!el||!l||!l.length)return;let visto='';try{visto=localStorage.getItem('resp-visto')||'';}catch{}
 el.innerHTML='<h2 class="group">Mensagens da equipa</h2>';l.forEach(x=>{const d=document.createElement('div');d.className='convite';d.style.marginBottom='10px';const i=document.createElement('img');i.src='../assets/images/xirimbimbi-retrato.jpg';i.alt='Xirimbimbi';i.style.cssText='width:44px;height:44px;border-radius:50%;object-fit:cover;float:left;margin-right:12px';const t=document.createElement('strong');t.textContent=(x.respondido_em>visto?'Nova resposta: ':'')+x.subject;const p=document.createElement('p');p.textContent=x.resposta;d.append(i,t,p);el.append(d);});
 try{localStorage.setItem('resp-visto',l[0].respondido_em||'');}catch{}});
-sb.rpc('meu_desconto').then(({data:d,error})=>{const el=c.querySelector('#partilha');if(!el)return;if(error||!d||!d.pin){el.textContent='Os convites ainda não estão disponíveis.';return;}
-el.textContent='';const add=(tag,text,cls)=>{const x=document.createElement(tag);x.textContent=text;if(cls)x.className=cls;el.append(x);return x;};
-const n=d.compras,pct=Math.min(50,n*10);
-add('h3','O teu código de convite');
-add('p','O teu amigo compra a Jornada e escreve este código ao criar a palavra-passe. Tu sobes um degrau.');
-const linha=add('div','','cv-codigo');const cod=document.createElement('strong');cod.textContent=d.pin;linha.append(cod);
-const icone=(simbolo,nome,f)=>{const b=document.createElement('button');b.type='button';b.className='cv-icone';b.innerHTML=simbolo;b.setAttribute('aria-label',nome);b.title=nome;b.onclick=()=>f(b);linha.append(b);};
-const copiar=async b=>{try{await navigator.clipboard.writeText(d.pin);b.textContent='OK';}catch{}};
-icone('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 9h11v11H9z M5 15H4V4h11v1"/></svg>','Copiar código',copiar);
-icone('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7 M8 7h9v9"/></svg>','Partilhar código',b=>{if(navigator.share)navigator.share({text:'O meu código para A Jornada do Criador é '+d.pin+'. Escreve-o ao criares a tua senha.'}).catch(()=>{});else copiar(b);});
-const niveis=add('div','','cv-voo');[['Ninho','🪺',0],['Chocou','🐣',10],['Pequeno','🐥',20],['Médio','🐦',30],['Grande','🦅',40],['Voa','🪽',50]].forEach(([t,ic,v],i)=>{const x=document.createElement('span');x.innerHTML='<i>'+ic+'</i><b>'+t+'</b><small>'+(i?i+(i>1?' amigos':' amigo')+' · '+v+'%':'começo')+'</small>';if(Math.min(n,5)>=i)x.className='on';niveis.append(x);});
-add('p',pct?'Tens '+pct+'% de desconto para usar.':'Ainda não tens desconto. O primeiro amigo dá-te 10%.');
-const out=add('p','','cv-cupao');const mostra=k=>out.textContent='O teu cupão: '+k.codigo+' ('+k.percentagem+'%), válido até '+new Date(k.expira).toLocaleString('pt-PT')+'. Cola-o na Hotmart.';
-if(d.cupao_activo)mostra(d.cupao_activo);
-if(pct){const g=add('button','Gerar o meu cupão de '+pct+'%','btn');g.type='button';add('p','Ao gerar, a barra volta a zero. O cupão vale 48 horas; se não o usares, o desconto perde-se.');
-g.onclick=async()=>{if(!confirm('Gerar o cupão agora? A barra volta a zero e o cupão vale 48 horas.'))return;g.disabled=true;const {data:x}=await sb.auth.getSession();const r=await fetch('/api/meu-cupao',{method:'POST',headers:{Authorization:'Bearer '+x.session.access_token}});const j=await r.json().catch(()=>({}));if(!r.ok){g.disabled=false;out.textContent=j.erro||'Não foi possível gerar o cupão.';return;}mostra(j);g.remove();niveis.querySelectorAll('span').forEach((s,i)=>s.className=i?'':'on');};}
-add('h3','Onde podes usar o desconto');const onde=add('div','','cv-onde');['Começo do Cria','Jornada para oferecer','Próximo capítulo'].forEach(t=>{const x=document.createElement('span');x.textContent=t;onde.append(x);});
-sb.rpc('meu_natal').then(({data:k})=>{if(k)add('p','O teu cupão de Natal ('+k.percentagem+'%): '+k.codigo);});});
+Promise.all([sb.rpc('meu_desconto'),sb.rpc('ja_usei_codigo')]).then(([{data:d,error},usado])=>{const el=c.querySelector('#partilha');if(!el)return;if(error||!d||!d.pin){el.textContent='Os convites ainda não estão disponíveis.';return;}
+window.XiriConta.convites(el,{...d,user_id:user.id},{sb,aoMudar:()=>{},temCodigo:usado.error?undefined:usado.data});
+sb.rpc('meu_natal').then(({data:k})=>{if(k){const p=document.createElement('p');p.textContent='O teu cupão de Natal ('+k.percentagem+'%): '+k.codigo;el.append(p);}});});
 c.querySelector('#out-all').onclick=async()=>{loading('A fechar as tuas sessões…');await sb.rpc('libertar_sessao',{p_todas:true});await sb.auth.signOut({scope:'global'});authView();};
 }
 // Despedida antes de cancelar. Cada origem segue o seu caminho:
@@ -309,7 +280,7 @@ async function init(){
  if(!cfg.SUPABASE_URL||!cfg.SUPABASE_ANON_KEY||!window.supabase){app.innerHTML='<main class="center"><div><h1>Área reservada</h1><p>O Supabase ainda não está configurado em assets/js/config.js.</p></div></main>';return;}
  const hp=new URLSearchParams(location.hash.replace(/^#/,'')),flow=hp.get('type'),linkErr=hp.get('error_description')||hp.get('error');
  needsPassword=flow==='invite'||flow==='recovery';
- sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
+ sb=window.XiriSB=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
  sb.auth.onAuthStateChange((event,session)=>{if(!session){user=null;authView();return;}if(event==='PASSWORD_RECOVERY'){needsPassword=true;setPasswordView();}});
  if(linkErr){history.replaceState(null,'',location.pathname);expiredView();return;}
  try{const {data:{session}}=await sb.auth.getSession();if(session&&!needsPassword)loading('A abrir a tua Jornada, cria…');if(session&&needsPassword){history.replaceState(null,'',location.pathname);setPasswordView();}else if(session)await bootSession();else authView();}catch(e){console.error(e);authView('Não foi possível carregar a área reservada. Verifica a configuração e as permissões da base de dados.');}

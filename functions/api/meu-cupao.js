@@ -15,8 +15,12 @@ export async function onRequestPost({ request, env }) {
   if (!t.ok) return erro('A Hotmart não aceitou as credenciais.', 502);
   const { access_token } = await t.json();
   const codigo = `XIRI${pct}${crypto.randomUUID().slice(0, 8).toUpperCase()}`, fim = Date.now() + 48 * 3600e3;
-  const c = await fetch(`https://developers.hotmart.com/products/api/v1/product/${env.HOTMART_PRODUCT_ID}/coupon`, { method: 'POST', headers: { Authorization: `Bearer ${access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ code: codigo, discount: pct / 100, end_date: fim }) });
-  if (!c.ok) return erro('Não foi possível criar o cupão.', 502);
+  // HOTMART_PRODUCT_ID aceita vários IDs separados por vírgulas (um por produto onde o desconto vale).
+  for (const produto of String(env.HOTMART_PRODUCT_ID || '').split(',').map(x => x.trim()).filter(Boolean)) {
+    const c = await fetch(`https://developers.hotmart.com/products/api/v1/product/${produto}/coupon`, { method: 'POST', headers: { Authorization: `Bearer ${access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ code: codigo, discount: pct / 100, end_date: fim }) });
+    if (!c.ok) return erro('Não foi possível criar o cupão.', 502);
+  }
+  if (!env.HOTMART_PRODUCT_ID) return erro('Falta HOTMART_PRODUCT_ID no Cloudflare.', 501);
   const novo = { codigo, percentagem: pct, expira: new Date(fim).toISOString() };
   const g = await fetch(`${env.SUPABASE_URL}/rest/v1/cupoes_pessoais`, { method: 'POST', headers: h, body: JSON.stringify({ ...novo, user_id: id }) });
   if (!g.ok) return erro('Não foi possível guardar o cupão.', 500);
