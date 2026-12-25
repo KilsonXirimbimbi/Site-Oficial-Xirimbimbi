@@ -112,3 +112,19 @@ html body #projectos .dq-capa{height:300px}
 html body .hero-journey .journey-title{width:72%;max-width:340px}
 html body .hero-journey .journey-foot .btn{width:72%;max-width:340px}
 @media(min-width:861px){html body .hero-journey .journey-foot{width:min(26vw,420px)}html body .hero-journey .journey-title,html body .hero-journey .journey-foot .btn{width:100%;max-width:none}}
+
+/* v50 */
+.dq-card{align-self:start;height:auto}
+.dq-capa{height:auto}
+.dq-capa img{width:100%;height:auto}
+.dq-texto{min-height:0}
+.lv-titulo{border:2px solid rgba(231,189,72,.55);padding:18px;margin:0 auto 18px;max-width:900px;text-align:center}
+.lv-titulo h2{font-size:clamp(2rem,6vw,3.2rem);margin:0}
+@media(min-width:800px){
+ #livros .lv-card{display:grid;grid-template-columns:minmax(220px,300px) 1fr;column-gap:36px;align-content:center;align-items:start;max-width:900px;margin-inline:auto}
+ #livros .lv-card>*{grid-column:2}
+ #livros .lv-card>.lv-capa{grid-column:1;grid-row:1/span 8;width:100%}
+ #livros .lv-capa img{width:100%;height:auto}
+}
+.story-card{max-width:68ch;margin-inline:auto;padding:clamp(20px,5vw,40px);text-align:left}
+.story-card p{margin:0 0 1em;line-height:1.7}.story-card p:last-child{margin-bottom:0}

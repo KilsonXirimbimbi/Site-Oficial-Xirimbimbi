@@ -258,7 +258,7 @@
       q(sb.from('interactions').select('*').eq('contact_id', id).order('created_at', { ascending: false }).limit(200)),
       q(sb.from('orders').select('id,ref,status,payment_status,amount_kz,created_at,products(name)').eq('contact_id', id).order('created_at', { ascending: false }))
     ]);
-    const wa = digits(c.phone) ? `<a href="https://wa.me/${digits(c.phone)}" target="_blank" rel="noopener">Abrir no WhatsApp</a>` : '';
+    const wa = digits(c.phone) ? `<a href="https://wa.me/${digits(c.phone)}" target="_blank" rel="noopener">Abrir no WhatsApp</a> <button type="button" class="btn" data-wa-api="${esc(c.id)}">Enviar modelo pela API</button>` : '';
     const dia = new Date(Date.now() + 864e5).toISOString().slice(0, 10).replace(/-/g, '');
     const cal = `<a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Follow-up: ' + (c.name || c.email || c.phone || ''))}&dates=${dia}T090000Z/${dia}T093000Z" target="_blank" class="btn" rel="noopener" id="agendar">Marcar follow-up</a>`;
     openModal(`<h2>${esc(c.name || 'Contacto')}</h2><p class="muted small">Criado em ${dt(c.created_at)} · ${wa} ${cal}</p>
@@ -737,6 +737,15 @@
   }
 
   /* ---------- Diagnóstico ---------- */
+  document.addEventListener('click', e => { const b = e.target.closest('[data-wa-api]'); if (!b) return; run(async () => {
+    const modelo = prompt('Nome do modelo aprovado na Meta:'); if (!modelo) return;
+    if (!confirm('Confirmas que esta pessoa autorizou receber mensagens por WhatsApp?')) return;
+    await q(sb.from('wa_consentimentos').upsert({ contacto: b.dataset.waApi, origem: 'confirmado pelo admin' }));
+    const { data, error } = await sb.functions.invoke('whatsapp-enviar', { body: { contactos: [b.dataset.waApi], modelo } });
+    if (error) return toast(error.message, true);
+    const r = data.resultados[0]; toast(r.erro || 'Mensagem aceite pela Meta.', !!r.erro);
+  }); });
+
   async function viewCupoes() {
     const rows = await q(sb.from('cupoes').select('*').order('slot'));
     $('#view').innerHTML = '<h2>Cupões</h2><p class="muted small">Cria o cupão na Hotmart, cola aqui o mesmo código e o link de pagamento, e activa.</p>' + rows.map(c => `<form class="panel" data-slot="${esc(c.slot)}"><h3 style="margin-top:0">${esc(c.nome)}: ${c.percentagem}%</h3><div class="grid2"><label>Desconto %<input name="pct" type="number" min="1" max="100" value="${c.percentagem}"></label><label>Código na Hotmart<input name="codigo" value="${esc(c.codigo || '')}"></label><label>Link de pagamento<input name="link" type="url" value="${esc(c.link || '')}"></label><label>Válido até<input name="ate" type="date" value="${esc(c.ate || '')}"></label><label><input name="activo" type="checkbox" ${c.activo ? 'checked' : ''}> Activo</label></div><button class="btn" type="submit">Guardar cupão</button></form>`).join('');
@@ -811,7 +820,7 @@
     const fio = meus.filter(x => x.de === conversaCom || x.para === conversaCom);
     $('#view').innerHTML = '<h2>Mensagens de membros</h2>' + (com.length ? '<form class="panel" id="msg"><label>Conversa com<select name="para">' + com.map(x => `<option value="${x.user_id}"${x.user_id === conversaCom ? ' selected' : ''}>${esc(x.email)}${novas(x.user_id) ? ' (' + novas(x.user_id) + ' novas)' : ''}</option>`).join('') + '</select></label><div id="fio" style="max-height:340px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin:10px 0">' + (fio.map(x => `<p style="margin:0;padding:8px 12px;border-radius:12px;max-width:80%;white-space:pre-wrap;${x.de === eu ? 'align-self:flex-end;background:#e7bd48;color:#2a1800' : 'align-self:flex-start;background:#ffffff14'}">${x.anexo ? `<span data-anexo="${esc(x.anexo)}" data-tipo="${esc(x.anexo_tipo)}"></span>` : ''}${esc(x.texto)}<br><small style="opacity:.65">${dt(x.criada)}</small></p>`).join('') || '<p class="muted">Sem mensagens com esta pessoa.</p>') + '</div><label>Mensagem<textarea name="texto" required maxlength="2000"></textarea></label><button class="btn" type="submit">Enviar</button><p id="msg-estado" role="status"></p></form>' : '<div class="panel">Ainda não há membros além de ti.</div>') + '<div class="panel"><h3>Lista de espera do Começo do Cria</h3>' + e.map(x => `<p>${de(x.user_id)} · ${dt(x.criado)}</p>`).join('') + '</div><div class="panel"><h3>Comportamento no site</h3>' + Object.entries(porEmail).map(([k, p]) => `<p><b>${esc(k)}</b>: ${esc([...new Set(p)].join(', '))}</p>`).join('') + '</div>';
     $('#view h2').insertAdjacentHTML('afterend', '<button class="btn" type="button" id="grupo">Enviar ao grupo (áudio, foto, vídeo, agendar)</button>');
-    const comGrupo = fn => { if (window.XiriGrupo) return fn(); const s = document.createElement('script'); s.src = '../jornada/grupo.js?v=2'; s.onload = fn; s.onerror = () => toast('Falta o ficheiro jornada/grupo.js.', true); document.head.appendChild(s); };
+    const comGrupo = fn => { if (window.XiriGrupo) return fn(); const s = document.createElement('script'); s.src = '../jornada/grupo.js?v=50'; s.onload = fn; s.onerror = () => toast('Falta o ficheiro jornada/grupo.js.', true); document.head.appendChild(s); };
     $('#grupo').onclick = () => comGrupo(() => window.XiriGrupo.abrir(sb, () => run(viewSocial)));
     comGrupo(() => window.XiriGrupo.anexos(sb, $('#view')));
     const f = $('#msg'); if (!f) return;

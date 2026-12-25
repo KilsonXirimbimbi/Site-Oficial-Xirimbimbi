@@ -18,6 +18,9 @@ async function abrir(sb,aoFechar){
  const grupo=el('select');grupo.add(new Option('Escolher grupo',''));g.data.forEach(x=>grupo.add(new Option(x.nome,x.nome)));
  grupo.onchange=()=>{const x=g.data.find(y=>y.nome===grupo.value);if(x)caixas.forEach(c=>c.checked=x.membros.includes(c.value));};
  const todos=btn('Marcar todos',()=>{const v=!caixas.every(c=>c.checked);caixas.forEach(c=>c.checked=v);});
+ const resumo=el('p');resumo.setAttribute('aria-live','polite');
+ const contar=()=>{const n=m.data.filter((p,i)=>caixas[i].checked).map(p=>p.nome);resumo.textContent=n.length?`Vão receber (${n.length}): ${n.join(', ')}`:'Ninguém seleccionado.';};
+ d.addEventListener('change',contar);d.addEventListener('click',()=>setTimeout(contar));contar();
  const nome=el('input');nome.placeholder='Nome do novo grupo';
  const guardar=btn('Guardar grupo',async()=>{const n=nome.value.trim(),ids=marcados();if(!n||!ids.length)return diz('Escreve um nome e marca membros.');
   const {error}=await sb.from('grupos').upsert({nome:n,membros:ids});if(error)return diz(error.message);
@@ -58,7 +61,7 @@ async function abrir(sb,aoFechar){
   enviar.disabled=false;},'xbtn largo');
  const anexos=el('div','','gp-linha');anexos.append(gravar,entrada('Foto','image/*'),entrada('Vídeo','video/*'));
  const gl=el('div','','gp-linha');gl.append(grupo,todos);const gn=el('div','','gp-linha');gn.append(nome,guardar);
- d.append(el('h3','Enviar ao grupo'),gl,lista,gn,texto,anexos,previa,rot('Agendar para (vazio envia já)',quando),lm,enviar,aviso,agenda,btn('Fechar',fechar));
+ d.append(el('h3','Enviar ao grupo'),gl,lista,gn,resumo,texto,anexos,previa,rot('Agendar para (vazio envia já)',quando),lm,enviar,aviso,agenda,btn('Fechar',fechar));
  d.showModal();agendados();
 }
 
