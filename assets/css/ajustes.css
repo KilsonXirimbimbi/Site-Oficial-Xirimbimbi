@@ -128,3 +128,19 @@ html body .hero-journey .journey-foot .btn{width:72%;max-width:340px}
 }
 .story-card{max-width:68ch;margin-inline:auto;padding:clamp(20px,5vw,40px);text-align:left}
 .story-card p{margin:0 0 1em;line-height:1.7}.story-card p:last-child{margin-bottom:0}
+
+/* v51 */
+/* Menu lateral: nunca ocupa o ecrã inteiro */
+html .menu nav{width:min(340px,82vw);margin-left:auto;overflow-y:auto;touch-action:pan-y}
+/* Excerto de três linhas e ligação para a apresentação completa */
+html body #projectos .dq-texto{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;min-height:0}
+.dq-mais{align-self:flex-start;color:var(--yellow);text-decoration:underline;font-weight:700;font-size:.9rem;padding:6px 0;margin-top:-8px}
+/* Capas inteiras, sem cortes */
+a.dq-capa,a.lv-capa{text-decoration:none}
+html body #livros .lv-capa img{aspect-ratio:auto;object-fit:contain}
+/* Mais largura útil no computador */
+@media(min-width:1100px){
+ html body #projectos .dq{width:min(1080px,100% - 64px)}
+ html body #livros .lv-card,.lv-titulo{max-width:1040px}
+ .pg{width:min(960px,100% - 64px)}
+}

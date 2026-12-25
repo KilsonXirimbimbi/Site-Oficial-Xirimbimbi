@@ -1,0 +1,12 @@
+begin;
+create table if not exists public.wa_consentimentos(contacto text primary key, aceite_em timestamptz not null default now(), origem text not null);
+create table if not exists public.wa_envios(id bigint generated always as identity primary key, contacto text not null, modelo text not null, estado text not null, erro text, wa_id text, criado timestamptz not null default now());
+alter table public.wa_consentimentos enable row level security;
+alter table public.wa_envios enable row level security;
+drop policy if exists admin_wac on public.wa_consentimentos;
+create policy admin_wac on public.wa_consentimentos for all to authenticated using (public.xiri_e_admin()) with check (public.xiri_e_admin());
+drop policy if exists admin_wae on public.wa_envios;
+create policy admin_wae on public.wa_envios for select to authenticated using (public.xiri_e_admin());
+grant select,insert,update,delete on public.wa_consentimentos to authenticated;
+grant select on public.wa_envios to authenticated;
+commit;

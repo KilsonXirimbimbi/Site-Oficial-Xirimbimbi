@@ -1,19 +1,19 @@
-/* Envio em grupo (só admin): texto, áudio, foto, vídeo, agendamento e e-mail. */
+/* Envio em grupo, usado pelo painel de administração (só admin): texto, áudio, foto, vídeo, agendamento e e-mail. */
 (()=>{
 const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('grupo.css?v=1',document.currentScript.src).href;document.head.append(css);
 const el=(t,x='',c='')=>{const n=document.createElement(t);if(x)n.textContent=x;if(c)n.className=c;return n;};
 const btn=(x,f,c='xbtn fraco')=>{const b=el('button',x,c);b.type='button';b.onclick=f;return b;};
 const rot=(x,n)=>{const l=el('label',x,'gp-rot');l.append(n);return l;};
-const NOMES={audio:'🎤 Áudio',image:'📷 Foto',video:'🎬 Vídeo'};
+const NOMES={audio:'Áudio',image:'Foto',video:'Vídeo'};
 
-async function abrir(sb,aoFechar){
+async function abrir(sb,aoFechar,escolhidos=[]){
  const d=el('dialog','','foto-dlg gp');document.body.append(d);
  let ficheiro=null,gravador=null;
  const fechar=()=>{if(gravador?.state==='recording')gravador.stop();d.close();d.remove();aoFechar?.();};
  d.addEventListener('cancel',e=>{e.preventDefault();fechar();});
  const [m,g]=await Promise.all([sb.rpc('membros_admin'),sb.from('grupos').select('*').order('nome')]);
  if(m.error||g.error){d.append(el('p','Não foi possível abrir: '+(m.error||g.error).message),btn('Fechar',fechar));return d.showModal();}
- const lista=el('div','','gp-lista'),caixas=m.data.map(p=>{const l=el('label'),c=el('input');c.type='checkbox';c.value=p.id;l.append(c,el('span',p.nome));lista.append(l);return c;});
+ const lista=el('div','','gp-lista'),caixas=m.data.map(p=>{const l=el('label'),c=el('input');c.type='checkbox';c.value=p.id;c.checked=escolhidos.includes(p.id);l.append(c,el('span',p.nome));lista.append(l);return c;});
  const marcados=()=>caixas.filter(c=>c.checked).map(c=>c.value);
  const grupo=el('select');grupo.add(new Option('Escolher grupo',''));g.data.forEach(x=>grupo.add(new Option(x.nome,x.nome)));
  grupo.onchange=()=>{const x=g.data.find(y=>y.nome===grupo.value);if(x)caixas.forEach(c=>c.checked=x.membros.includes(c.value));};
@@ -68,8 +68,4 @@ async function abrir(sb,aoFechar){
 function anexos(sb,raiz){raiz.querySelectorAll('[data-anexo]').forEach(async s=>{const t=s.dataset.tipo,n=el(t==='image'?'img':t==='audio'?'audio':'video');n.controls=true;n.style.cssText='display:block;max-width:100%;max-height:260px';s.append(n);const {data}=await sb.storage.from('anexos').createSignedUrl(s.dataset.anexo,21600);if(data)n.src=data.signedUrl;});}
 window.XiriGrupo={abrir,anexos};
 
-let visto='',botao=null;
-setInterval(async()=>{const sb=window.XiriSB;if(!sb)return;
- const id=(await sb.auth.getSession()).data.session?.user.id||'';if(id===visto)return;visto=id;botao?.remove();botao=null;if(!id)return;
- const {data}=await sb.rpc('eh_admin');if(data===true&&visto===id){botao=btn('Enviar ao grupo',()=>abrir(sb),'xbtn gp-abrir');document.body.append(botao);}},1500);
 })();
