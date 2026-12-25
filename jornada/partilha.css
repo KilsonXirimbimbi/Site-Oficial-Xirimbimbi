@@ -85,3 +85,8 @@
 .foto-acoes{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:18px}.foto-acoes button{min-height:48px;border-radius:12px;font-weight:700;cursor:pointer;border:1px solid #f7f4ef55;background:none;color:inherit}.foto-acoes .sim{background:#e7bd48;border-color:#e7bd48;color:#2a1800}
 
 .balao-op{display:flex;gap:10px}.ch-op{background:none;border:0;padding:4px 0;color:inherit;opacity:.75;text-decoration:underline;cursor:pointer;font-size:.75rem}.ch-perfil{padding:16px;text-align:center;border-bottom:1px solid #c99a3b66}.ch-perfil[hidden]{display:none}
+
+/* v49: contraste dos balões */
+.chat .balao,.chat .balao p,.chat .balao small,.chat .balao .ch-op{color:#fff}
+.chat .balao.meu,.chat .balao.meu p,.chat .balao.meu small,.chat .balao.meu .ch-op{color:#2a1800}
+.balao img,.balao video{display:block;max-width:100%;max-height:320px;border-radius:10px;margin-bottom:6px}.balao audio{display:block;width:240px;max-width:100%;margin-bottom:6px}

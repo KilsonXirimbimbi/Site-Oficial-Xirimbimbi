@@ -1,0 +1,15 @@
+.gp{box-sizing:border-box;max-height:94svh;overflow:auto;border:1px solid #c99a3b;border-radius:22px;padding:22px;background:#38251f;color:#f7f4ef;font-family:Montserrat,sans-serif}
+.gp::backdrop{background:rgba(14,8,2,.55);backdrop-filter:blur(10px)}
+.gp .xbtn,.gp-abrir{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:11px 20px;border:0;border-radius:12px;background:#e7bd48;color:#2a1800;font:700 .88rem Montserrat,sans-serif;cursor:pointer}
+.gp .xbtn.fraco{background:transparent;color:#f7f4ef;border:1px solid #f7f4ef55}
+.gp .sr-file{position:absolute;width:1px;height:1px;opacity:0}
+.gp .partilha-amigos,.gp .gp-rot{display:flex;gap:10px;margin:12px 0}.gp .gp-rot{flex-direction:column;gap:4px}
+
+.gp-abrir{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:900;box-shadow:0 6px 20px #0008}
+.foto-dlg.gp{width:min(520px,calc(100% - 24px));text-align:left}
+.gp input:not([type=checkbox]):not([type=file]),.gp select,.gp textarea{box-sizing:border-box;width:100%;min-width:0;background:#24140c;color:#fff;border:1px solid #fff3;border-radius:12px;padding:11px;font:inherit;color-scheme:dark}
+.gp-linha{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}.gp-linha>*{flex:1}.gp-linha .xbtn{margin:0;text-align:center}
+.gp-lista{max-height:170px;overflow:auto;border:1px solid #fff3;border-radius:12px;padding:4px 10px}.foto-dlg.gp .gp-lista label{display:flex;gap:10px;margin:8px 0}
+.gp-previa img,.gp-previa video{max-width:100%;max-height:220px;display:block;margin-bottom:8px}.gp-previa audio{width:100%}
+.gp>.xbtn{width:100%;margin-top:10px}.foto-dlg.gp p.gp-aviso{opacity:1;margin:8px 0}
+.gp-agenda div{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:.8rem;margin-bottom:6px}

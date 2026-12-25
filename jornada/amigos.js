@@ -22,6 +22,9 @@ function avatar(sb,p){const a=el('span',p.nome.charAt(0).toUpperCase(),'ch-av');
  if(p.foto){fotos[p.id]||=sb.storage.from('avatars').download(p.id+'/foto.jpg').then(r=>r.data&&URL.createObjectURL(r.data));fotos[p.id].then(u=>{if(u){a.textContent='';a.style.backgroundImage=`url(${u})`;}});}
  return a;}
 
+function midia(sb,m,area){const n=document.createElement(m.anexo_tipo==='image'?'img':m.anexo_tipo==='audio'?'audio':'video');n.controls=true;n.preload='metadata';if(n.tagName==='IMG')n.alt='Foto';
+ n.onload=n.onloadedmetadata=()=>{area.scrollTop=area.scrollHeight;};sb.storage.from('anexos').createSignedUrl(m.anexo,21600).then(r=>{if(r.data)n.src=r.data.signedUrl;});return n;}
+
 async function chat(box,{sb,user,aoLer}){
  clearInterval(timer);box.textContent='';
  const raiz=el('div','','chat'),col=el('div','','ch-lista'),vista=el('div','','ch-vista');raiz.append(col,vista);box.append(raiz);
@@ -31,7 +34,7 @@ async function chat(box,{sb,user,aoLer}){
   ultimas.forEach(p=>{const b=btn('',()=>abrir(p),'ch-pessoa'+(aberto===p.id?' on':''));const t=el('span','','ch-txt');t.append(el('b',p.nome),el('small',p.ultima?p.ultima.texto:p.sub));b.append(avatar(sb,p),t);if(p.novas)b.append(el('em',String(p.novas),'bola'));col.append(b);});};
  const baloes=p=>{const s=p.id+':'+p.msgs.map(m=>m.id+m.texto).join('|');if(s===assinatura)return;assinatura=s;area.textContent='';
   if(!p.msgs.length)area.append(el('p','Ainda não há mensagens. Diz olá.','ch-vazio'));
-  p.msgs.forEach(m=>{const d=el('div','','balao'+(m.de===user.id?' meu':''));d.append(el('p',m.texto),el('small',hora(m.criada)+(m.editada?' · editada':'')));
+  p.msgs.forEach(m=>{const d=el('div','','balao'+(m.de===user.id?' meu':''));d.append(el('p',m.texto),el('small',hora(m.criada)+(m.editada?' · editada':'')));if(m.anexo)d.prepend(midia(sb,m,area));
    if(m.de===user.id){const o=el('span','','balao-op');o.append(btn('Editar',async()=>{const t=prompt('Editar mensagem',m.texto)?.trim();if(!t||t===m.texto)return;const {error}=await sb.rpc('editar_mensagem',{p_id:m.id,p_texto:t});if(error)return alert('Não foi possível editar: '+error.message);m.texto=t;m.editada=new Date().toISOString();baloes(p);lista();},'ch-op'),
     btn('Apagar',async()=>{if(!confirm('Apagar esta mensagem para os dois?'))return;const {error}=await sb.rpc('apagar_mensagem',{p_id:m.id});if(error)return alert('Não foi possível apagar: '+error.message);p.msgs.splice(p.msgs.indexOf(m),1);p.ultima=p.msgs.at(-1);baloes(p);lista();},'ch-op'));d.append(o);}area.append(d);});area.scrollTop=area.scrollHeight;};
  const ler=async p=>{if(!p.novas)return;await sb.from('mensagens').update({lida:true}).eq('de',p.id).eq('para',user.id);p.msgs.forEach(m=>{if(m.para===user.id)m.lida=true;});p.novas=0;aoLer?.();};
