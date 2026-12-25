@@ -19,3 +19,4 @@ fetch(c.SUPABASE_URL+'/rest/v1/rpc/guardar_convite',{method:'POST',keepalive:tru
 (()=>{const c=window.SITE_CONFIG||{};if(!c.SUPABASE_URL)return;let v;try{v=localStorage.getItem('vid')||crypto.randomUUID();localStorage.setItem('vid',v)}catch{return}
 const env=email=>fetch(c.SUPABASE_URL+'/rest/v1/rpc/registar_visita',{method:'POST',keepalive:true,headers:{apikey:c.SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_v:v,p_pagina:location.pathname,p_email:email||null})}).catch(()=>{});
 env();document.addEventListener('submit',e=>{const m=e.target.querySelector('input[type=email]');if(m?.value)env(m.value)},true)})();
+addEventListener('load',()=>{if(new URLSearchParams(location.search).get('contacto'))document.querySelector('[data-modal-open="contact-modal"]')?.click()});

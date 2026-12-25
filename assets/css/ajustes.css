@@ -88,3 +88,27 @@ html body .hero-journey .journey-title svg{filter:drop-shadow(0 2px 6px rgba(0,0
 .pg-botoes{display:flex;gap:10px;flex-wrap:wrap}
 .pg .migalhas{font-size:.78rem;opacity:.75;margin-bottom:14px}
 @media(min-width:760px){.pg-topo{grid-template-columns:300px 1fr;align-items:start}}
+
+/* ---------- v48 ---------- */
+html .menu nav a.mn-item,html .menu nav button.mn-item{display:block;width:100%;text-align:left;background:none;border:0;border-radius:0;padding:9px 0;font:500 1.05rem/1.3 Montserrat,sans-serif;color:#fff}
+html .menu nav a.mn-item:hover{background:none;transform:none;color:var(--yellow)}
+html .menu nav .menu-group{color:var(--yellow);font-family:Montserrat,sans-serif}
+.menu .mn-lista{gap:0}
+html body.home #movem .band-mid,html body.home #projectos{background:#2b1a13}
+html body.home #projectos{padding:32px 0 36px}
+html body #projectos .dq{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:82%;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;width:auto;padding:0 16px 8px;scroll-padding-inline:16px}
+html body #projectos .dq-card{scroll-snap-align:start;background:#3a2419;padding:14px;gap:12px;min-width:0}
+html body #projectos .dq-capa{height:300px}
+.dq-info{display:flex;flex-direction:column;gap:14px;flex:1;min-width:0;justify-content:center}
+html body #projectos .dq-texto{-webkit-line-clamp:3;min-height:calc(1.65em * 3)}
+html body #projectos .dq-info .dq-botoes{margin-top:0}
+.pg-topo:not(:has(img)){display:block}
+@media(min-width:760px){
+html body #projectos .dq{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:1fr;width:min(880px,100% - 48px);padding:0;overflow:visible}
+html body #projectos .dq-card{display:grid;grid-template-columns:240px minmax(0,1fr);gap:28px;height:340px;padding:18px;align-items:center}
+html body #projectos .dq-capa{height:300px}
+.dq-info .btn{width:auto;min-width:220px;justify-self:start}
+}
+html body .hero-journey .journey-title{width:72%;max-width:340px}
+html body .hero-journey .journey-foot .btn{width:72%;max-width:340px}
+@media(min-width:861px){html body .hero-journey .journey-foot{width:min(26vw,420px)}html body .hero-journey .journey-title,html body .hero-journey .journey-foot .btn{width:100%;max-width:none}}

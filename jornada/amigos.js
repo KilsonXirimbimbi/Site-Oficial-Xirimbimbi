@@ -29,19 +29,24 @@ async function chat(box,{sb,user,aoLer}){
  let aberto=null,area=null,assinatura='',ultimas=[];
  const lista=()=>{col.textContent='';if(!ultimas.length)col.append(el('p','Ainda não tens amigos aqui. Quando alguém usar o teu código, aparece nesta lista.','ch-vazio'));
   ultimas.forEach(p=>{const b=btn('',()=>abrir(p),'ch-pessoa'+(aberto===p.id?' on':''));const t=el('span','','ch-txt');t.append(el('b',p.nome),el('small',p.ultima?p.ultima.texto:p.sub));b.append(avatar(sb,p),t);if(p.novas)b.append(el('em',String(p.novas),'bola'));col.append(b);});};
- const baloes=p=>{const s=p.id+':'+p.msgs.length;if(s===assinatura)return;assinatura=s;area.textContent='';
+ const baloes=p=>{const s=p.id+':'+p.msgs.map(m=>m.id+m.texto).join('|');if(s===assinatura)return;assinatura=s;area.textContent='';
   if(!p.msgs.length)area.append(el('p','Ainda não há mensagens. Diz olá.','ch-vazio'));
-  p.msgs.forEach(m=>{const d=el('div','','balao'+(m.de===user.id?' meu':''));d.append(el('p',m.texto),el('small',hora(m.criada)));area.append(d);});area.scrollTop=area.scrollHeight;};
+  p.msgs.forEach(m=>{const d=el('div','','balao'+(m.de===user.id?' meu':''));d.append(el('p',m.texto),el('small',hora(m.criada)+(m.editada?' · editada':'')));
+   if(m.de===user.id){const o=el('span','','balao-op');o.append(btn('Editar',async()=>{const t=prompt('Editar mensagem',m.texto)?.trim();if(!t||t===m.texto)return;const {error}=await sb.rpc('editar_mensagem',{p_id:m.id,p_texto:t});if(error)return alert('Não foi possível editar: '+error.message);m.texto=t;m.editada=new Date().toISOString();baloes(p);lista();},'ch-op'),
+    btn('Apagar',async()=>{if(!confirm('Apagar esta mensagem para os dois?'))return;const {error}=await sb.rpc('apagar_mensagem',{p_id:m.id});if(error)return alert('Não foi possível apagar: '+error.message);p.msgs.splice(p.msgs.indexOf(m),1);p.ultima=p.msgs.at(-1);baloes(p);lista();},'ch-op'));d.append(o);}area.append(d);});area.scrollTop=area.scrollHeight;};
  const ler=async p=>{if(!p.novas)return;await sb.from('mensagens').update({lida:true}).eq('de',p.id).eq('para',user.id);p.msgs.forEach(m=>{if(m.para===user.id)m.lida=true;});p.novas=0;aoLer?.();};
  function abrir(p){aberto=p.id;assinatura='';raiz.classList.add('em-conversa');vista.textContent='';
   const topo=el('header','','ch-topo');topo.append(btn('Voltar',()=>{raiz.classList.remove('em-conversa');aberto=null;lista();},'ch-voltar'),avatar(sb,p),el('b',p.nome));
   if(p.amigo){const v=btn('Vibrar',async()=>{v.disabled=true;const {error}=await sb.from('vibracoes').insert({para:p.id});v.textContent=error?'Não foi possível':'Vibração enviada';setTimeout(()=>{v.disabled=false;v.textContent='Vibrar';},30000);},'ch-vibrar');topo.append(v);}
+  if(p.amigo){const ficha=el('div','','ch-perfil');ficha.hidden=true;
+   topo.append(btn('Ver perfil',()=>{ficha.hidden=!ficha.hidden;},'ch-vibrar'));
+   ficha.append(avatar(sb,p),el('h3',p.nome),el('p',p.foto?p.sub:'Este membro não partilha mais informações.'),btn('Desfazer amizade',async()=>{if(!confirm('Remover '+p.nome+' dos teus amigos?'))return;const {error}=await sb.rpc('desfazer_amizade',{p_outro:p.id});if(error)return alert('Não foi possível remover: '+error.message);chat(box,{sb,user,aoLer});}));vista.dataset.p=p.id;p.ficha=ficha;}
   area=el('div','','ch-msgs');const form=el('form','','ch-form'),t=el('input'),ok=el('button','Enviar','xbtn'),aviso=el('p','','ch-erro');t.placeholder='Escreve uma mensagem';t.maxLength=2000;t.autocomplete='off';t.setAttribute('aria-label','Mensagem');ok.type='submit';aviso.hidden=true;form.append(t,ok);
   form.onsubmit=async e=>{e.preventDefault();const texto=t.value.trim();if(!texto)return;ok.disabled=true;ok.textContent='A enviar';aviso.hidden=true;
    const {data,error}=await sb.from('mensagens').insert({para:p.id,texto}).select().single();ok.disabled=false;ok.textContent='Enviar';
    if(error){console.error(error);aviso.hidden=false;aviso.textContent='A mensagem não foi enviada: '+error.message;return;}
    t.value='';p.msgs.push(data);p.ultima=data;baloes(p);lista();t.focus();};
-  vista.append(topo,area,aviso,form);baloes(p);ler(p).then(lista);lista();}
+  vista.append(topo,...(p.ficha?[p.ficha]:[]),area,aviso,form);baloes(p);ler(p).then(lista);lista();}
  const actualizar=async()=>{if(!document.body.contains(raiz))return clearInterval(timer);
   try{ultimas=await contactos(sb,user);}catch(e){console.error(e);col.textContent='';col.append(el('p','Não foi possível carregar as mensagens: '+e.message,'ch-erro'));return;}
   const p=ultimas.find(x=>x.id===aberto);if(p){baloes(p);await ler(p);}lista();};
