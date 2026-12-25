@@ -20,3 +20,8 @@ fetch(c.SUPABASE_URL+'/rest/v1/rpc/guardar_convite',{method:'POST',keepalive:tru
 const env=email=>fetch(c.SUPABASE_URL+'/rest/v1/rpc/registar_visita',{method:'POST',keepalive:true,headers:{apikey:c.SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_v:v,p_pagina:location.pathname,p_email:email||null})}).catch(()=>{});
 env();document.addEventListener('submit',e=>{const m=e.target.querySelector('input[type=email]');if(m?.value)env(m.value)},true)})();
 addEventListener('load',()=>{if(new URLSearchParams(location.search).get('contacto'))document.querySelector('[data-modal-open="contact-modal"]')?.click()});
+// Menu lateral: fechar arrastando para a direita. Usa o botão de fechar já existente.
+(()=>{let x=null,y=null;
+addEventListener('touchstart',e=>{const t=e.touches[0];if(e.touches.length===1&&e.target.closest('#menu')){x=t.clientX;y=t.clientY}else x=null},{passive:true});
+addEventListener('touchend',e=>{if(x===null)return;const t=e.changedTouches[0],dx=t.clientX-x,dy=t.clientY-y;x=null;
+if(dx>60&&dx>Math.abs(dy)*1.5)document.querySelector('#menu .menu-close')?.click()},{passive:true})})();

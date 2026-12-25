@@ -264,7 +264,7 @@
       q(sb.from('interactions').select('*').eq('contact_id', id).order('created_at', { ascending: false }).limit(200)),
       q(sb.from('orders').select('id,ref,status,payment_status,amount_kz,created_at,products(name)').eq('contact_id', id).order('created_at', { ascending: false }))
     ]);
-    const wa = digits(c.phone) ? `<a href="https://wa.me/${digits(c.phone)}" target="_blank" rel="noopener">Abrir no WhatsApp</a> <button type="button" class="btn" data-wa-api="${esc(c.id)}">Enviar modelo pela API</button>` : '';
+    const wa = digits(c.phone) ? `<a href="https://wa.me/${digits(c.phone)}" target="_blank" rel="noopener">Abrir no WhatsApp</a>` : '';
     const dia = new Date(Date.now() + 864e5).toISOString().slice(0, 10).replace(/-/g, '');
     const cal = `<a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Follow-up: ' + (c.name || c.email || c.phone || ''))}&dates=${dia}T090000Z/${dia}T093000Z" target="_blank" class="btn" rel="noopener" id="agendar">Marcar follow-up</a>`;
     openModal(`<h2>${esc(c.name || 'Contacto')}</h2><p class="muted small">Criado em ${dt(c.created_at)} · ${wa} ${cal}</p>
@@ -836,14 +836,6 @@
   }
 
   /* ---------- Diagnóstico ---------- */
-  document.addEventListener('click', e => { const b = e.target.closest('[data-wa-api]'); if (!b) return; run(async () => {
-    const modelo = prompt('Nome do modelo aprovado na Meta:'); if (!modelo) return;
-    if (!confirm('Confirmas que esta pessoa autorizou receber mensagens por WhatsApp?')) return;
-    await q(sb.from('wa_consentimentos').upsert({ contacto: b.dataset.waApi, origem: 'confirmado pelo admin' }));
-    const { data, error } = await sb.functions.invoke('whatsapp-enviar', { body: { contactos: [b.dataset.waApi], modelo } });
-    if (error) return toast(error.message, true);
-    const r = data.resultados[0]; toast(r.erro || 'Mensagem aceite pela Meta.', !!r.erro);
-  }); });
 
   async function viewCupoes() {
     const rows = await q(sb.from('cupoes').select('*').order('slot'));
