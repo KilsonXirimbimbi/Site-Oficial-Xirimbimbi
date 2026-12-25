@@ -1,3 +1,79 @@
+# HANDOFF ACTUAL (25/12/2026, v49). Manda sobre o histórico mais abaixo.
+
+## 1. Estado
+| Item | Código | Falta |
+|---|---|---|
+| Correcções visuais (menu, hero, destaques, livros, Design) | feito | testar em PC e telefone (tu) |
+| Mensagens, fotografia, progresso, convite | feito | correr v11 e testar (tu) |
+| Respostas por e-mail | feito | variáveis Resend no Cloudflare (tu) |
+| E-mail de acesso | texto pronto | colar no Supabase (tu) |
+| SEO base e /sobre/ | feito | Search Console (tu), biografia completa (tu + eu) |
+| MQL no painel | feito | confirmar o critério (tu) |
+| Anti-spam (Turnstile) | por fazer | ficheiros em falta (tu), depois código (eu) |
+| WhatsApp API, automações, Google | por montar | contas e chaves (tu), código (eu) |
+
+**v50:** mapa e imagens em ecrã inteiro. Testar no iPhone, Android e PC: abrir o mapa, deslizar, ampliar, puxar para baixo para fechar. O portfólio mantém a galeria própria.
+
+## 2. Preciso de ti
+1. O projecto COMPLETO: faltam no ZIP `site.js`, `xiri.js`, `config.js`, `portal.css`, `_headers`, o resto de `functions/api` e os SQL antigos.
+2. Biografia verdadeira, fotografia oficial, ISBN, data da edição, ligação da Amazon.
+3. Contas: Resend, Cloudflare, Supabase, Hotmart, Meta Business, Make, Google (Search Console, Analytics).
+4. Capturas dos erros que aparecerem. Nunca envies chaves ou palavras-passe no chat.
+
+## v51: verificação humana (Cloudflare Turnstile) só ao criar a palavra-passe
+Não aparece no login nem em mais lado nenhum, só na página "Cria a tua palavra-passe" (depois de abrir o link do e-mail de acesso).
+1. Cloudflare > Turnstile > criar widget para xirimbimbi.com (tipo "Managed").
+2. Guardar a **Site Key** (pública) e a **Secret Key**.
+3. No `config.js` (ficheiro que falta enviar-me), acrescentar: `TURNSTILE_SITE_KEY: "a_tua_site_key"`.
+4. No Cloudflare Pages > Variáveis: `TURNSTILE_SECRET` = a Secret Key. Publicar, incluindo `functions/api/verificar-humano.js`.
+5. **Sem TURNSTILE_SITE_KEY no config.js, este passo fica desligado automaticamente** — ninguém fica bloqueado antes de configurares.
+6. Testar: abrir o link de acesso, confirmar o quadrado do Turnstile, criar a palavra-passe. Depois testar com a extensão de bloqueio de scripts desligada e ligada, e no telefone.
+
+## 3. Ordem de activação
+### A. E-mail (primeiro)
+Resend: verificar o domínio (DNS), criar chave. Cloudflare: RESEND_API_KEY, EMAIL_FROM, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY. Publicar. Testar uma resposta. No Supabase Authentication, configurar SMTP próprio com o Resend para os e-mails de acesso.
+
+### B. Anti-spam: recomendo Cloudflare Turnstile em vez do reCAPTCHA
+O site já usa Cloudflare. O reCAPTCHA passou para o Google Cloud, com 10 000 avaliações grátis por mês e facturação acima disso: https://docs.cloud.google.com/recaptcha/docs/migration-overview
+1. Cloudflare > Turnstile > criar widget para xirimbimbi.com.
+2. Guardar a Site Key (pública) e a Secret Key (só em variável: TURNSTILE_SECRET).
+3. Código (eu): widget nos formulários e verificação no servidor. Sem a verificação no servidor não protege.
+
+### C. Google
+1. Search Console: verificar domínio, enviar sitemap.xml, inspeccionar /, /sobre/ e o livro.
+2. Analytics 4 pelo Tag Manager GTM-PRR9SN6R (passos no histórico).
+3. Gmail: para LER/responder, reencaminhar apoio@ para o teu Gmail ou usar o módulo Gmail no Make. Para ENVIAR a clientes, usar o Resend.
+4. Calendar: o botão de follow-up já existe.
+
+### D. WhatsApp Cloud API
+`functions/api/whatsapp.js` só recebe mensagens para o CRM. Enviar do painel está por construir.
+1. Meta Business > app > produto WhatsApp; número (de preferência novo); token permanente; método de pagamento.
+2. Cloudflare: WHATSAPP_VERIFY_TOKEN, WHATSAPP_APP_SECRET; para envio (eu): WHATSAPP_TOKEN, WHATSAPP_PHONE_ID.
+3. Callback: https://xirimbimbi.com/api/whatsapp, subscrever "messages".
+4. Custos: desde 01/10/2026 as respostas dentro das 24 h também são cobradas, depois de uma franquia mensal de 1000 por número (indicada por parceiros da Meta). Confirmar: https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing
+Fora das 24 h só modelos aprovados.
+
+### E. Automações (Make), por esta ordem
+| Gatilho | Acção | Precisa |
+|---|---|---|
+| Novo contacto | e-mail de boas-vindas | consentimento no formulário para marketing |
+| Contacto MQL | aviso para ti; follow-up em 24 h | critério no cenário |
+| Compra aprovada (webhook_events) | agradecimento | webhook Hotmart |
+| Pedido de apoio novo | aviso no teu e-mail | webhook Supabase |
+| Pagamento em Angola por confirmar há 2 dias | lembrete | modelo de mensagem |
+| Entrada na lista Começo do Cria | etiqueta mql | cenário |
+| Semanal | resumo de contactos e vendas | cenário |
+| Semanal | cópia de segurança (hoje é manual no painel) | rotina |
+Testar cada uma com o teu contacto antes de activar.
+
+## 4. SQL (Supabase, um de cada vez)
+cupoes-partilha, site-conteudo, contagem-hotmart, permissoes-admin, v2 a v10, v11-equipa. Não voltes a correr os que já passaram sem cópia de segurança.
+
+## 5. Manutenção
+Mensal: testar formulário, e-mail e compra; rever Search Console; descarregar cópia. A cada alteração: actualizar este ficheiro e a MEMORIA.
+
+---
+# Histórico (versões anteriores)
 # Xirimbimbi: handoff e guia final (23/12/2026)
 
 ## O que mudou

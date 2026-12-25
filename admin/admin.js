@@ -275,7 +275,7 @@
     document.querySelectorAll('[data-anexo]').forEach(b=>b.onclick=()=>run(async()=>{const {data,error}=await sb.storage.from('support-attachments').createSignedUrl(b.dataset.anexo,120);if(error)throw error;window.open(data.signedUrl,'_blank');}));
     document.querySelectorAll('form[data-id]').forEach(f=>f.onsubmit=e=>{e.preventDefault();run(async()=>{const {data}=await sb.auth.getSession();
       const r=await fetch('/api/responder-apoio',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({id:f.dataset.id,resposta:val(f,'resposta')})});
-      const j=await r.json().catch(()=>({}));const msg=!r.ok?(j.erro||'Falhou o envio (erro '+r.status+').'):j.email?'Resposta guardada e enviada por e-mail.':'Guardada, mas o e-mail falhou: '+j.detalhe;f.querySelector('.estado').textContent=msg;toast(msg,!j.email);});});
+      const j=await r.json().catch(()=>({}));const msg=!r.ok?(j.erro||'Falhou o envio (erro '+r.status+').'):j.email?'Resposta guardada e enviada por e-mail.':'Guardada, mas o e-mail falhou: '+j.detalhe;toast(msg,!j.email);if(r.ok){viewApoio.feitas=true;run(viewApoio);}else f.querySelector('.estado').textContent=msg;});});
   }
 
   async function openSupport(r){

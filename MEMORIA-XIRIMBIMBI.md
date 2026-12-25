@@ -24,3 +24,5 @@ Código de convite de 4 caracteres; 10% por compra paga, até 50%; cupão vale 4
 Ver secções 1 e 2 do HANDOFF-E-GUIA.md. Nada de v46 a v49 foi testado em produção.
 
 v50: imagens e mapa abrem em ecrã inteiro (assets/js/ecra.js): deslizar e ampliar, como no iPhone. Manter esse comportamento em páginas novas.
+
+v51: Turnstile (não reCAPTCHA) só na criação da palavra-passe, com fail-open se TURNSTILE_SITE_KEY não estiver definido. Verificação no servidor em functions/api/verificar-humano.js.

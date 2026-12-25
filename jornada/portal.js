@@ -58,12 +58,28 @@ const OCUPADA='A tua conta está aberta noutro dispositivo. Sai lá primeiro (bo
 async function sessaoUnica(){try{const u=await sb.auth.getUser();if(!(u.error&&(u.error.code==='session_not_found'||u.error.status===403))){const {data,error}=await sb.rpc('ocupar_sessao');if(error){console.error('ocupar_sessao',error.message);return true;}if(data!==false)return true;}}catch{return true;}await sb.auth.signOut({scope:'local'});user=null;authView(OCUPADA);return false;}
 setInterval(()=>{if(user)sessaoUnica();},20000);
 document.addEventListener('visibilitychange',()=>{if(user&&!document.hidden)sessaoUnica();});
+// Verificação humana (Cloudflare Turnstile): só nesta página, só ao activar a conta.
+// Sem cfg.TURNSTILE_SITE_KEY no config.js, o passo é ignorado (não bloqueia ninguém).
+let turnstileCarregado=false;
+function carregarTurnstile(pronto){
+ if(window.turnstile)return pronto();
+ if(turnstileCarregado)return setTimeout(()=>carregarTurnstile(pronto),200);
+ turnstileCarregado=true;const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js';s.async=true;s.defer=true;s.onload=pronto;document.head.append(s);
+}
 function setPasswordView(message=''){
- app.innerHTML=`<main class="auth"><div class="eyebrow">A Jornada do Criador</div><h1>${user?.user_metadata?.password_set===false?'Bem-vindo, cria':'Cria a tua palavra-passe'}</h1><p>Escolhe uma palavra-passe para entrares sempre que quiseres.</p>${message?`<div class="notice">${esc(message)}</div>`:''}<form id="setpw"><label class="field"><span>Nova palavra-passe (mínimo 8 caracteres)</span><input name="password" type="password" minlength="8" required autocomplete="new-password"></label><label class="field"><span>Repete a palavra-passe</span><input name="again" type="password" minlength="8" required autocomplete="new-password"></label><label>Código de quem te convidou (opcional)<input name="pin" maxlength="4" pattern="[A-Za-z0-9]{4}" autocapitalize="characters" autocomplete="off"></label><p>Se um amigo te deu um código de 4 letras e números, escreve-o aqui. Com a tua compra paga, ele ganha 10% de desconto.</p><button class="action primary" type="submit">Guardar e entrar</button></form></main>`;
+ app.innerHTML=`<main class="auth"><div class="eyebrow">A Jornada do Criador</div><h1>${user?.user_metadata?.password_set===false?'Bem-vindo, cria':'Cria a tua palavra-passe'}</h1><p>Escolhe uma palavra-passe para entrares sempre que quiseres.</p>${message?`<div class="notice">${esc(message)}</div>`:''}<form id="setpw"><label class="field"><span>Nova palavra-passe (mínimo 8 caracteres)</span><input name="password" type="password" minlength="8" required autocomplete="new-password"></label><label class="field"><span>Repete a palavra-passe</span><input name="again" type="password" minlength="8" required autocomplete="new-password"></label><label>Código de quem te convidou (opcional)<input name="pin" maxlength="4" pattern="[A-Za-z0-9]{4}" autocapitalize="characters" autocomplete="off"></label><p>Se um amigo te deu um código de 4 letras e números, escreve-o aqui. Com a tua compra paga, ele ganha 10% de desconto.</p>${cfg.TURNSTILE_SITE_KEY?`<div id="humano" class="cf-turnstile" data-sitekey="${esc(cfg.TURNSTILE_SITE_KEY)}" data-theme="dark"></div>`:''}<button class="action primary" type="submit">Guardar e entrar</button></form></main>`;
+ if(cfg.TURNSTILE_SITE_KEY)carregarTurnstile(()=>window.turnstile.render('#humano'));
  document.getElementById('setpw').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),pw=String(f.get('password')||''),again=String(f.get('again')||'');
   if(pw.length<8)return setPasswordView('A palavra-passe precisa de pelo menos 8 caracteres.');
   if(pw!==again)return setPasswordView('As duas palavras-passe não coincidem.');
   const pin=String(f.get('pin')||'').trim();
+  if(cfg.TURNSTILE_SITE_KEY){
+   const token=window.turnstile?.getResponse?.();
+   if(!token)return setPasswordView('Confirma que não és um robô antes de continuares.');
+   loading('A confirmar que não és um robô…');
+   let humanoOk=false;try{const r=await fetch('/api/verificar-humano',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});humanoOk=r.ok&&(await r.json()).ok;}catch(err){console.error(err);}
+   if(!humanoOk)return setPasswordView('Não foi possível confirmar que não és um robô. Tenta outra vez.');
+  }
    loading('A guardar a tua palavra-passe…');
   const {error}=await sb.auth.updateUser({password:pw,data:{password_set:true}});
    if(!error&&/^[A-Za-z0-9]{4}$/.test(pin)){const {data:v,error:ev}=await sb.rpc('usar_pin',{p_pin:pin});if(ev||!v)alert('A palavra-passe foi guardada, mas o código de convite não foi aceite. Envia-o à equipa pelo Apoio.');}
