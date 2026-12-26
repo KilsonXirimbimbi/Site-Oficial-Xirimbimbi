@@ -20,10 +20,10 @@
   const DELIV = [['entrega', 'Entrega'], ['levantamento', 'Levantamento'], ['digital', 'Digital (Jornada)']];
   const NAV = [
     { g: 'Hoje', items: [['painel', 'Resumo']] },
-    { g: 'Mensagens e contactos', items: [['mensagens', 'Minhas mensagens'], ['contactos', 'Mensagens e contactos'], ['crm', 'CRM por origem'], ['mestres', 'Mestres'], ['especiais', 'Membros especiais'], ['playbook', 'Playbook']] },
-    { g: 'Comunicação', items: [['envios', 'Envios e campanhas'], ['agenda', 'Agenda'], ['integracoes', 'Integrações']] },
-    { g: 'Judas Tem Depressão', items: [['enc-livro', 'Pedidos do livro']] },
-    { g: 'A Jornada do Criador', items: [['estrutura', 'Organização'], ['acessos', 'Pessoas e acessos'], ['enc-jornada', 'Compras em Angola']] },
+    { g: 'Mensagens e contactos', items: [['mensagens', 'Minhas mensagens'], ['contactos', 'Mensagens e contactos'], ['crm', 'CRM por origem'], ['playbook', 'Playbook']] },
+    { g: 'Comunicação', items: [['whatsapp', 'WhatsApp'], ['envios', 'Envios e campanhas'], ['agenda', 'Agenda'], ['integracoes', 'Integrações']] },
+    { g: 'Judas Tem Depressão', items: [['crm-livro', 'CRM do livro'], ['enc-livro', 'Pedidos do livro']] },
+    { g: 'A Jornada do Criador', items: [['crm-jornada', 'CRM da Jornada'], ['mestres', 'Mestres'], ['especiais', 'Membros especiais'], ['estrutura', 'Organização'], ['acessos', 'Pessoas e acessos'], ['enc-jornada', 'Compras em Angola']] },
     { g: 'Vendas e produtos', items: [['produtos', 'Produtos'], ['hotmart', 'Compras da Hotmart'], ['cupoes', 'Cupões']] },
     { g: 'O meu site', items: [['conteudo', 'Imagens e textos'], ['portfolio', 'Portfólio de Design']] },
     { g: 'Sistema', items: [['diag', 'Diagnóstico'], ['historico', 'Histórico'], ['seguranca', 'Segurança e 2FA']] }
@@ -165,7 +165,7 @@
     $$('#side [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === (['serie', 'biblioteca', 'mapa'].includes(t) ? 'estrutura' : t)); });
     const sd = $('#side'); if (sd) sd.classList.remove('open');
     const v = $('#view'); v.innerHTML = '<p class="muted">A carregar…</p>';
-    const fn = { painel: viewPainel, contactos: viewContactos, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: viewMapa, diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, cupoes: viewCupoes, crm: () => viewCrm(arg), mensagens: viewMensagens, mestres: viewMestres, envios: () => viewEnvios(arg), agenda: viewAgenda, integracoes: viewIntegracoes, especiais: viewEspeciais, conteudo: () => viewConteudo(arg), playbook: viewPlaybook, historico: viewHistorico, seguranca: viewSeguranca }[t];
+    const fn = { painel: viewPainel, contactos: viewContactos, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: viewMapa, diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, cupoes: viewCupoes, crm: () => viewCrm(arg), mensagens: viewMensagens, mestres: viewMestres, envios: () => viewEnvios(arg), whatsapp: () => viewWhatsApp(arg), 'crm-livro': () => viewCrmProduto('Judas Tem Depressão', /livro|book|judas/i), 'crm-jornada': () => viewCrmProduto('A Jornada do Criador', /jornada|hotmart|s[eé]rie/i), agenda: viewAgenda, integracoes: viewIntegracoes, especiais: viewEspeciais, conteudo: () => viewConteudo(arg), playbook: viewPlaybook, historico: viewHistorico, seguranca: viewSeguranca }[t];
     run(fn);
   }
 
@@ -266,7 +266,7 @@
     ]);
     const wa = digits(c.phone) ? `<a href="https://wa.me/${digits(c.phone)}" target="_blank" rel="noopener">Abrir no WhatsApp</a>` : '';
     const dia = new Date(Date.now() + 864e5).toISOString().slice(0, 10).replace(/-/g, '');
-    const cal = `<a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Follow-up: ' + (c.name || c.email || c.phone || ''))}&dates=${dia}T090000Z/${dia}T093000Z" target="_blank" class="btn" rel="noopener" id="agendar">Marcar follow-up</a>`;
+    const cal = `<button type="button" class="btn ghost" id="agendar">Follow-up</button>`;
     openModal(`<h2>${esc(c.name || 'Contacto')}</h2><p class="muted small">Criado em ${dt(c.created_at)} · ${wa} ${cal}</p>
       <form id="f">${contactFormHtml(c)}<button class="btn" type="submit">Guardar alterações</button></form>
       <h3>Encomendas</h3>${ords.length ? `<div class="wrap-x"><table><tbody>${ords.map(o => `<tr class="click" data-o="${o.id}"><td>${esc(o.ref)}</td><td>${esc((o.products || {}).name)}</td><td>${pill(ORDER_ST, o.status)}</td><td>${kz(o.amount_kz)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Sem encomendas.</p>'}
@@ -290,7 +290,7 @@
     if (cfg.GOOGLE_CLIENT_ID) {
       const gm = $('#gmail'); gm.hidden = !c.email;
       gm.onclick = () => run(async () => { if (!val(fr, 'texto')) { estado.textContent = 'Escreve a mensagem.'; return; } await gmailEnviar(c.email, val(fr, 'assunto') || 'Mensagem de Xirimbimbi', val(fr, 'texto')); await q(sb.from('interactions').insert({ contact_id: id, channel: 'email', direction: 'saida', body: val(fr, 'texto'), author: user.id })); toast('Enviada pelo Gmail.'); openContact(id); });
-      const ag = $('#agendar'); if (ag) ag.onclick = e => { e.preventDefault(); run(async () => { await agendar('Follow-up: ' + (c.name || c.email || c.phone || ''), c.email || c.phone || ''); toast('Criado na tua Agenda, amanhã às 10h.'); }); };
+      const ag = $('#agendar'); if (ag) ag.onclick = e => { e.preventDefault(); marcar(c); };
     }
     $('#neword').addEventListener('click', () => run(() => openNewOrder(id)));
     $$('tr[data-o]', $('#modal-body')).forEach(tr => tr.addEventListener('click', () => run(() => openOrder(tr.dataset.o))));
@@ -878,7 +878,8 @@
       const g = {}; f.forEach(c => (g[origem(c)] ||= []).push(c));
       $('#crm-lista').innerHTML = Object.entries(g).map(([o, l]) => `<details class="panel" open><summary><b>${esc(o)}</b> (${l.length})</summary>${l.map(c => `<form data-c="${c.id}" style="border-top:1px solid #8884;padding-top:8px"><b>${esc(c.name || c.email || c.phone)}</b><p class="muted small">Segmento: ${esc([].concat(c.tags || []).join(', ') || 'por definir')} · Estado: ${esc(label(CONTACT_ST, c.status))} · desde ${dt(c.created_at)}</p><label>Comportamento<textarea name="c" rows="2">${esc(c.comportamento || '')}</textarea></label><button class="btn">Guardar</button> <button type="button" class="btn ghost" data-ficha="${c.id}">Histórico e responder</button></form>`).join('')}</details>`).join('') || '<p class="muted">Sem leads com estes filtros.</p>';
       $$('form[data-c]').forEach(x => x.onsubmit = e => { e.preventDefault(); run(async () => { const v = val(x, 'c'); await q(sb.from('contacts').update({ comportamento: v }).eq('id', x.dataset.c)); rows.find(r => String(r.id) === x.dataset.c).comportamento = v; toast('Guardado.'); }); });
-      $$('[data-ficha]').forEach(x => x.onclick = () => run(() => openContact(x.dataset.ficha)));
+      $$('[data-fu]').forEach(b => b.onclick = () => marcar(l.find(c => String(c.id) === b.dataset.fu)));
+    $$('[data-ficha]').forEach(x => x.onclick = () => run(() => openContact(x.dataset.ficha)));
     };
     $('#crm-q').oninput = e => { crmF.busca = e.target.value; desenhar(); };
     [['#crm-a', 'area'], ['#crm-o', 'origem'], ['#crm-e', 'estado']].forEach(([id, k]) => $(id).onchange = e => { crmF[k] = e.target.value; desenhar(); });
@@ -901,6 +902,50 @@
     grupoDePessoas(l, m => ` <button type="button" class="btn ghost" data-tirar="${esc(m.user_id)}">Retirar classificação</button>`, viewMestres);
     $('#add').onsubmit = e => { e.preventDefault(); run(async () => { await q(sb.rpc('admin_add_cria', { p_email: val(e.target, 'email') })); toast('Adicionado.'); await viewMestres(); }); };
     $$('[data-tirar]').forEach(b => b.onclick = () => run(async () => { if (!confirm('Retirar a classificação de mestre?')) return; await q(sb.from('crias').delete().eq('user_id', b.dataset.tirar)); await viewMestres(); }));
+  }
+
+  // Conversas de WhatsApp: uma linha por número, resposta dentro do painel.
+  async function viewWhatsApp(numero) {
+    const msgs = await q(sb.from('comunicacoes').select('*').eq('canal', 'whatsapp').order('criado', { ascending: false }).limit(500));
+    const nWa = s => { const d = String(s || '').replace(/\D/g, '').replace(/^00/, ''); return d.length === 9 && d[0] === '9' ? '244' + d : d; };
+    const cs = await q(sb.from('contacts').select('id,name,phone').not('phone', 'is', null).limit(1000));
+    const de = new Map(cs.map(c => [nWa(c.phone), c]));
+    const conv = new Map(); msgs.forEach(m => { if (!conv.has(m.destino)) conv.set(m.destino, []); conv.get(m.destino).push(m); });
+    const nome = n => de.get(n)?.name || '+' + n;
+    if (!numero) {
+      $('#view').innerHTML = `<h2>WhatsApp</h2><p><button class="btn ghost" id="wa-rec">Actualizar</button></p>${conv.size ? [...conv].map(([n, l]) => `<div class="panel"><p><strong>${esc(nome(n))}</strong> ${l[0].direcao === 'entrada' ? '<span class="muted small">· Por responder</span>' : ''}<br><span class="muted small">${dt(l[0].criado)} · ${esc((l[0].texto || l[0].modelo || l[0].anexo_nome || '').slice(0, 80))}</span></p><button class="btn" data-wa="${esc(n)}">Abrir</button></div>`).join('') : '<p class="muted">Ainda não há mensagens.</p>'}`;
+      $('#wa-rec').onclick = () => run(() => viewWhatsApp());
+      $$('[data-wa]').forEach(b => b.onclick = () => run(() => viewWhatsApp(b.dataset.wa)));
+      return;
+    }
+    const l = [...(conv.get(numero) || [])].reverse(), c = de.get(numero);
+    $('#view').innerHTML = `<p><button class="btn ghost" id="wa-volta">Voltar</button> <button class="btn ghost" id="wa-rec">Actualizar</button></p><h2>${esc(nome(numero))}</h2>
+      <div class="tl">${l.map(m => `<p><small>${m.direcao === 'entrada' ? 'Recebida' : 'Enviada'} · ${dt(m.criado)} · ${esc(m.estado)}</small><br>${esc(m.texto || m.modelo || m.anexo_nome || '').replace(/\n/g, '<br>')}${m.erro ? `<br><small>${esc(m.erro)}</small>` : ''}</p>`).join('')}</div>
+      ${c ? '<form class="panel" id="wa-f"><label>Resposta<textarea name="texto" rows="3" required maxlength="4000"></textarea></label><button class="btn">Enviar</button> <span id="wa-estado" role="status"></span></form>' : '<p class="muted">Este número não está nos contactos. Cria o contacto com este telefone para responder.</p>'}`;
+    $('#wa-volta').onclick = () => run(() => viewWhatsApp());
+    $('#wa-rec').onclick = () => run(() => viewWhatsApp(numero));
+    if (!c) return;
+    let chave = crypto.randomUUID();
+    $('#wa-f').onsubmit = e => { e.preventDefault(); run(async () => {
+      const b = $('button', e.target), estado = $('#wa-estado'); b.disabled = true; estado.textContent = 'A enviar…';
+      const f = new FormData(); Object.entries({ canal: 'whatsapp', tipo: 'contacto', id: c.id, chave, texto: val(e.target, 'texto') }).forEach(([k, v]) => f.append(k, v));
+      const { ok, j } = await chamar('/api/canais/enviar', f); b.disabled = false;
+      if (!ok || j.estado !== 'enviado') { estado.textContent = 'Não enviada. ' + (j.erro || ''); return; }
+      await viewWhatsApp(numero); }); };
+  }
+
+  // Um CRM por produto sobre a mesma tabela de contactos: a mesma pessoa pode estar em vários, sem duplicar.
+  async function viewCrmProduto(nome, regra) {
+    const l = (await q(sb.from('contacts').select('id,name,email,phone,origin,status,tags,created_at').order('created_at', { ascending: false }).limit(1000)))
+      .filter(c => regra.test((c.tags || []).join(' ') + ' ' + (c.origin || '')));
+    $('#view').innerHTML = `<h2>CRM · ${esc(nome)}</h2><p class="muted small">${l.length} contacto(s)</p>
+      <div class="panel"><div class="bar"><input type="search" id="cp-q" placeholder="Procurar"><label><input type="checkbox" id="cp-todos" style="width:auto"> Seleccionar todos</label><button type="button" class="btn" id="cp-enviar">Enviar mensagem</button></div>
+      ${l.map(c => `<div class="row" data-t="${esc([c.name, c.email, c.phone].join(' ').toLowerCase())}"><input type="checkbox" class="cp-sel" value="${esc(c.id)}" aria-label="Seleccionar ${esc(c.name || c.email || c.phone)}" style="width:auto"> <button type="button" class="btn ghost" data-ficha="${esc(c.id)}">${esc(c.name || c.email || c.phone || 'Sem nome')}</button> <span class="muted small">${esc(c.email || '')} ${esc(c.phone || '')}</span> <button type="button" class="btn ghost" data-fu="${esc(c.id)}">Follow-up</button></div>`).join('') || '<p class="muted">Ainda não há contactos deste produto.</p>'}</div>`;
+    const linhas = () => $$('#view [data-t]').filter(d => !d.hidden);
+    $('#cp-q').oninput = e => { $$('#view [data-t]').forEach(d => { d.hidden = !d.dataset.t.includes(e.target.value.toLowerCase()); if (d.hidden) $('.cp-sel', d).checked = false; }); $('#cp-todos').checked = false; };
+    $('#cp-todos').onchange = e => linhas().forEach(d => { $('.cp-sel', d).checked = e.target.checked; });
+    $('#cp-enviar').onclick = () => { const ids = $$('.cp-sel:checked').map(x => x.value); if (!ids.length) return toast('Selecciona pelo menos uma pessoa.', true); go('envios', { fonte: 'contacto', ids }); };
+    $$('[data-ficha]').forEach(b => b.onclick = () => run(() => openContact(b.dataset.ficha)));
   }
 
   async function viewEspeciais() {
@@ -1010,13 +1055,38 @@
     await historico();
   }
 
-  function viewAgenda() {
-    $('#view').innerHTML = `<h2>Agenda</h2><p class="muted small">Cria o evento no teu Google Calendar. Com o e-mail de um convidado, o Google envia-lhe o convite.</p><form class="panel" id="ag"><label>Título<input name="titulo" required maxlength="200"></label><div class="grid2"><label>Data e hora<input name="inicio" type="datetime-local" required></label><label>Duração (minutos)<input name="minutos" type="number" min="5" max="1440" value="30"></label></div><label>E-mail do convidado (opcional)<input name="email" type="email"></label><label>Notas<textarea name="descricao" rows="3"></textarea></label><button class="btn" type="submit">Criar evento</button><p id="ag-estado" role="status"></p></form>`;
-    const f = $('#ag');
+  // Um só formulário para marcar qualquer coisa, a partir de qualquer ecrã do painel. Hora de Luanda.
+  function marcar(c = {}, evento) {
+    const amanha = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+    openModal(`<h2>${evento ? 'Remarcar' : 'Agendar'}</h2><form id="mk">
+      ${evento ? `<p>${esc(evento.titulo)}</p>` : `<label>Tipo<select name="tipo">${['Follow-up', 'Chamada', 'Reunião', 'Tarefa'].map(t => `<option>${t}</option>`).join('')}</select></label><label>Com quem ou o quê<input name="nome" required maxlength="150" value="${esc(c.name || '')}"></label><label>E-mail (recebe o convite)<input name="email" type="email" value="${esc(c.email || '')}"></label><label>Telefone<input name="tel" value="${esc(c.phone || '')}"></label>`}
+      <div class="grid2"><label>Data<input name="dia" type="date" required value="${amanha}"></label><label>Hora<input name="hora" type="time" required value="10:00"></label></div>
+      <label>Duração (minutos)<input name="minutos" type="number" min="5" max="1440" value="${evento ? Math.round((new Date(evento.fim) - new Date(evento.inicio)) / 60000) || 30 : 30}"></label>
+      ${evento ? '' : '<label>Notas<textarea name="notas" rows="3"></textarea></label>'}
+      <button class="btn" type="submit">Confirmar</button> <span id="mk-estado" role="status"></span></form>`);
+    const f = $('#mk');
     f.onsubmit = e => { e.preventDefault(); run(async () => {
-      const b = $('button', f), p = $('#ag-estado'); b.disabled = true;
-      const { ok, j } = await chamar('/api/canais/agenda', { titulo: val(f, 'titulo'), inicio: new Date(val(f, 'inicio')).toISOString(), minutos: val(f, 'minutos'), email: val(f, 'email'), descricao: val(f, 'descricao') });
-      b.disabled = false; p.textContent = ok ? 'Evento criado.' : 'Não criado. ' + (j.erro || ''); if (ok) f.reset(); }); };
+      const b = $('button[type=submit]', f), estado = $('#mk-estado'); b.disabled = true; estado.textContent = 'A marcar…';
+      const inicio = new Date(`${val(f, 'dia')}T${val(f, 'hora')}:00+01:00`).toISOString();
+      const corpo = evento ? { id: evento.id, inicio, minutos: val(f, 'minutos') } : { titulo: `${val(f, 'tipo')}: ${val(f, 'nome')}`, inicio, minutos: val(f, 'minutos'), email: val(f, 'email'), descricao: [val(f, 'tel') && 'Telefone: ' + val(f, 'tel'), val(f, 'notas')].filter(Boolean).join('\n') };
+      let r = await chamar('/api/canais/agenda', corpo);
+      if (!r.ok && r.j.conflito && confirm(r.j.erro + '. Marcar na mesma?')) r = await chamar('/api/canais/agenda', { ...corpo, forcar: true });
+      b.disabled = false;
+      if (!r.ok) { estado.textContent = 'Não marcado. ' + (r.j.erro || ''); return; }
+      if (c.id) await q(sb.from('interactions').insert({ contact_id: c.id, channel: 'nota', direction: 'nota', body: `${corpo.titulo} marcado para ${val(f, 'dia')} às ${val(f, 'hora')}` }));
+      $('#modal').hidden = true; toast(evento ? 'Remarcado.' : 'Marcado no Google Agenda.'); if (evento) await viewAgenda(); }); };
+  }
+
+  async function viewAgenda() {
+    $('#view').innerHTML = '<h2>Agenda</h2><p><button class="btn" id="ag-novo">Novo agendamento</button></p><div id="ag-l"><p class="muted">A carregar…</p></div>';
+    $('#ag-novo').onclick = () => marcar();
+    const { ok, j } = await chamar('/api/canais/agenda', { accao: 'listar' });
+    const caixa = $('#ag-l'); if (!caixa) return;
+    if (!ok) { caixa.innerHTML = `<div class="panel warn">${esc(j.erro || 'Não foi possível ler a agenda.')}</div>`; return; }
+    const resp = { accepted: 'confirmou', declined: 'recusou', tentative: 'talvez', needsAction: 'sem resposta' };
+    caixa.innerHTML = j.eventos.map((e, i) => `<div class="panel"><p><strong>${esc(e.titulo)}</strong><br><span class="muted small">${dt(e.inicio)}${e.convidados.map(x => ' · ' + esc(x.email) + ' (' + (resp[x.resposta] || '') + ')').join('')}</span></p><button class="btn ghost" data-re="${i}">Remarcar</button> <button class="btn ghost" data-ca="${i}">Cancelar</button></div>`).join('') || '<p class="muted">Sem compromissos marcados.</p>';
+    $$('[data-re]').forEach(b => b.onclick = () => marcar({}, j.eventos[b.dataset.re]));
+    $$('[data-ca]').forEach(b => b.onclick = () => run(async () => { if (!confirm('Cancelar este compromisso e avisar os convidados?')) return; const r = await chamar('/api/canais/agenda', { accao: 'cancelar', id: j.eventos[b.dataset.ca].id }); if (!r.ok) return toast(r.j.erro || 'Não cancelado.', true); await viewAgenda(); }));
   }
 
   async function viewIntegracoes() {

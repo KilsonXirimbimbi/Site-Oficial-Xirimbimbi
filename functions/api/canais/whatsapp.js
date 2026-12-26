@@ -29,6 +29,14 @@ export async function onRequestPost({ request, env }) {
     }
     for (const m of c.value?.messages || []) {
       const texto = m.text?.body || '[' + m.type + ']';
+      // Quem escreve pela primeira vez entra logo nos contactos, sem duplicar.
+      const fone = String(m.from).replace(/\D/g, ''), curto = fone.startsWith('244') ? fone.slice(3) : fone;
+      const existe = await db(env, `/rest/v1/contacts?select=id&phone_norm=in.(${fone},${curto})&limit=1`);
+      if (existe.ok && !existe.j.length) {
+        const novo = { name: c.value.contacts?.[0]?.profile?.name || '+' + fone, phone: '+' + fone, phone_norm: fone, status: 'novo_lead' };
+        const r = await db(env, '/rest/v1/contacts', { method: 'POST', body: { ...novo, origin: 'whatsapp' } });
+        if (!r.ok && r.status !== 409) await gravar('/rest/v1/contacts', { method: 'POST', body: { ...novo, origin: 'manual' } });
+      }
       await gravar('/rest/v1/comunicacoes', { method: 'POST', body: { direcao: 'entrada', canal: 'whatsapp', destino: m.from, texto: texto.slice(0, 4000), estado: 'recebido', externo_id: m.id } });
       if (/^\s*(parar|sair|stop|cancelar)\s*[.!]*\s*$/i.test(texto)) await gravar('/rest/v1/comunicacao_bloqueios', { method: 'POST', body: { canal: 'whatsapp', destino: m.from, motivo: 'pedido por mensagem' } });
     }

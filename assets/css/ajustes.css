@@ -144,3 +144,21 @@ html body #livros .lv-capa img{aspect-ratio:auto;object-fit:contain}
  html body #livros .lv-card,.lv-titulo{max-width:1040px}
  .pg{width:min(960px,100% - 64px)}
 }
+
+/* v54: Literatura e Projectos em destaque */
+html body #livros{background:#24140c;padding:40px 16px}
+html body #livros .lv-titulo{background:var(--brown,#3d281f);border-radius:18px;max-width:900px;margin:0 auto 18px}
+html body #livros .lv-titulo h2{color:#fff}
+html body #livros .lv-card{display:flex;flex-direction:column;align-items:center;gap:22px;width:100%;max-width:900px;margin-inline:auto;padding:22px;background:var(--brown,#3d281f)}
+html body #livros .lv-card>.lv-capa{width:min(240px,100%);flex:none}
+html body #livros .lv-info{display:flex;flex-direction:column;align-items:flex-start;gap:14px;min-width:0;color:#fff}
+html body #livros .lv-sinopse{display:block;line-height:1.65}
+html body #livros .lv-sinopse p{color:#fff;margin:0 0 8px}
+html body #livros .lv-info .btn{width:auto;min-width:220px}
+html body #projectos .dq-card{height:auto;min-height:0;overflow:hidden}
+html body #projectos .dq-capa{height:auto}
+html body #projectos .dq-capa img{display:block;width:100%;max-width:240px;height:auto}
+@media(min-width:760px){
+ html body #livros .lv-card{flex-direction:row;align-items:center;gap:32px}
+ html body #projectos .dq-card{grid-template-columns:220px minmax(0,1fr)}
+}
