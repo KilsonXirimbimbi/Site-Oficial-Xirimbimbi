@@ -86,7 +86,7 @@ async function bootSession(){
  if(!access?.length&&!previewMode){authView('A tua conta existe, mas ainda não tem acesso activo. Podes comprar através de uma das opções acima ou contactar o apoio se já pagaste.');return;}
  try{const {data:pf}=await sb.from('profiles').select('display_name').eq('id',user.id).maybeSingle();displayName=(pf&&pf.display_name)||'';}catch(e){displayName='';}
  if(displayName&&user.email&&displayName.toLowerCase()===user.email.split('@')[0].toLowerCase())displayName='';
- await loadData();await loadAvatar();const m=new URLSearchParams(location.search).get('mapa');if(m&&chapters.some(x=>String(x.id)===m)){section='mapa';activeChapter=chapters.find(x=>String(x.id)===m).id;}render();
+ await loadData();await loadAvatar();const m=new URLSearchParams(location.search).get('mapa');if(m&&chapters.some(x=>String(x.id)===m)){setTimeout(()=>janela(m,'mapa'));}const ir=new URLSearchParams(location.search).get('ir');if(['biblioteca','mensagens','ajuda'].includes(ir))section=ir;render();
 }
 const NAV_ICONS={notas:'<path d="M5 3h10l4 4v14H5z"/><path d="M9 10h6M9 14h6M9 18h3"/>',mensagens:'<path d="M4 5h16v11H10l-6 4z"/><path d="M8 9h8M8 12.5h5"/>',inicio:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',temporadas:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',biblioteca:'<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l4-1 1 16-4 .5z"/>',favoritos:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>',conta:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',ajuda:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1.1 1.1-1.9 1.5-1.9 3.3M12 17.5v.1"/>'};
 const navIcon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICONS[k]}</svg>`;
@@ -103,7 +103,7 @@ function render(){
  const c=document.getElementById('content');
  // A entrada suave só acontece quando se muda de página, não a cada actualização.
  const vista=section+'|'+(activeChapter||'')+'|'+(libCat||'');if(vista!==vistaAnterior){vistaAnterior=vista;c.classList.add('entra');}
- if(section==='inicio')home(c);
+ if(section==='inicio'){home(c);window.XiriGuia?.(c,s=>{section=s;activeChapter=null;render();window.scrollTo(0,0);});}
  else if(section==='mapa')mapView(c);
  else if(section==='notas')window.XiriNotas.area(c,{aoAbrirOrigem:abrirOrigem});
  else if(section==='biblioteca'||section==='favoritos')libraryView(c,section==='favoritos');
@@ -118,7 +118,7 @@ setInterval(()=>{if(user&&!document.hidden)contador();},20000);
 window.XiriAbrirMensagens=()=>{section='mensagens';activeChapter=null;render();window.scrollTo(0,0);};
 // Da nota para o sítio onde foi escrita.
 function abrirOrigem(n){
- if(n.tipo==='mapa'){const ch=chapters.find(x=>String(x.id)===n.ref_id);if(!ch)return alert('Esse mapa já não está disponível. A nota continua guardada.');section='mapa';activeChapter=ch.id;render();window.scrollTo(0,0);return;}
+ if(n.tipo==='mapa'){const ch=chapters.find(x=>String(x.id)===n.ref_id);if(!ch)return alert('Esse mapa já não está disponível. A nota continua guardada.');janela(ch.id,'mapa');return;}
  const item=library.find(x=>String(x.id)===n.ref_id);if(!item)return alert('Essa referência já não está disponível. A nota continua guardada.');
  section='biblioteca';libCat=item.category||'outras';render();document.querySelector(`[data-ref="${CSS.escape(n.ref_id)}"]`)?.scrollIntoView({block:'center'});
 }
@@ -166,6 +166,11 @@ function chapterView(id){
  document.getElementById('content').innerHTML=`<p><a class="link" href="#" id="backfilm">Voltar</a></p><div class="eyebrow">Capítulo ${chapters.indexOf(ch)+1}</div><h1>${esc(ch.title)}</h1><div class="media-stack">${topo}${carta}</div>${ch.summary?`<p class="lead">${esc(ch.summary)}</p>`:''}<div class="prose">${para(ch.body)}</div>${linkList(ch.materials)?`<h3>Materiais</h3>${linkList(ch.materials)}`:''}${linkList(ch.links)?`<h3>Ligações</h3>${linkList(ch.links)}`:''}${ms.map(m=>`<article class="card module">${img(m.image_url,m.title,'module-img')}<h3>${esc(m.title)}</h3><div class="prose">${para(m.body)}</div></article>`).join('')}`;
  document.getElementById('backfilm').onclick=e=>{e.preventDefault();section='inicio';render();};
 }
+function janela(id,vista){
+ window.XiriJanela(id,vista,{chapters,esc,para,safe:u=>safeUrl(u||''),hot:ch=>ch.hotmart_url||settings.series_link,
+  nos:ch=>elements.filter(e=>e.chapter_id===ch.id),ligacoes:ch=>(linkList(ch.materials)?'<h3>Materiais</h3>'+linkList(ch.materials):''),
+  notas:(ch,fechar)=>window.XiriNotas?.barra('mapa',ch.id,ch.title,()=>{},()=>{fechar();section='notas';activeChapter=null;render();})});
+}
 function mapView(c){
  if(activeChapter){mapChapter(c,activeChapter);return;}
  c.innerHTML=`<div class="eyebrow">Mapa do Criador</div><h1>Escolhe um capítulo</h1>${chapters.length?`<div class="grid">${chapters.map(ch=>`${tile('mapchapter:'+ch.id,'Mapa',ch.title,elements.filter(e=>e.chapter_id===ch.id).length+' elementos no mapa')}`).join('')}</div>`:empty('Ainda não existem mapas publicados.')}`;
@@ -178,7 +183,7 @@ function mapChapter(c,id){
  let x0=null,y0=0;c.ontouchstart=e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;};
  c.ontouchend=e=>{if(x0===null||section!=='mapa'||!activeChapter||n<2)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)ir(dx<0?1:-1);};
  setTimeout(()=>{const a=c.querySelector('#mprev'),z=c.querySelector('#mnext');if(a)a.onclick=()=>ir(-1);if(z)z.onclick=()=>ir(1);});
- c.innerHTML=`<p><a class="link" href="#" id="backmaps">Todos os mapas</a></p>${n>1?`<nav class="map-nav" aria-label="Mudar de mapa"><button id="mprev" aria-label="Mapa anterior"><i class="chev left" aria-hidden="true"></i></button><span>${at+1} de ${n}</span><button id="mnext" aria-label="Mapa seguinte"><i class="chev" aria-hidden="true"></i></button></nav>`:''}<div class="eyebrow">Mapa do capítulo</div><h1>${esc(ch?.title||'Mapa')}</h1>${ch?.roadmap_url?`<p><a class="link" href="${safeUrl(ch.roadmap_url)}" target="_blank" rel="noopener">Abrir roadmap</a></p>`:''}${(()=>{const h=safeUrl(ch?.hotmart_url||settings.series_link),m=ch?.map_image_url?`<figure class="map-full-image"><img src="${safeUrl(ch.map_image_url)}" alt="Mapa do capítulo ${esc(ch.title)}"></figure>`:'';return (h?`<p><a class="action primary watch" href="${h}" target="_blank" rel="noopener">${svg(PLAY)}Assistir capítulo na íntegra</a></p>`:'')+m;})()}${nodes.length?`<div class="map">${nodes.map(n=>{const outgoing=rels.filter(r=>r.from_element_id===n.id);return `<article class="map-node">${img(n.image_url,n.title,'node-img')}<small>${esc(n.element_type||'IDEIA')}</small><h3>${esc(n.title)}</h3><p>${esc(n.body||'')}</p>${outgoing.map(r=>{const target=nodes.find(x=>x.id===r.to_element_id);return `<div class="relation">${esc(r.label||'Relaciona-se com')}: ${esc(target?.title||'')}</div>`;}).join('')}</article>`;}).join('')}</div>`:empty('Este mapa ainda não tem elementos publicados.')}`;
+ c.innerHTML=`<p><a class="link" href="#" id="backmaps">Todos os mapas</a></p>${n>1?`<nav class="map-nav" aria-label="Mudar de mapa"><button id="mprev" aria-label="Mapa anterior"><i class="chev left" aria-hidden="true"></i></button><span>${at+1} de ${n}</span><button id="mnext" aria-label="Mapa seguinte"><i class="chev" aria-hidden="true"></i></button></nav>`:''}<div class="eyebrow">Mapa do capítulo</div><h1>${esc(ch?.title||'Mapa')}</h1>${ch?.roadmap_url?`<p><a class="link" href="${safeUrl(ch.roadmap_url)}" target="_blank" rel="noopener">Abrir roadmap</a></p>`:''}${(()=>{const h=safeUrl(ch?.hotmart_url||settings.series_link),m=ch?.map_image_url?`<figure class="map-full-image"><img src="${safeUrl(ch.map_image_url)}" alt="Mapa do capítulo ${esc(ch.title)}"></figure>`:'';return (h?`<p><a class="action primary watch" href="${h}" target="_blank" rel="noopener">${svg(PLAY)}Assistir capítulo na íntegra</a></p>`:'')+m;})()}${nodes.length?`<div class="map">${nodes.map(n=>{const outgoing=rels.filter(r=>r.from_element_id===n.id);return `<article class="map-node">${img(n.image_url,n.title,'node-img')}<small>${esc(n.element_type||'IDEIA')}</small><h3>${esc(n.title)}</h3><p>${esc(n.body||'')}</p>${outgoing.map(r=>{const target=nodes.find(x=>x.id===r.to_element_id);return `<div class="relation">${esc(r.label||'Relaciona-se com')}: ${esc(target?.title||'')}</div>`;}).join('')}</article>`;}).join('')}</div>`:(ch?.map_image_url?'':empty('O mapa deste capítulo ainda não está disponível.'))}`;
  document.getElementById('backmaps').onclick=e=>{e.preventDefault();activeChapter=null;render();};
  if(window.XiriNotas&&ch)c.querySelector('h1').after(window.XiriNotas.barra('mapa',ch.id,ch.title,()=>{if(section==='mapa'&&activeChapter)mapChapter(c,activeChapter);},verNotas));
 }
@@ -294,8 +299,8 @@ async function action(a){
  if(a.startsWith('cat:')){libCat=a.slice(4)||null;render();return;}
  if(a==='biblioteca')libCat=null;
  if(a==='mapa'||a==='biblioteca'){section=a;activeChapter=null;render();return;}
- if(a.startsWith('chapter:')){chapterView(a.slice(8));return;}
- if(a.startsWith('mapchapter:')){activeChapter=a.slice(11);section='mapa';render();return;}
+ if(a.startsWith('chapter:')){janela(a.slice(8),'info');return;}
+ if(a.startsWith('mapchapter:')){janela(a.slice(11),'mapa');return;}
  if(a.startsWith('favorite:'))await favoritar(a.slice(9));
 }
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[role=button][data-action]')){e.preventDefault();e.target.click();}});
