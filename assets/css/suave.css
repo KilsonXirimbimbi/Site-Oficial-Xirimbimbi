@@ -16,3 +16,22 @@ button:not(:disabled):active,.btn:active,.action:active,.xbtn:active,[role=butto
  @view-transition{navigation:none}
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+/* v74 */
+html body .hero-journey .jc-titulo{position:static!important;margin:0!important;width:auto!important;line-height:.9!important;text-align:left;font-size:clamp(5rem,8.4vw,9rem)!important;text-shadow:0 3px 18px #000c}
+html body .hero-journey .jc-titulo span,html body .hero-journey .jc-titulo small{display:block;white-space:nowrap}
+html body .hero-journey .jc-titulo small{font-size:.7em}
+@media(max-width:860px){html body .hero-journey .jc-titulo{text-align:center;font-size:clamp(3.8rem,18vw,6rem)!important}}
+html body .wa{position:fixed!important;left:10px!important;right:auto!important;top:auto!important;bottom:calc(12px + env(safe-area-inset-bottom))!important}
+@media(max-width:860px){html body .wa{width:46px!important;height:46px!important}}
+/* v75: esqueleto de carregamento e guia do membro */
+.esq{display:grid!important;grid-template-columns:1fr 1fr;gap:14px;width:min(900px,92vw);margin:24px auto!important;font-size:0}
+.esq i{height:130px;border-radius:14px;background:linear-gradient(100deg,#8a6a4a26 30%,#8a6a4a55 50%,#8a6a4a26 70%) 0 0/300% 100%;animation:esq 1.4s infinite linear}
+.esq i:first-child{grid-column:1/-1;height:44px;width:55%}
+.esq i:nth-child(2){grid-column:1/-1;height:200px}
+@keyframes esq{to{background-position:-300% 0}}
+@media(prefers-reduced-motion:reduce){.esq i{animation:none}}
+.guia{margin:0 0 24px;padding:20px;border-radius:18px;background:#3d281f;border:1px solid #e7bd4866;color:#fff}
+.guia summary{cursor:pointer;font-weight:700;font-size:1.15rem}
+.guia div{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.guia button{text-align:left;padding:14px;border-radius:12px;border:1px solid #e7bd4844;background:#ffffff0d;color:#fff;font:inherit;cursor:pointer}
+.guia small{display:block;opacity:.75;margin-top:4px}

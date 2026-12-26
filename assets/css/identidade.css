@@ -318,3 +318,11 @@ body:has(.cookie-banner:not([hidden])) .zap,body.lock .zap{display:none}
 
 .hero-photo img{filter:brightness(.65)}
 .contact-float:after{content:none!important}
+
+/* v74 */
+html body .hero-journey .jc-titulo{position:static!important;margin:0!important;width:auto!important;line-height:.9!important;text-align:left;font-size:clamp(5rem,8.4vw,9rem)!important;text-shadow:0 3px 18px #000c}
+html body .hero-journey .jc-titulo span,html body .hero-journey .jc-titulo small{display:block;white-space:nowrap}
+html body .hero-journey .jc-titulo small{font-size:.7em}
+@media(max-width:860px){html body .hero-journey .jc-titulo{text-align:center;font-size:clamp(3.8rem,18vw,6rem)!important}}
+html body .wa{position:fixed!important;left:10px!important;right:auto!important;top:auto!important;bottom:calc(12px + env(safe-area-inset-bottom))!important}
+@media(max-width:860px){html body .wa{width:46px!important;height:46px!important}}

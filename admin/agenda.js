@@ -26,8 +26,8 @@ window.Agenda = function ({ sb, $, $$, esc, openModal, toast, run, chamar, remar
     const dias = Array.from({ length: n }, (_, i) => mais(de, i)), doDia = d => itens.filter(x => dia(local(x.inicio)) === dia(d));
     const titulo = modo === 'mes' ? fmt(ref, { month: 'long', year: 'numeric' }) : modo === 'dia' ? fmt(de, { dateStyle: 'full' }) : `${fmt(de, { day: 'numeric', month: 'short' })} a ${fmt(mais(de, 6), { day: 'numeric', month: 'short', year: 'numeric' })}`;
     const celula = d => `<div style="min-width:0;border:1px solid rgba(128,100,60,.25);padding:4px;min-height:${modo === 'mes' ? 84 : 140}px;${modo === 'mes' && d.getUTCMonth() !== ref.getUTCMonth() ? 'opacity:.45' : ''}"><button type="button" data-d="${dia(d)}" style="border:0;background:none;color:inherit;cursor:pointer;font-weight:${dia(d) === dia(local(new Date())) ? 800 : 400}">${fmt(d, modo === 'mes' ? { day: 'numeric' } : { weekday: 'short', day: 'numeric' })}</button>${doDia(d).map(botao).join('')}</div>`;
-    $('#view').innerHTML = `<h2>Agenda</h2><p class="row"><button class="btn" data-novo>Novo agendamento</button> ${[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(([k, t]) => `<button class="btn" data-m="${k}" aria-pressed="${k === modo}" style="${k === modo ? 'outline:3px solid #e0a800' : 'opacity:.7'}">${t}</button>`).join(' ')}</p>
-      <p class="row"><button class="btn" data-n="-1" aria-label="Anterior">‹</button> <button class="btn" data-n="0">Hoje</button> <button class="btn" data-n="1" aria-label="Seguinte">›</button> <b>${titulo}</b></p>` +
+    $('#view').innerHTML = `<div class="ag-barra"><h2>Agenda</h2><button class="btn" data-novo>+ Novo agendamento</button></div>
+      <div class="ag-barra"><div class="ag-grupo"><button data-n="-1" aria-label="Anterior">‹</button><button data-n="0">Hoje</button><button data-n="1" aria-label="Seguinte">›</button></div><b class="ag-titulo">${titulo}</b><div class="ag-grupo">${[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(([k, t]) => `<button data-m="${k}" aria-pressed="${k === modo}">${t}</button>`).join('')}</div></div>` +
       (modo === 'dia' ? `<div class="panel">${doDia(de).map(x => botao(x) + `<small class="muted">até ${hora(x.fim)} · ${esc(x.assunto)}</small>`).join('') || 'Sem compromissos neste dia.'}</div>`
         : `<div style="overflow-x:auto"><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-width:640px">${dias.map(celula).join('')}</div></div>`);
     $$('[data-novo]').forEach(x => x.onclick = () => form({ dia: dia(ref) }));
@@ -69,5 +69,6 @@ window.Agenda = function ({ sb, $, $$, esc, openModal, toast, run, chamar, remar
       $('#modal').hidden = true; toast('Guardado.'); ref = local(ini); await ver();
     }); };
   }
-  return { ver, form };
+  async function abrirId(id) { const r = await sb.from('agendamentos').select('*').eq('id', id).single(); if (r.error) throw r.error; form(r.data); }
+  return { ver, form, abrirId };
 };

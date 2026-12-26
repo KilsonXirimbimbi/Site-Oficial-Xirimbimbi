@@ -176,3 +176,9 @@ input[type=checkbox]{width:20px!important;height:20px!important;min-height:0!imp
 .link-apagar{background:none;border:0;padding:4px 0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}
 #lm-caixa .bar .chk{flex:0 0 auto;width:auto;white-space:nowrap;text-transform:none;letter-spacing:0;margin:0}
 #lm-caixa .bar .chk input,.membro .chk input{width:auto;min-width:0}
+/* v75: barra da Agenda */
+.ag-barra{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:0 0 14px}
+.ag-grupo{display:inline-flex;align-items:center;border:1px solid #76502a66;border-radius:12px;overflow:hidden}
+.ag-grupo button{border:0;background:none;color:inherit;font:inherit;padding:10px 16px;cursor:pointer}
+.ag-grupo button[aria-pressed=true]{background:#e0a800;color:#261814;font-weight:700}
+.ag-titulo{font-size:1.25rem;text-transform:capitalize}

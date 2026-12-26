@@ -19,7 +19,7 @@
   const DIRS = [['entrada', 'Recebida'], ['saida', 'Enviada'], ['nota', 'Nota']];
   const DELIV = [['entrega', 'Entrega'], ['levantamento', 'Levantamento'], ['digital', 'Digital (Jornada)']];
   const NAV = [
-    { g: 'Hoje', items: [['painel', 'Resumo'], ['agenda', 'Agenda']] },
+    { g: 'Hoje', items: [['painel', 'Resumo'], ['agenda', 'Agenda'], ['conta', 'A minha conta']] },
     { g: 'A Jornada do Criador', items: [['jornada', 'Visão geral'], ['crm-jornada', 'Leads'], ['acessos', 'Membros e Acessos'], ['convites', 'Convites'], ['mestres', 'Mestres da Jornada'], ['especiais', 'Membros especiais'], ['mensagens', 'Mensagens dos membros'], ['estrutura', 'Capítulos e módulos'], ['biblioteca', 'Biblioteca Criativa'], ['mapa', 'Mapa do Criador'], ['hotmart', 'Compras na Hotmart'], ['enc-jornada', 'Compras em Angola'], ['pb-jornada', 'Playbook da Jornada']] },
     { g: 'Judas Tem Depressão', items: [['crm-livro', 'Leads do livro'], ['enc-livro', 'Pedidos do livro'], ['pb-livro', 'Playbook do livro']] },
     { g: 'Design', items: [['crm-design', 'Leads de design'], ['portfolio', 'Portfólio'], ['pb-design', 'Playbook de design']] },
@@ -102,7 +102,7 @@
       $('#app').innerHTML = '<div class="login"><div class="panel"><h2>Sem acesso</h2><p>Esta conta não tem permissões de administrador.</p><button class="btn ghost" id="out">Sair</button></div></div>';
       $('#out').onclick = logout; return;
     }
-    shell(); go('painel'); badges(); setInterval(badges, 60000);
+    shell(); go('painel'); run(abrirAviso); badges(); setInterval(badges, 60000);
   }
 
   function showMfa() {
@@ -169,7 +169,7 @@
     $$('#side [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === (t === 'serie' ? 'estrutura' : t)); });
     const sd = $('#side'); if (sd) sd.classList.remove('open');
     const v = $('#view'); v.innerHTML = '<p class="muted">A carregar…</p>';
-    const fn = { painel: viewPainel, contactos: viewContactos, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: viewMapa, diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, crm: () => viewCrm(arg), mensagens: viewMensagens, mestres: viewMestres, envios: () => viewEnvios(arg), whatsapp: () => viewWhatsApp(arg), 'crm-livro': () => viewCrmProduto('Judas Tem Depressão', /livro|book|judas/i), 'crm-jornada': viewLeads, agenda: viewAgenda, integracoes: viewIntegracoes, especiais: () => viewEspeciais(arg), conteudo: () => viewConteudo(arg), playbook: () => viewPlaybook(), 'pb-jornada': () => viewPlaybook(/jornada|s[eé]rie/i, 'da Jornada', 'Jornada do Criador'), 'pb-livro': () => viewPlaybook(/livro|judas/i, 'do livro', 'Livro'), 'pb-design': () => viewPlaybook(/design/i, 'de design', 'Design'), 'pb-criativa': () => viewPlaybook(/criativa/i, 'de direcção criativa', 'Direcção criativa'), 'crm-design': () => viewCrmProduto('Design', /design/i), 'crm-criativa': () => viewCrmProduto('Direcção criativa', /criativa/i), jornada: viewJornada, convites: viewConvites, historico: viewHistorico, seguranca: viewSeguranca }[t];
+    const fn = { conta: viewConta, painel: viewPainel, contactos: viewContactos, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: viewMapa, diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, crm: () => viewCrm(arg), mensagens: viewMensagens, mestres: viewMestres, envios: () => viewEnvios(arg), whatsapp: () => viewWhatsApp(arg), 'crm-livro': () => viewCrmProduto('Judas Tem Depressão', /livro|book|judas/i), 'crm-jornada': viewLeads, agenda: viewAgenda, integracoes: viewIntegracoes, especiais: () => viewEspeciais(arg), conteudo: () => viewConteudo(arg), playbook: () => viewPlaybook(), 'pb-jornada': () => viewPlaybook(/jornada|s[eé]rie/i, 'da Jornada', 'Jornada do Criador'), 'pb-livro': () => viewPlaybook(/livro|judas/i, 'do livro', 'Livro'), 'pb-design': () => viewPlaybook(/design/i, 'de design', 'Design'), 'pb-criativa': () => viewPlaybook(/criativa/i, 'de direcção criativa', 'Direcção criativa'), 'crm-design': () => viewCrmProduto('Design', /design/i), 'crm-criativa': () => viewCrmProduto('Direcção criativa', /criativa/i), jornada: viewJornada, convites: viewConvites, historico: viewHistorico, seguranca: viewSeguranca }[t];
     run(fn);
   }
 
@@ -199,7 +199,6 @@
       <div class="panel"><h3 style="margin-top:0">Funil de contactos</h3><div class="row">${byStatus}</div></div>
       <h3 class="area-h">Últimas encomendas</h3>${ordersTable(orders.slice(0, 10))}`;
     bindOrderRows();
-    window.PushUI($('#view'), chamar);
   }
 
   /* ---------- Google (Gmail e Agenda), só se houver GOOGLE_CLIENT_ID em config.js ---------- */
@@ -1338,6 +1337,21 @@
     barra.querySelector('[data-ag]').onclick = () => run(() => agir('agendar', [...marcados]));
   }
 
+  async function viewConta() {
+    const { data } = await sb.auth.getUser();
+    $('#view').innerHTML = `<h2>A minha conta</h2><div class="panel"><p>${esc(data.user?.email || '')}</p><form id="pw"><label>Nova palavra-passe<input type="password" name="p" minlength="8" required autocomplete="new-password"></label><button class="btn">Mudar palavra-passe</button></form></div><div id="pn"></div>`;
+    window.PushUI($('#pn'), chamar);
+    $('#pw').onsubmit = e => { e.preventDefault(); run(async () => { const { error } = await sb.auth.updateUser({ password: e.target.p.value }); if (error) throw error; e.target.reset(); toast('Palavra-passe alterada.'); }); };
+  }
+  async function abrirAviso() {
+    const u = new URLSearchParams(location.search), v = u.get('ver'), id = u.get('id');
+    if (!v) return;
+    history.replaceState(null, '', location.pathname);
+    if (v === 'contacts') await openContact(id);
+    else if (v === 'orders') await openOrder(id);
+    else if (v === 'agendamentos') { go('agenda'); await agenda().abrirId(id); }
+    else go(v === 'journey_entitlements' ? 'acessos' : 'mensagens');
+  }
   async function viewAgenda() { await agenda().ver(); }
 
   async function viewIntegracoes() {
@@ -1392,4 +1406,16 @@
   }
 
   boot();
+})();
+
+(function () { // arrastar para abrir e fechar o menu
+  let x, y;
+  addEventListener('touchstart', e => { x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
+  addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const s = document.querySelector('#side'), t = document.querySelector('#navtoggle');
+    if (!s || !t || innerWidth > 800) return;
+    if (s.classList.contains('open') ? dx < 0 : dx > 0 && x < 40) t.click();
+  }, { passive: true });
 })();

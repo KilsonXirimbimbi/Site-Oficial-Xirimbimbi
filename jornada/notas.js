@@ -17,7 +17,7 @@ async function carregar(cliente, quem) {
 const contar = (tipo, ref) => notas.filter(n => n.tipo === tipo && n.ref_id === String(ref)).length;
 
 /* ---------- Área de escrita ---------- */
-function abrir({ nota, tipo = 'livre', ref = null, nome = null, aoFechar } = {}) {
+function abrir({ nota, tipo = 'livre', ref = null, nome = null, aoFechar, lista } = {}) {
   if (document.querySelector('.nota-fundo')) return;
   const base = nota || { tipo, ref_id: ref == null ? null : String(ref), ref_nome: nome, titulo: '', subtitulo: '', corpo: '' };
   let id = base.id || null, sujo = false, espera = null, fila = Promise.resolve(true);
@@ -80,6 +80,15 @@ function abrir({ nota, tipo = 'livre', ref = null, nome = null, aoFechar } = {})
   fundo.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') fechar(); if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); guardar(); } };
   topo.append(botao('← Voltar', 'action', fechar), estado, botao('Guardar', 'action primary', async () => { if (vazia() && !id) { estado.textContent = 'Escreve alguma coisa primeiro.'; return; } sujo = true; await guardar(); }));
   const pe = el('div', 'nota-pe'); pe.append(palavras, botao('Apagar nota', 'link', apagar));
+  const todas = lista || notas.slice(), pos = todas.findIndex(n => n.id === id);
+  const passar = async d => { if (pos < 0 || todas.length < 2 || !await guardar()) return; const n = todas[(pos + d + todas.length) % todas.length]; remover(); abrir({ nota: notas.find(k => k.id === n.id) || n, aoFechar, lista: todas }); };
+  if (pos >= 0 && todas.length > 1) {
+    const a = botao('‹', 'action', () => passar(-1)), z = botao('›', 'action', () => passar(1));
+    a.setAttribute('aria-label', 'Nota anterior'); z.setAttribute('aria-label', 'Nota seguinte'); pe.prepend(a, z);
+    let x, y;
+    fundo.ontouchstart = e => { e.stopPropagation(); x = e.touches[0].clientX; y = e.touches[0].clientY; };
+    fundo.ontouchend = e => { e.stopPropagation(); const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2) passar(dx < 0 ? 1 : -1); };
+  }
   folha.append(topo, origem, titulo, sub, corpo, pe); fundo.append(folha); document.body.append(fundo); document.body.classList.add('nota-aberta');
   window.addEventListener('beforeunload', antesDeSair); document.addEventListener('visibilitychange', sairDaPagina);
 
@@ -118,7 +127,7 @@ function area(c, { aoAbrirOrigem } = {}) {
     lista.textContent = '';
     if (!l.length) { lista.append(el('div', 'empty', notas.length ? 'Nenhuma nota com estes filtros.' : 'Ainda não tens notas. Escreve a primeira aqui, num mapa ou numa referência da Biblioteca.')); return; }
     l.forEach(n => {
-      const a = el('article', 'card nota-cartao'), abre = botao('', 'nota-abrir', () => abrir({ nota: n, aoFechar: () => area(c, { aoAbrirOrigem }) }));
+      const a = el('article', 'card nota-cartao'), abre = botao('', 'nota-abrir', () => abrir({ nota: n, lista: l, aoFechar: () => area(c, { aoAbrirOrigem }) }));
       abre.append(el('small', '', TIPOS[n.tipo] + (n.ref_nome ? ' · ' + n.ref_nome : '')), el('strong', '', n.titulo.trim() || 'Sem título'));
       if (n.subtitulo.trim()) abre.append(el('em', '', n.subtitulo));
       abre.append(el('span', '', n.corpo.slice(0, 220)), el('time', '', dia(n.actualizado)));
