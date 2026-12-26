@@ -35,3 +35,14 @@ html body .wa{position:fixed!important;left:10px!important;right:auto!important;
 .guia div{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
 .guia button{text-align:left;padding:14px;border-radius:12px;border:1px solid #e7bd4844;background:#ffffff0d;color:#fff;font:inherit;cursor:pointer}
 .guia small{display:block;opacity:.75;margin-top:4px}
+/* v79: janela dos capítulos */
+.jan{position:fixed;inset:0;z-index:60;background:#000b;display:flex;align-items:center;justify-content:center;padding:10px}
+.jan-caixa{width:min(1100px,100%);height:min(720px,92svh);display:flex;flex-direction:column;background:#2a1800;color:#fff;border-radius:18px;border:1px solid #e7bd4866;overflow:hidden}
+.jan header,.jan footer{display:flex;align-items:center;gap:8px;padding:10px}
+.jan header span{flex:1}.jan footer{justify-content:center}
+.jan header button,.jan footer button{background:#ffffff14;border:0;border-radius:10px;color:#fff;font:inherit;padding:9px 14px;cursor:pointer}
+.jan header button[aria-pressed=true]{background:#e0a800;color:#261814;font-weight:700}
+.jan-faixa{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory}
+.jan-faixa section{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;padding:4px 18px 20px;box-sizing:border-box}
+.jan-faixa img{display:block;width:100%;height:auto;border-radius:12px;margin:12px 0}
+.nota-fundo{z-index:90!important}

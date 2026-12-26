@@ -15,7 +15,8 @@ export async function onRequestPost({ request, env }) {
   try {
     // Próximos compromissos, lidos directamente do Google (o que mudares lá aparece aqui).
     if (b.accao === 'listar') {
-      const j = await gcal(env, '?singleEvents=true&orderBy=startTime&maxResults=30&timeMin=' + encodeURIComponent(new Date().toISOString()));
+      const data = v => !isNaN(Date.parse(v)) && new Date(v).toISOString();
+      const j = await gcal(env, '?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=' + encodeURIComponent(data(b.de) || new Date().toISOString()) + (data(b.ate) ? '&timeMax=' + encodeURIComponent(data(b.ate)) : ''));
       return json({ ok: true, eventos: (j.items || []).map(e => ({ id: e.id, titulo: e.summary || '(sem título)', inicio: e.start?.dateTime || e.start?.date, fim: e.end?.dateTime || e.end?.date, convidados: (e.attendees || []).map(x => ({ email: x.email, resposta: x.responseStatus })) })) });
     }
     if (b.accao === 'cancelar') {
@@ -32,9 +33,9 @@ export async function onRequestPost({ request, env }) {
       if (choque) return json({ erro: 'Já tens «' + (choque.summary || 'sem título') + '» marcado ' + (choque.start?.dateTime ? 'em ' + new Date(choque.start.dateTime).toLocaleString('pt-PT', { timeZone: 'Africa/Luanda', dateStyle: 'short', timeStyle: 'short' }) + ' (hora de Luanda)' : 'nesse dia inteiro'), conflito: true }, 409);
     }
     const quando = { start: { dateTime: inicio.toISOString() }, end: { dateTime: fim.toISOString() } };
-    if (id) { await gcal(env, `/${id}?sendUpdates=all`, { method: 'PATCH', body: JSON.stringify(quando) }); return json({ ok: true }); }
+    if (id) { await gcal(env, `/${id}?sendUpdates=all`, { method: 'PATCH', body: JSON.stringify({ ...quando, ...(b.titulo ? { summary: String(b.titulo).slice(0, 200) } : {}) }) }); return json({ ok: true, id }); }
     const convidado = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email || '') ? b.email : null;
     const j = await gcal(env, '?sendUpdates=' + (convidado ? 'all' : 'none'), { method: 'POST', body: JSON.stringify({ summary: String(b.titulo).slice(0, 200), description: String(b.descricao || '').slice(0, 2000), ...quando, attendees: convidado ? [{ email: convidado }] : undefined }) });
-    return json({ ok: true, ligacao: j.htmlLink });
+    return json({ ok: true, id: j.id, ligacao: j.htmlLink });
   } catch (e) { return json({ erro: String(e.message) }, 500); }
 }

@@ -19,7 +19,7 @@
   const DIRS = [['entrada', 'Recebida'], ['saida', 'Enviada'], ['nota', 'Nota']];
   const DELIV = [['entrega', 'Entrega'], ['levantamento', 'Levantamento'], ['digital', 'Digital (Jornada)']];
   const NAV = [
-    { g: 'Hoje', items: [['painel', 'Resumo'], ['agenda', 'Agenda'], ['conta', 'A minha conta']] },
+    { g: 'Hoje', items: [['painel', 'Resumo'], ['visao', 'Visão geral'], ['agenda', 'Agenda'], ['conta', 'A minha conta']] },
     { g: 'A Jornada do Criador', items: [['jornada', 'Visão geral'], ['crm-jornada', 'Leads'], ['acessos', 'Membros e Acessos'], ['convites', 'Convites'], ['mestres', 'Mestres da Jornada'], ['especiais', 'Membros especiais'], ['mensagens', 'Mensagens dos membros'], ['estrutura', 'Capítulos e módulos'], ['biblioteca', 'Biblioteca Criativa'], ['mapa', 'Mapa do Criador'], ['hotmart', 'Compras na Hotmart'], ['enc-jornada', 'Compras em Angola'], ['pb-jornada', 'Playbook da Jornada']] },
     { g: 'Judas Tem Depressão', items: [['crm-livro', 'Leads do livro'], ['enc-livro', 'Pedidos do livro'], ['pb-livro', 'Playbook do livro']] },
     { g: 'Design', items: [['crm-design', 'Leads de design'], ['portfolio', 'Portfólio'], ['pb-design', 'Playbook de design']] },
@@ -169,7 +169,7 @@
     $$('#side [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === (t === 'serie' ? 'estrutura' : t)); });
     const sd = $('#side'); if (sd) sd.classList.remove('open');
     const v = $('#view'); v.innerHTML = '<p class="muted">A carregar…</p>';
-    const fn = { conta: viewConta, painel: viewPainel, contactos: viewContactos, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: viewMapa, diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, crm: () => viewCrm(arg), mensagens: viewMensagens, mestres: viewMestres, envios: () => viewEnvios(arg), whatsapp: () => viewWhatsApp(arg), 'crm-livro': () => viewCrmProduto('Judas Tem Depressão', /livro|book|judas/i), 'crm-jornada': viewLeads, agenda: viewAgenda, integracoes: viewIntegracoes, especiais: () => viewEspeciais(arg), conteudo: () => viewConteudo(arg), playbook: () => viewPlaybook(), 'pb-jornada': () => viewPlaybook(/jornada|s[eé]rie/i, 'da Jornada', 'Jornada do Criador'), 'pb-livro': () => viewPlaybook(/livro|judas/i, 'do livro', 'Livro'), 'pb-design': () => viewPlaybook(/design/i, 'de design', 'Design'), 'pb-criativa': () => viewPlaybook(/criativa/i, 'de direcção criativa', 'Direcção criativa'), 'crm-design': () => viewCrmProduto('Design', /design/i), 'crm-criativa': () => viewCrmProduto('Direcção criativa', /criativa/i), jornada: viewJornada, convites: viewConvites, historico: viewHistorico, seguranca: viewSeguranca }[t];
+    const fn = { conta: viewConta, visao: () => window.Visao({ sb, $, $$, esc, run })(), painel: viewPainel, contactos: viewContactos, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: viewMapa, diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, crm: () => viewCrm(arg), mensagens: viewMensagens, mestres: viewMestres, envios: () => viewEnvios(arg), whatsapp: () => viewWhatsApp(arg), 'crm-livro': () => viewCrmProduto('Judas Tem Depressão', /livro|book|judas/i), 'crm-jornada': viewLeads, agenda: viewAgenda, integracoes: viewIntegracoes, especiais: () => viewEspeciais(arg), conteudo: () => viewConteudo(arg), playbook: () => viewPlaybook(), 'pb-jornada': () => viewPlaybook(/jornada|s[eé]rie/i, 'da Jornada', 'Jornada do Criador'), 'pb-livro': () => viewPlaybook(/livro|judas/i, 'do livro', 'Livro'), 'pb-design': () => viewPlaybook(/design/i, 'de design', 'Design'), 'pb-criativa': () => viewPlaybook(/criativa/i, 'de direcção criativa', 'Direcção criativa'), 'crm-design': () => viewCrmProduto('Design', /design/i), 'crm-criativa': () => viewCrmProduto('Direcção criativa', /criativa/i), jornada: viewJornada, convites: viewConvites, historico: viewHistorico, seguranca: viewSeguranca }[t];
     run(fn);
   }
 
@@ -1257,15 +1257,12 @@
       const min = Number(val(f, 'minutos')) || 30, convidar = el(f, 'convidar').checked, falhas = [];
       let t = +new Date(`${val(f, 'dia')}T${val(f, 'hora')}:00+01:00`), feitos = 0;
       for (const p of pessoas) {
-        let r;
-        for (let n = 0; n < 20; n++) {
-          r = await chamar('/api/canais/agenda', { titulo: `${val(f, 'tipo')}: ${p.nome}`, inicio: new Date(t).toISOString(), minutos: min, email: convidar ? p.email : '', descricao: p.tel ? 'Telefone: ' + p.tel : '' });
-          t += min * 60000;
-          if (r.ok || !r.j.conflito) break;
-        }
-        if (r.ok) feitos++; else falhas.push(`${p.nome}: ${r.j.erro || 'erro'}`);
+        try {
+          const aviso = await agenda().gravar({ nome: p.nome, contacto: p.email || p.tel || '', assunto: val(f, 'tipo'), inicio: new Date(t).toISOString(), fim: new Date(t + min * 60000).toISOString(), estado: 'pendente' }, null, convidar ? p.email : ' ');
+          feitos++; if (aviso) falhas.push(`${p.nome}: ${aviso}`);
+        } catch (e) { falhas.push(`${p.nome}: ${e.message}`); }
+        t += min * 60000;
         $('#mv-e').textContent = `${feitos} de ${pessoas.length} marcados. ${falhas.join(' · ')}`;
-        if (!r.ok && !r.j.conflito) break;
       }
     }); };
   }

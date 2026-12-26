@@ -28,10 +28,10 @@ export async function configuracao(env) {
   return ler();
 }
 
-export async function enviarPush(env, aviso) {
+export async function enviarPush(env, aviso, para) {
   const c = await configuracao(env);
   const chave = await crypto.subtle.importKey('jwk', c.privada, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
-  const subs = (await db(env, '/rest/v1/push_subs?select=*')).j || [];
+  const subs = (await db(env, '/rest/v1/push_subs?select=*&user_id=' + (para ? 'eq.' + encodeURIComponent(para) : 'is.null'))).j || [];
   const res = await Promise.all(subs.map(async s => {
     try {
       const corpo = [{ typ: 'JWT', alg: 'ES256' }, { aud: new URL(s.endpoint).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: 'https://xirimbimbi.com' }].map(x => b64(te.encode(JSON.stringify(x)))).join('.');

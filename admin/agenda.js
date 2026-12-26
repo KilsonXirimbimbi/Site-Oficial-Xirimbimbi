@@ -20,16 +20,18 @@ window.Agenda = function ({ sb, $, $$, esc, openModal, toast, run, chamar, remar
     $('#view').innerHTML = '<h2>Agenda</h2><p class="muted">A carregar…</p>';
     const r = await sb.from('agendamentos').select('*').lt('inicio', b).gte('fim', a).order('inicio').limit(1000);
     if (r.error) { $('#view').innerHTML = `<h2>Agenda</h2><div class="panel warn">Corre database/v72.sql no Supabase. (${esc(r.error.message)})</div>`; return; }
-    const g = await chamar('/api/canais/agenda', { accao: 'listar' }).catch(() => ({ ok: false }));
-    itens = r.data.concat(g.ok ? g.j.eventos.filter(e => e.inicio >= a && new Date(e.inicio) < new Date(b)).map(e => ({ assunto: e.titulo, inicio: e.inicio, fim: e.fim, estado: 'google', g: e })) : [])
+    const g = await chamar('/api/canais/agenda', { accao: 'listar', de: a, ate: b }).catch(() => ({ ok: false }));
+    itens = r.data.concat(g.ok ? g.j.eventos.filter(e => !r.data.some(x => x.google_id === e.id) && e.inicio >= a && new Date(e.inicio) < new Date(b)).map(e => ({ assunto: e.titulo, inicio: e.inicio, fim: e.fim, estado: 'google', g: e })) : [])
       .sort((x, y) => new Date(x.inicio) - new Date(y.inicio));
     const dias = Array.from({ length: n }, (_, i) => mais(de, i)), doDia = d => itens.filter(x => dia(local(x.inicio)) === dia(d));
     const titulo = modo === 'mes' ? fmt(ref, { month: 'long', year: 'numeric' }) : modo === 'dia' ? fmt(de, { dateStyle: 'full' }) : `${fmt(de, { day: 'numeric', month: 'short' })} a ${fmt(mais(de, 6), { day: 'numeric', month: 'short', year: 'numeric' })}`;
-    const celula = d => `<div style="min-width:0;border:1px solid rgba(128,100,60,.25);padding:4px;min-height:${modo === 'mes' ? 84 : 140}px;${modo === 'mes' && d.getUTCMonth() !== ref.getUTCMonth() ? 'opacity:.45' : ''}"><button type="button" data-d="${dia(d)}" style="border:0;background:none;color:inherit;cursor:pointer;font-weight:${dia(d) === dia(local(new Date())) ? 800 : 400}">${fmt(d, modo === 'mes' ? { day: 'numeric' } : { weekday: 'short', day: 'numeric' })}</button>${doDia(d).map(botao).join('')}</div>`;
+    const celula = d => `<div data-c="${dia(d)}" style="cursor:pointer;min-width:0;border:1px solid rgba(128,100,60,.25);padding:4px;min-height:${modo === 'mes' ? 84 : 140}px;${modo === 'mes' && d.getUTCMonth() !== ref.getUTCMonth() ? 'opacity:.45' : ''}"><button type="button" data-d="${dia(d)}" style="border:0;background:none;color:inherit;cursor:pointer;font-weight:${dia(d) === dia(local(new Date())) ? 800 : 400}">${fmt(d, modo === 'mes' ? { day: 'numeric' } : { weekday: 'short', day: 'numeric' })}</button>${doDia(d).map(botao).join('')}</div>`;
     $('#view').innerHTML = `<div class="ag-barra"><h2>Agenda</h2><button class="btn" data-novo>+ Novo agendamento</button></div>
       <div class="ag-barra"><div class="ag-grupo"><button data-n="-1" aria-label="Anterior">‹</button><button data-n="0">Hoje</button><button data-n="1" aria-label="Seguinte">›</button></div><b class="ag-titulo">${titulo}</b><div class="ag-grupo">${[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(([k, t]) => `<button data-m="${k}" aria-pressed="${k === modo}">${t}</button>`).join('')}</div></div>` +
-      (modo === 'dia' ? `<div class="panel">${doDia(de).map(x => botao(x) + `<small class="muted">até ${hora(x.fim)} · ${esc(x.assunto)}</small>`).join('') || 'Sem compromissos neste dia.'}</div>`
+      (modo === 'dia' ? `<div class="panel" data-c="${dia(de)}" style="min-height:240px;cursor:pointer">${doDia(de).map(x => botao(x) + `<small class="muted">até ${hora(x.fim)} · ${esc(x.assunto)}</small>`).join('') || 'Sem compromissos neste dia.'}</div>`
         : `<div style="overflow-x:auto"><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-width:640px">${dias.map(celula).join('')}</div></div>`);
+    $$('[data-c]').forEach(x => x.onclick = e => { if (!e.target.closest('button')) form({ dia: x.dataset.c }); });
+    if (!g.ok) $('#view').insertAdjacentHTML('beforeend', `<div class="panel warn">A agenda Google não está a aparecer: ${esc(g.j?.erro || 'sem ligação')}</div>`);
     $$('[data-novo]').forEach(x => x.onclick = () => form({ dia: dia(ref) }));
     $$('[data-m]').forEach(x => x.onclick = () => { modo = x.dataset.m; run(ver); });
     $$('[data-d]').forEach(x => x.onclick = () => { ref = new Date(x.dataset.d + 'T00:00:00Z'); modo = 'dia'; run(ver); });
@@ -64,11 +66,23 @@ window.Agenda = function ({ sb, $, $$, esc, openModal, toast, run, chamar, remar
         if (k.data.length && !confirm(`Já tens ${k.data[0].nome} a essa hora. Guardar na mesma?`)) return;
       }
       const linha = { nome: v.nome, contacto: v.contacto, assunto: v.assunto, inicio: ini.toISOString(), fim: fim.toISOString(), estado: v.estado, notas: v.notas };
-      const r = await (ed ? sb.from('agendamentos').update(linha).eq('id', c.id) : sb.from('agendamentos').insert(linha));
-      if (r.error) throw r.error;
-      $('#modal').hidden = true; toast('Guardado.'); ref = local(ini); await ver();
+      const aviso = await gravar(linha, ed ? c : null);
+      $('#modal').hidden = true; toast(aviso || 'Guardado.', !!aviso); ref = local(ini); await ver();
     }); };
   }
+  // Grava na base e replica no Google. A base é a fonte: se o Google falhar, o compromisso fica.
+  async function gravar(linha, antes, email) {
+    const r = await (antes ? sb.from('agendamentos').update(linha).eq('id', antes.id) : sb.from('agendamentos').insert(linha)).select().single();
+    if (r.error) throw r.error;
+    const n = r.data, gid = n.google_id;
+    if (n.estado === 'cancelado' && !gid) return '';
+    const corpo = n.estado === 'cancelado' ? { accao: 'cancelar', id: gid } : { id: gid, titulo: `${n.assunto}: ${n.nome}`, inicio: n.inicio, minutos: Math.round((new Date(n.fim) - new Date(n.inicio)) / 6e4), email: email || n.contacto, descricao: n.notas, forcar: true };
+    const g = await chamar('/api/canais/agenda', corpo).catch(e => ({ ok: false, j: { erro: e.message } }));
+    if (!g.ok) return 'Guardado no painel, mas não no Google: ' + (g.j.erro || 'erro');
+    const novo = n.estado === 'cancelado' ? null : g.j.id || gid;
+    if (novo !== gid) { const u = await sb.from('agendamentos').update({ google_id: novo }).eq('id', n.id); if (u.error) return 'Guardado, mas corre database/v76.sql.'; }
+    return '';
+  }
   async function abrirId(id) { const r = await sb.from('agendamentos').select('*').eq('id', id).single(); if (r.error) throw r.error; form(r.data); }
-  return { ver, form, abrirId };
+  return { ver, form, abrirId, gravar };
 };
