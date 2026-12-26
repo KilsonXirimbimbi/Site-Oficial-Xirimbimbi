@@ -1,5 +1,6 @@
 // Envia UMA mensagem a UM destinatário por UM canal e regista o resultado.
 import { json, config, db, exigirAdmin, tokenGoogle, numeroWa } from './_comum.js';
+import { email } from '../../_lib/envio.js';
 
 const LIMITES = { 'image/jpeg': 5, 'image/png': 5, 'video/mp4': 16, 'video/3gpp': 16, 'audio/aac': 16, 'audio/mp4': 16, 'audio/mpeg': 16, 'audio/amr': 16, 'audio/ogg': 16, 'application/pdf': 100 };
 const MB = 1048576, LIMITE_EMAIL = 18 * MB;
@@ -25,6 +26,11 @@ async function destinatario(env, tipo, id) {
 }
 
 async function porEmail(env, d) {
+  if (env.RESEND_API_KEY) {
+    const r = await email(env, d.para, d.assunto || 'Mensagem de Xirimbimbi', d.texto || '', d.ficheiro && { filename: d.ficheiro.nome, content: b64(d.ficheiro.bytes) });
+    if (!r.ok) throw new Error(r.motivo);
+    return {};
+  }
   const token = await tokenGoogle(env);
   const msg = mime({ de: config(env).gDe, para: d.para, assunto: d.assunto || 'Mensagem de Xirimbimbi', texto: d.texto, ficheiro: d.ficheiro });
   const r = await fetch('https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'message/rfc822' }, body: msg });

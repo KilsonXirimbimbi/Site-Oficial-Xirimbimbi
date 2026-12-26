@@ -20,7 +20,7 @@
   const DELIV = [['entrega', 'Entrega'], ['levantamento', 'Levantamento'], ['digital', 'Digital (Jornada)']];
   const NAV = [
     { g: 'Hoje', items: [['painel', 'Resumo'], ['agenda', 'Agenda']] },
-    { g: 'A Jornada do Criador', items: [['jornada', 'Visão geral'], ['crm-jornada', 'Leads'], ['acessos', 'Alunos e acessos'], ['convites', 'Convites'], ['cupoes', 'Cupões'], ['mestres', 'Mestres'], ['especiais', 'Membros especiais'], ['mensagens', 'Mensagens dos membros'], ['estrutura', 'Capítulos e módulos'], ['biblioteca', 'Biblioteca Criativa'], ['mapa', 'Mapa do Criador'], ['hotmart', 'Compras na Hotmart'], ['enc-jornada', 'Compras em Angola'], ['pb-jornada', 'Playbook da Jornada']] },
+    { g: 'A Jornada do Criador', items: [['jornada', 'Visão geral'], ['crm-jornada', 'Leads'], ['acessos', 'Membros e Acessos'], ['convites', 'Convites'], ['cupoes', 'Cupões'], ['mestres', 'Mestres'], ['especiais', 'Membros especiais'], ['mensagens', 'Mensagens dos membros'], ['estrutura', 'Capítulos e módulos'], ['biblioteca', 'Biblioteca Criativa'], ['mapa', 'Mapa do Criador'], ['hotmart', 'Compras na Hotmart'], ['enc-jornada', 'Compras em Angola'], ['pb-jornada', 'Playbook da Jornada']] },
     { g: 'Judas Tem Depressão', items: [['crm-livro', 'Leads do livro'], ['enc-livro', 'Pedidos do livro'], ['pb-livro', 'Playbook do livro']] },
     { g: 'Design', items: [['crm-design', 'Leads de design'], ['portfolio', 'Portfólio'], ['pb-design', 'Playbook de design']] },
     { g: 'Direcção criativa', items: [['crm-criativa', 'Leads de direcção criativa'], ['pb-criativa', 'Playbook de direcção criativa']] },
@@ -257,7 +257,7 @@
   }
   function openContactForm() {
     openModal(`<h2>Novo contacto</h2><form id="f">${contactFormHtml({})}<button class="btn" type="submit">Guardar</button></form>`);
-    $('#f').addEventListener('submit', e => { e.preventDefault(); run(async () => { const r = await q(sb.from('contacts').insert(readContact(e.target)).select('id').single()); toast('Contacto criado.'); closeModal(); go('contactos'); openContact(r.id); }); });
+    $('#f').addEventListener('submit', e => { e.preventDefault(); run(async () => { const n = readContact(e.target); if (!n.name && !n.email && !n.phone) return toast('Preenche pelo menos um: nome, e-mail ou telefone.', true); const r = await q(sb.from('contacts').insert(n).select('id').single()); toast('Contacto criado.'); closeModal(); go('contactos'); openContact(r.id); }); });
   }
   async function openContact(id) {
     const [c, inter, ords] = await Promise.all([
@@ -269,30 +269,18 @@
     const dia = new Date(Date.now() + 864e5).toISOString().slice(0, 10).replace(/-/g, '');
     const cal = `<button type="button" class="btn ghost" id="agendar">Follow-up</button>`;
     openModal(`<h2>${esc(c.name || 'Contacto')}</h2><p class="muted small">Criado em ${dt(c.created_at)} · ${wa} ${cal}</p>
-      <form id="f">${contactFormHtml(c)}<button class="btn" type="submit">Guardar alterações</button></form>
+      <div class="panel">${[['Nome', c.name], ['E-mail', c.email], ['Telefone', c.phone], ['Entrada', dt(c.created_at)], ['Origem', c.origin], ['Grupos', (c.tags || []).map(t => ({ mestre: 'Mestre', especial: 'Membro especial', jornada: 'Jornada', natal: 'Lista de Natal' })[t] || t).join(', ')], ['Comportamento', c.comportamento]].filter(x => x[1]).map(([k, v]) => `<p><b>${k}:</b> ${esc(v)}</p>`).join('')}</div>
+      <details><summary>Editar informações</summary><form id="f">${contactFormHtml(c)}<button class="btn" type="submit">Guardar alterações</button></form></details>
       <h3>Encomendas</h3>${ords.length ? `<div class="wrap-x"><table><tbody>${ords.map(o => `<tr class="click" data-o="${o.id}"><td>${esc(o.ref)}</td><td>${esc((o.products || {}).name)}</td><td>${pill(ORDER_ST, o.status)}</td><td>${kz(o.amount_kz)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Sem encomendas.</p>'}
       <p><button class="btn ghost" id="neword">Nova encomenda para este contacto</button></p>
-      <h3>Responder</h3><form id="fr" class="panel"><label>Enviar por<select name="canal">${opts([['email','E-mail'+(c.email?'':' (sem e-mail)')],['whatsapp','WhatsApp'+(c.phone?'':' (sem telefone)')]], c.email ? 'email' : 'whatsapp')}</select></label><label>Assunto (só e-mail)<input name="assunto" maxlength="150"></label><label>Mensagem<textarea name="texto" rows="4" maxlength="4000"></textarea></label><label>Modelo aprovado do WhatsApp (só para iniciar conversa)<input name="modelo" placeholder="nome_do_modelo"></label><label>Foto, vídeo, áudio ou documento (só WhatsApp)<input name="ficheiro" type="file" accept="image/jpeg,image/png,video/mp4,video/3gpp,audio/aac,audio/mp4,audio/mpeg,audio/amr,audio/ogg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt"></label><button class="btn" type="submit">Enviar</button> <button class="btn ghost" type="button" id="gmail" hidden>Enviar pelo meu Gmail</button><p id="fr-estado" role="status"></p></form>
+      <h3>Comunicação</h3><div id="cm-ficha"></div>
       <h3>Conversas e notas</h3><form id="fi"><div class="grid2"><label>Canal<select name="channel">${opts(CHANNELS, 'whatsapp')}</select></label><label>Tipo<select name="direction">${opts(DIRS, 'nota')}</select></label></div>
       <label>Registo<textarea name="body" required maxlength="4000"></textarea></label><button class="btn" type="submit">Adicionar ao histórico</button></form>
       <div class="tl">${inter.map(i => `<p><small>${dt(i.created_at)} · ${esc(label(CHANNELS, i.channel))} · ${esc(label(DIRS, i.direction))}</small><br>${esc(i.body).replace(/\n/g, '<br>')}</p>`).join('') || '<p class="muted">Sem registos.</p>'}</div>`);
-    run(() => playbookNa($('#fr [name="texto"]'), [areaDe(c), inter.filter(i => i.direction === 'entrada').map(i => i.body)[0] || '', c.comportamento || ''].join(' ')));
+    run(async () => { await compor([id], c.email ? 'email' : 'whatsapp', $('#cm-ficha')); await playbookNa($('#cm-ficha [name="texto"]'), areaDe(c)); });
     $('#f').addEventListener('submit', e => { e.preventDefault(); run(async () => { await q(sb.from('contacts').update(readContact(e.target)).eq('id', id)); toast('Guardado.'); if (tab === 'contactos') go('contactos'); }); });
     $('#fi').addEventListener('submit', e => { e.preventDefault(); run(async () => { await q(sb.from('interactions').insert({ contact_id: id, channel: val(e.target, 'channel'), direction: val(e.target, 'direction'), body: val(e.target, 'body'), author: user.id })); await q(sb.from('contacts').update({ last_contact_at: new Date().toISOString() }).eq('id', id)); toast('Registado.'); openContact(id); }); });
-    const fr = $('#fr'), estado = $('#fr-estado');
-    fr.addEventListener('submit', e => { e.preventDefault(); run(async () => {
-      const b = $('button[type=submit]', fr); b.disabled = true; estado.textContent = 'A enviar…';
-      let corpo = { contacto: id, canal: val(fr, 'canal'), assunto: val(fr, 'assunto'), texto: val(fr, 'texto'), modelo: val(fr, 'canal') === 'whatsapp' ? val(fr, 'modelo') : '' };
-      const anexo = $('[name="ficheiro"]', fr).files[0];
-      if (anexo) { const f = new FormData(); Object.entries(corpo).forEach(([n, v]) => f.append(n, v || '')); f.append('ficheiro', anexo); corpo = f; }
-      const { ok, j } = await chamar('/api/enviar-mensagem', corpo);
-      b.disabled = false; if (!ok) { estado.textContent = 'Não enviada. ' + (j.erro || ''); return; }
-      await q(sb.from('contacts').update({ last_contact_at: new Date().toISOString() }).eq('id', id)); toast('Mensagem enviada.'); openContact(id); }); });
-    if (cfg.GOOGLE_CLIENT_ID) {
-      const gm = $('#gmail'); gm.hidden = !c.email;
-      gm.onclick = () => run(async () => { if (!val(fr, 'texto')) { estado.textContent = 'Escreve a mensagem.'; return; } await gmailEnviar(c.email, val(fr, 'assunto') || 'Mensagem de Xirimbimbi', val(fr, 'texto')); await q(sb.from('interactions').insert({ contact_id: id, channel: 'email', direction: 'saida', body: val(fr, 'texto'), author: user.id })); toast('Enviada pelo Gmail.'); openContact(id); });
-      const ag = $('#agendar'); if (ag) ag.onclick = e => { e.preventDefault(); marcar(c); };
-    }
+    const ag = $('#agendar'); if (ag) ag.onclick = e => { e.preventDefault(); marcar(c); };
     $('#neword').addEventListener('click', () => run(() => openNewOrder(id)));
     $$('tr[data-o]', $('#modal-body')).forEach(tr => tr.addEventListener('click', () => run(() => openOrder(tr.dataset.o))));
   }
@@ -750,7 +738,7 @@
 
 
   /* ======================================================================
-     v13.1 — Pessoas e acessos, Estrutura da Jornada, Diagnóstico, Pedidos
+     v13.1 — Membros e Acessos, Estrutura da Jornada, Diagnóstico, Pedidos
      ====================================================================== */
   const authHeader = async () => { const { data } = await sb.auth.getSession(); return { Authorization: 'Bearer ' + data.session.access_token }; };
   const api = async (path, opts = {}) => {
@@ -789,7 +777,7 @@
   }
 
   async function viewAcessos() {
-    $('#view').innerHTML = `<h2>Pessoas e acessos</h2><p class="muted">Quem pode entrar na área da Jornada do Criador. Usa o formulário para adicionar alguém (compra fora do site, oferta, convidado).</p>
+    $('#view').innerHTML = `<h2>Membros e Acessos</h2><p class="muted">Quem pode entrar na área da Jornada do Criador. Usa o formulário para adicionar alguém (compra fora do site, oferta, convidado).</p>
       <div class="panel"><h3 style="margin-top:0">Adicionar pessoa</h3><form id="fg"><div class="grid2"><label>Nome<input name="name" autocomplete="off"></label><label>E-mail<input name="email" type="email" required autocomplete="off"></label><label>Telefone (opcional, guarda também nos contactos)<input name="phone" autocomplete="off"></label></div>
       <label class="chk"><input type="checkbox" name="send" checked> Enviar à pessoa o e-mail para definir a palavra-passe e entrar</label>
       <button class="btn" type="submit">Adicionar e dar acesso</button>
@@ -841,9 +829,9 @@
     if (!S.series_link) todo.push('O cartão da série ainda não tem a ligação da Hotmart.');
     if (!S.series_image) todo.push('O cartão da série ainda não tem imagem de pré-visualização.');
     if (!pubN(lib)) todo.push('A Biblioteca Criativa não tem nenhuma referência publicada.');
-    if (!ents.some(e => e.status === 'active')) todo.push('Ainda ninguém tem acesso activo. Adiciona pessoas em Pessoas e acessos.');
+    if (!ents.some(e => e.status === 'active')) todo.push('Ainda ninguém tem acesso activo. Adiciona pessoas em Membros e Acessos.');
     $('#view').innerHTML = `<h2>Organização: A Jornada do Criador</h2><p class="muted">É exactamente esta a ordem que o participante encontra: a série e o Capítulo 1, depois a Biblioteca Criativa e o Mapa do Criador.</p>
-      <div class="bar"><button class="btn ghost" data-go="serie">Série</button><button class="btn ghost" data-go="biblioteca">Biblioteca Criativa</button><button class="btn ghost" data-go="mapa">Mapa do Criador</button><button class="btn ghost" data-go="acessos">Pessoas e acessos</button><button class="btn ghost" data-go="enc-jornada">Vendas em Angola</button><button class="btn ghost" data-go="crm">Leads</button><a class="btn" href="../jornada/?preview=1" target="_blank" rel="noopener">Ver como o participante vê</a></div>
+      <div class="bar"><button class="btn ghost" data-go="serie">Série</button><button class="btn ghost" data-go="biblioteca">Biblioteca Criativa</button><button class="btn ghost" data-go="mapa">Mapa do Criador</button><button class="btn ghost" data-go="acessos">Membros e Acessos</button><button class="btn ghost" data-go="enc-jornada">Vendas em Angola</button><button class="btn ghost" data-go="crm">Leads</button><a class="btn" href="../jornada/?preview=1" target="_blank" rel="noopener">Ver como o participante vê</a></div>
       ${todo.length ? `<div class="panel warn"><b>Falta para a área ficar completa:</b><ul>${todo.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '<div class="panel note">Tudo o essencial está preenchido.</div>'}
       <div class="tree"><div class="node"><h3>1. A Série ${S.series_link ? pubPill(true) : pubPill(false)}</h3><p class="muted small">${esc(S.series_title || 'A Série')} ${S.series_image ? ' · com imagem' : ' · sem imagem'}${S.series_link ? ' · com ligação' : ' · sem ligação'}</p><button class="btn ghost" data-go="serie">Editar a série</button></div>
       ${chs.length ? chs.map((c, i) => `<div class="node"><h3>Capítulo ${i + 1}: ${esc(c.title)} ${pubPill(c.published)}</h3>${mods.filter(m => m.chapter_id === c.id).map(m => `<p class="sub">${esc(m.title)} ${pubPill(m.published)}</p>`).join('') || '<p class="sub muted">Sem módulos.</p>'}<p class="muted small">Mapa deste capítulo: ${pubN(els.filter(x => x.chapter_id === c.id))} elementos publicados de ${els.filter(x => x.chapter_id === c.id).length}.</p><button class="btn ghost" data-go="serie" data-arg="${c.id}">Editar capítulo</button></div>`).join('') : '<div class="node"><p class="muted">Ainda não há capítulos.</p></div>'}
@@ -932,7 +920,7 @@
     const l = membros.map(m => ({ m, c: cs.get(String(m.email || '').toLowerCase()) })).filter(x => x.c);
     todos.filter(c => (c.tags || []).includes(tag) && !l.some(x => x.c.id === c.id)).forEach(c => l.push({ m: { inscrito: c.created_at }, c }));
     $('#view').innerHTML = `<h2>${titulo}</h2><p class="muted small">${l.length} pessoa(s)</p>
-      <form class="panel" id="novo-p"><h3>Adicionar pessoa</h3><div class="grid2"><label>Nome<input name="name" required></label><label>E-mail<input name="email" type="email"></label><label>Telefone (WhatsApp)<input name="phone" inputmode="tel"></label></div><button class="btn">Adicionar</button></form>
+      <form class="panel" id="novo-p"><h3>Adicionar pessoa</h3><div class="grid2"><label>Nome<input name="name"></label><label>E-mail<input name="email" type="email"></label><label>Telefone (WhatsApp)<input name="phone" inputmode="tel"></label></div><button class="btn">Adicionar</button></form>
       <div class="bar"><input type="search" id="fj-q" placeholder="Procurar nome, e-mail ou telefone"></div>
       <div id="fj-l">${l.map(({ m, c }) => `<div class="panel" data-t="${esc([c.name, c.email, c.phone].join(' ').toLowerCase())}"><strong>${esc(c.name || 'Sem nome')}</strong><p class="muted small">${esc(c.email || 'sem e-mail')} · ${esc(c.phone || 'sem telefone')} · ${m.user_id ? esc(m.compras) + ' compra(s)' : 'adicionado à mão'} · ${dt(m.inscrito)}</p><button type="button" class="btn ghost" data-ficha="${esc(c.id)}">Abrir ficha</button>${m.cria ? ` <button type="button" class="btn ghost" data-tirar="${esc(m.user_id)}">Retirar de Mestre</button>` : ''}</div>`).join('') || '<p class="muted">Ainda sem pessoas. Adiciona acima.</p>'}</div>`;
     $('#novo-p').onsubmit = e => { e.preventDefault(); run(async () => {
@@ -1174,6 +1162,36 @@
       }
     }); };
   }
+  // Compositor único: ficha (um contacto) e listas (vários). E-mail pelo Resend, WhatsApp pela API da Meta.
+  async function compor(ids, canal, caixa) {
+    let gente = ids.length ? await q(sb.from('contacts').select('id,name,email,phone,consent_marketing').in('id', ids)) : [];
+    if (!caixa) { openModal('<h2>Enviar mensagem</h2><div id="cm"></div>'); caixa = $('#cm'); }
+    caixa.innerHTML = `<details open><summary data-n></summary><div data-g></div></details><form class="panel"><label>Conteúdo<select name="tipo"><option value="">Texto</option><option value="image/jpeg,image/png">Imagem</option><option value="audio/aac,audio/mp4,audio/mpeg,audio/amr,audio/ogg">Áudio</option><option value="video/mp4,video/3gpp">Vídeo</option></select></label><div data-f hidden><input type="file" name="ficheiro"> <button type="button" class="btn ghost" data-rec hidden>Gravar áudio</button> <span data-r></span></div><label>Canal<select name="canal"><option value="email">E-mail</option><option value="whatsapp">WhatsApp</option><option value="ambos">Ambos</option></select></label><label>Assunto (e-mail)<input name="assunto" value="Uma mensagem de Xirimbimbi" maxlength="150"></label><label>Mensagem ({nome} vira o nome da pessoa)<textarea name="texto" rows="8" maxlength="3800">Olá, {nome}.\n\n\n\nCom toda a satisfação,\nXirimbimbi</textarea></label><label>Modelo aprovado do WhatsApp (fora das 24 horas)<input name="modelo"></label><button class="btn">Enviar mensagem</button> <button type="button" class="btn ghost" data-ag>Agendar follow-up</button><div data-e role="status"></div></form>`;
+    const f = $('form', caixa), file = f.elements.ficheiro, rec = $('[data-rec]', f), out = $('[data-e]', f); let gravado = null, chave = crypto.randomUUID();
+    f.elements.canal.value = canal || 'email';
+    const lista = () => { $('[data-n]', caixa).textContent = gente.length + ' destinatário(s)'; $('[data-g]', caixa).innerHTML = gente.map(c => `<p>${esc([c.name, c.email, c.phone].filter(Boolean).join(' · '))}${c.consent_marketing ? '' : ' <small class="muted">· sem consentimento para campanhas</small>'} <button type="button" class="btn ghost" data-x="${esc(c.id)}">Retirar</button></p>`).join(''); $$('[data-x]', caixa).forEach(b => b.onclick = () => { gente = gente.filter(c => String(c.id) !== b.dataset.x); lista(); }); };
+    lista();
+    f.elements.tipo.onchange = () => { const t = f.elements.tipo.value; $('[data-f]', f).hidden = !t; file.accept = t; file.value = ''; gravado = null; $('[data-r]', f).textContent = ''; rec.hidden = !(t.startsWith('audio') && window.MediaRecorder && MediaRecorder.isTypeSupported('audio/mp4')); };
+    let mr; rec.onclick = () => run(async () => { if (mr?.state === 'recording') return mr.stop(); const s = await navigator.mediaDevices.getUserMedia({ audio: true }), partes = []; mr = new MediaRecorder(s, { mimeType: 'audio/mp4' }); mr.ondataavailable = e => partes.push(e.data); mr.onstop = () => { s.getTracks().forEach(t => t.stop()); gravado = new File(partes, 'audio.m4a', { type: 'audio/mp4' }); rec.textContent = 'Gravar de novo'; $('[data-r]', f).textContent = 'Áudio gravado.'; }; mr.start(); rec.textContent = 'Parar'; });
+    $('[data-ag]', f).onclick = () => run(async () => marcarVarios(await pessoasContacto(gente.map(c => c.id))));
+    f.onsubmit = e => { e.preventDefault(); run(async () => {
+      const esc_ = val(f, 'canal'), canais = esc_ === 'ambos' ? ['email', 'whatsapp'] : [esc_], anexo = f.elements.tipo.value ? (gravado || file.files[0]) : null, texto = val(f, 'texto'), modelo = val(f, 'modelo');
+      if (!gente.length) return toast('Não há destinatários.', true);
+      if (f.elements.tipo.value && !anexo) return toast('Junta o ficheiro.', true);
+      if (!confirm(`Enviar a ${gente.length} pessoa(s) por ${canais.join(' e ')}?`)) return;
+      const b = $('button:not([type])', f); b.disabled = true; out.textContent = '';
+      for (const c of gente) for (const canal of canais) {
+        const msg = texto.replace(/\{nome\}/g, (c.name || '').split(' ')[0] || 'meu cria'), d = new FormData();
+        const campos = canal === 'email' ? { canal, contacto: c.id, assunto: val(f, 'assunto'), texto: msg, assinado: '1' } : { canal, tipo: 'contacto', id: c.id, chave, texto: msg, modelo };
+        Object.entries(campos).forEach(([k, v]) => d.append(k, v)); if (anexo) d.append('ficheiro', anexo);
+        const falta = canal === 'email' ? !c.email && 'sem e-mail' : !c.phone && 'sem telefone';
+        const r = falta ? null : await chamar(canal === 'email' ? '/api/enviar-mensagem' : '/api/canais/enviar', d);
+        const ok = r && r.ok && (canal === 'email' || r.j.estado === 'enviado');
+        out.insertAdjacentHTML('beforeend', `<p>${esc(c.name || c.email || c.phone)} · ${canal}: ${ok ? 'enviado' : 'não enviado, ' + esc(falta || r.j.erro || 'erro')}</p>`);
+      }
+      b.disabled = false; chave = crypto.randomUUID();
+    }); };
+  }
   const pessoasContacto = async ids => ids.length ? (await q(sb.from('contacts').select('id,name,email,phone').in('id', ids))).map(c => ({ nome: c.name || c.email || c.phone, email: c.email, tel: c.phone })) : [];
   // Barra única de todas as listas de pessoas: escolher uma, várias ou todas e enviar ou agendar.
   function barraMassa(caixa, itens, chaveDe, fonte = 'contacto', pessoasDe = pessoasContacto, op = {}) {
@@ -1185,7 +1203,8 @@
     const agir = async (accao, chaves) => {
       if (!chaves.length) return toast('Selecciona pelo menos uma pessoa.', true);
       if (accao === 'agendar') return marcarVarios(await pessoasDe(chaves));
-      go('envios', { fonte, ids: op.contactos ? await op.contactos(chaves) : chaves, canal: accao });
+      if (fonte !== 'contacto') return go('envios', { fonte, ids: chaves, canal: accao });
+      await compor(op.contactos ? await op.contactos(chaves) : chaves, accao);
     };
     const botao = (texto, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.textContent = texto; b.onclick = e => { e.preventDefault(); e.stopPropagation(); run(fn); }; return b; };
     (op.extra || []).forEach(([texto, fn]) => barra.append(botao(texto, async () => { if (!marcados.size) return toast('Selecciona pelo menos uma pessoa.', true); await fn([...marcados]); })));

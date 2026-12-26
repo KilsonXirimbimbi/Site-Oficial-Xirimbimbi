@@ -6,7 +6,7 @@ export async function onRequestPost({ request, env }) {
   let dados = {}, ficheiro = null;
   if ((request.headers.get('Content-Type') || '').startsWith('multipart/')) {
     const f = await request.formData();
-    dados = Object.fromEntries(['canal', 'contacto', 'assunto', 'texto', 'modelo'].map(n => [n, String(f.get(n) || '')]));
+    dados = Object.fromEntries(['canal', 'contacto', 'assunto', 'texto', 'modelo', 'assinado'].map(n => [n, String(f.get(n) || '')]));
     const x = f.get('ficheiro'); if (x && x.size) ficheiro = x;
   } else dados = await request.json().catch(() => ({}));
   const { canal, contacto, assunto, texto, modelo } = dados;
@@ -14,11 +14,11 @@ export async function onRequestPost({ request, env }) {
   if (!texto?.trim() && !modelo && !ficheiro) return erro('Escreve a mensagem ou escolhe um ficheiro');
   let tipo = null;
   if (ficheiro) {
-    if (canal !== 'whatsapp') return erro('Ficheiros só podem seguir pelo WhatsApp');
+    if (canal === 'email' && ficheiro.size > 18 * 1048576) return erro('Anexo acima de 18 MB (limite para e-mail).');
     tipo = tipoDeMedia(ficheiro.type);
-    if (!tipo) return erro(`Tipo de ficheiro não aceite pelo WhatsApp: ${ficheiro.type || 'desconhecido'}`);
+    if (canal === 'whatsapp' && !tipo) return erro(`Tipo de ficheiro não aceite pelo WhatsApp: ${ficheiro.type || 'desconhecido'}`);
     const max = tipo === 'image' ? 5 : 16;
-    if (ficheiro.size > max * 1048576) return erro(`Ficheiro demasiado grande. Máximo ${max} MB para este tipo.`);
+    if (canal === 'whatsapp' && ficheiro.size > max * 1048576) return erro(`Ficheiro demasiado grande. Máximo ${max} MB para este tipo.`);
   }
   const [c] = await (await fetch(`${env.SUPABASE_URL}/rest/v1/contacts?id=eq.${encodeURIComponent(contacto)}&select=id,email,phone`, { headers: cab(env) })).json().catch(() => []);
   if (!c) return erro('Contacto não encontrado', 404);
@@ -26,7 +26,9 @@ export async function onRequestPost({ request, env }) {
   if (canal === 'email') {
     if (!c.email) return erro('Este contacto não tem e-mail');
     destino = c.email;
-    const e = await email(env, destino, assunto?.trim() || 'Mensagem de Xirimbimbi', assinar(texto.trim()));
+    const bl = await fetch(`${env.SUPABASE_URL}/rest/v1/comunicacao_bloqueios?select=destino&canal=eq.email&destino=eq.${encodeURIComponent(destino.toLowerCase())}`, { headers: cab(env) });
+    if (bl.ok && (await bl.json()).length) return erro('Esta pessoa pediu para não receber mensagens.', 403);
+    const e = await email(env, destino, assunto?.trim() || 'Mensagem de Xirimbimbi', dados.assinado ? texto.trim() : assinar(String(texto || '').trim()), ficheiro && { filename: ficheiro.name, content: await base64(ficheiro) });
     if (!e.ok) return erro(e.motivo, 502);
   } else {
     destino = String(c.phone || '').replace(/\D/g, '');
@@ -66,3 +68,5 @@ function tipoDeMedia(m) {
   if (['application/pdf', 'text/plain', 'application/msword', 'application/vnd.ms-excel', 'application/vnd.ms-powerpoint'].includes(m) || m?.startsWith('application/vnd.openxmlformats-officedocument.')) return 'document';
   return null;
 }
+
+async function base64(f) { const b = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }
