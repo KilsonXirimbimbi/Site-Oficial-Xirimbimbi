@@ -1,0 +1,18 @@
+/* Movimento suave e orgânico. Carregado em último lugar em todas as páginas. */
+:root{--suave:cubic-bezier(.22,.8,.24,1)}
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.45s;animation-timing-function:var(--suave)}
+/* Botões: respondem devagar ao rato e cedem um pouco ao toque. */
+button,.btn,.action,.xbtn,[role=button]{transition-property:transform,scale,background-color,border-color,color,box-shadow,filter,opacity!important;transition-duration:.45s!important;transition-timing-function:var(--suave)!important}
+button:not(:disabled):active,.btn:active,.action:active,.xbtn:active,[role=button]:active{scale:.975;transition-duration:.12s!important}
+/* Carregamento: respiração lenta em vez de piscar ou abanar. */
+@keyframes respira{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:.9;transform:scale(1)}}
+.wait-mark i{animation:respira 1.8s ease-in-out infinite!important}
+.wait-mark i:nth-child(2){animation-delay:.22s!important}
+.wait-mark i:nth-child(3){animation-delay:.44s!important}
+@keyframes chega{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+.wait,.loading,#content.entra,#view>*{animation:chega .6s var(--suave) both}
+@media(prefers-reduced-motion:reduce){
+ @view-transition{navigation:none}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}

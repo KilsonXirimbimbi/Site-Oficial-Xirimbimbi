@@ -1095,15 +1095,37 @@
 
   const ORIGEM_ESPECIAL = { manual: 'Adicionado à mão', mestre: '', 'mestre-cupao': 'Entrou pelo cupão', indicacao: 'Trouxe compras por indicação', 'lista-natal': 'Veio da lista de Natal' };
   async function viewEspeciais(abrirCupoes) {
-    const [linhas, { membros }] = await Promise.all([q(sb.from('membros_especiais').select('contact_id,desde,origem,contacts(*)').order('desde', { ascending: false }).limit(5000)), contasEFichas()]);
+    const [linhas, { membros }] = await Promise.all([q(sb.from('membros_especiais').select('*,contacts(*)').order('desde', { ascending: false }).limit(5000)), contasEFichas()]);
     const conta = new Map(membros.filter(m => m.email).map(m => [m.email.toLowerCase(), m]));
     const pessoas = linhas.filter(x => x.contacts).map(x => { const m = conta.get(String(x.contacts.email || '').toLowerCase());
-      return { c: x.contacts, desde: x.desde, user_id: m && m.user_id, notas: [m && m.cria ? 'Mestre da Jornada' : '', ORIGEM_ESPECIAL[x.origem], m && Number(m.compras) ? m.compras + ' compra(s) indicada(s)' : ''] }; });
+      return { c: x.contacts, desde: x.desde, user_id: m && m.user_id, notas: [m && m.cria ? 'Mestre da Jornada' : '', ORIGEM_ESPECIAL[x.origem], x.natal_enviado_em ? 'Natal enviado' : x.natal_falha ? 'Natal falhou' : '', m && Number(m.compras) ? m.compras + ' compra(s) indicada(s)' : ''] }; });
     $('#view').innerHTML = `<h2>Membros especiais</h2><p class="muted small">${pessoas.length} pessoa(s), das mais recentes para as mais antigas.</p>
       <form class="panel" id="novo-p"><h3 style="margin-top:0">Adicionar pessoa</h3><div class="grid2"><label>Nome<input name="name"></label><label>E-mail<input name="email" type="email"></label><label>Telefone (WhatsApp)<input name="phone" inputmode="tel"></label></div><button class="btn">Adicionar</button></form>
+      <div class="bar" id="natal" hidden><button type="button" class="btn" id="natal-enviar"></button><span class="muted small" id="natal-info" role="status"></span></div>
       <div id="lm-caixa"></div>
       <details id="cupoes"${abrirCupoes ? ' open' : ''}><summary>Cupões</summary><div id="cupoes-corpo"></div></details>`;
     listaMembros($('#lm-caixa'), pessoas, 'Ainda sem pessoas. Adiciona acima.');
+    // Cupão de Natal: vai para os Membros especiais, sem lista à parte. Precisa do v70.sql.
+    if (linhas.length && 'natal_enviado_em' in linhas[0]) {
+      const comMail = linhas.filter(x => x.contacts?.email), porEnviar = comMail.filter(x => !x.natal_enviado_em && !x.natal_falha).length, falhados = comMail.filter(x => !x.natal_enviado_em && x.natal_falha).length;
+      const b = $('#natal-enviar'), info = $('#natal-info'), semMail = linhas.length - comMail.length;
+      $('#natal').hidden = false; b.textContent = `Enviar cupão de Natal (${porEnviar + falhados} por enviar)`; b.disabled = !(porEnviar + falhados);
+      info.textContent = semMail ? `${semMail} sem e-mail: envia por «Enviar mensagem» e «Juntar cupão».` : '';
+      b.onclick = () => run(async () => {
+        if (!confirm(`Enviar o cupão de Natal por e-mail a ${porEnviar + falhados} membro(s) especial(is)?`)) return;
+        b.disabled = true; let total = 0, repetir = falhados > 0, problema = '';
+        for (;;) {
+          info.textContent = `A enviar… ${total} enviado(s).`;
+          const r = await chamar('/api/enviar-natal', { repetirFalhas: repetir }); repetir = false;
+          if (!r.ok) { problema = r.j.erro || 'erro'; break; }
+          total += r.j.enviados;
+          if (r.j.falhas.length) { problema = `${r.j.falhas[0].email}: ${r.j.falhas[0].motivo}`; break; }
+          if (!r.j.restantes || !r.j.enviados) break;
+        }
+        await viewEspeciais();
+        toast(problema ? `${total} enviado(s). Parou: ${problema}` : `${total} enviado(s).`, !!problema);
+      });
+    }
     $('#novo-p').onsubmit = e => { e.preventDefault(); run(async () => {
       const f = e.target, email = val(f, 'email').toLowerCase(), phone = val(f, 'phone'), name = val(f, 'name');
       if (!email && !phone) return toast('Indica o e-mail ou o telefone.', true);

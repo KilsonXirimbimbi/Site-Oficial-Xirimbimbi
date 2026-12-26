@@ -162,6 +162,7 @@ body{background:#2a1800!important}
 .cat-menu button:hover{border-color:#e7bd48}
 .cat-menu svg{width:34px;height:34px;fill:none;stroke:#e7bd48;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .cat-menu strong{font:400 1.7rem/1 'Bebas Neue',Impact,sans-serif}.cat-menu small{color:#d0c0b1}
+.shell .cat-bar button{display:inline-flex;align-items:center;gap:8px}.cat-bar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .cat-bar{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
 .shell .cat-bar button{flex:none;border:1px solid #76502a;background:none;color:#f7f4ef;padding:9px 16px}
 .shell .cat-bar button.active{background:#e7bd48;color:#2a1800;border-color:#e7bd48;font-weight:700}

@@ -89,6 +89,9 @@ export async function onRequestPost({ request, env }) {
       // Se foi esta compra que fez a pessoa Mestre, o estatuto também sai. 404 = v69 por correr.
       const undone = await rest(env, 'rpc/mestre_anular', { method: 'POST', body: { p_transacao: ref } });
       if (!undone.ok && undone.status !== 404) throw new Error('anulacao_mestre_falhou');
+      // A compra devolvida deixa de contar para quem a indicou.
+      const fora = await rest(env, 'indicacoes', { method: 'PATCH', query: `?transacao=eq.${encodeURIComponent(transaction)}`, body: { valida: false } });
+      if (!fora.ok && fora.status !== 404) throw new Error('anulacao_indicacao_falhou');
       await mark('processado', event);
       return json({ ok: true });
     }
@@ -134,6 +137,19 @@ export async function onRequestPost({ request, env }) {
       const m = await rest(env, 'rpc/mestre_por_compra', { method: 'POST', body: { p_user: userId, p_email: email, p_name: buyerName, p_cupao: coupon, p_transacao: ref } });
       mestreFalhou = !m.ok && m.status !== 404;
     }
+    // Contagem por indicação: o código de quem partilhou vem no «sck» da ligação.
+    // Repetir o aviso não conta duas vezes (a transacção é única). 404 = função por instalar.
+    const sck = String((data.purchase && data.purchase.origin && data.purchase.origin.sck) || '').trim();
+    let contagemFalhou = false;
+    if (sck) {
+      const c = await rest(env, 'rpc/registar_indicacao', { method: 'POST', body: { p_codigo: sck, p_email: email, p_transacao: transaction, p_valida: true } });
+      contagemFalhou = !c.ok && c.status !== 404;
+    }
+    // Cupão pessoal usado nesta compra: fica marcado como gasto.
+    if (/^[A-Za-z0-9_-]{2,60}$/.test(coupon)) {
+      const u = await rest(env, 'cupoes_pessoais', { method: 'PATCH', query: `?codigo=ilike.${encodeURIComponent(coupon.replace(/_/g, '\\_'))}`, body: { usado: true } });
+      if (!u.ok && u.status !== 404) contagemFalhou = true;
+    }
     // Envia o e-mail de acesso. Se falhar, o evento fica em "erro" e a Hotmart volta a tentar
     // (a concessão acima é idempotente, por isso repetir é seguro).
     await sendAccessEmail(env, { email, actionLink: link.link, name: buyerName, kind: invited ? 'invite' : 'existing' });
@@ -147,6 +163,7 @@ export async function onRequestPost({ request, env }) {
       }
     } catch (_) {}
     if (mestreFalhou) throw new Error('registo_mestre_falhou'); // o acesso já está dado; a Hotmart repete o aviso
+    if (contagemFalhou) throw new Error('registo_contagem_falhou');
     await mark('processado', invited ? 'convidado' : 'acesso_concedido');
     return json({ ok: true });
   } catch (e) {

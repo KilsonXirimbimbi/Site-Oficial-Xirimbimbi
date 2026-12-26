@@ -101,6 +101,8 @@ function render(){
  document.getElementById('member-toggle').onclick=()=>setMenu(!menuOpen);
  document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{section=b.dataset.section==='temporadas'?'inicio':b.dataset.section;activeChapter=null;libCat=null;render();window.scrollTo(0,0);});
  const c=document.getElementById('content');
+ // A entrada suave só acontece quando se muda de página, não a cada actualização.
+ const vista=section+'|'+(activeChapter||'')+'|'+(libCat||'');if(vista!==vistaAnterior){vistaAnterior=vista;c.classList.add('entra');}
  if(section==='inicio')home(c);
  else if(section==='mapa')mapView(c);
  else if(section==='notas')window.XiriNotas.area(c,{aoAbrirOrigem:abrirOrigem});
@@ -183,19 +185,17 @@ function mapChapter(c,id){
 const ICONS={filmes:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 12h4M17 12h4"/>',series:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="m8 3 4 4 4-4"/>',reels:'<rect x="6" y="3" width="12" height="18" rx="3"/><path d="m10 9 5 3-5 3z"/>',livros:'<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14"/>',musica:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',artes_plasticas:'<path d="M12 3a9 9 0 1 0 0 18c2 0 2-1.5 1.3-2.5-.8-1.3 0-2.5 1.700-2.5H18a3 3 0 0 0 3-3c0-5.500-4-10-9-10z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.500" r="1"/>',outras:'<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>'};
 const svg=(d,cls='')=>`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const STAR='<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>';
-let libCat=null;
+let libCat=null,vistaAnterior='';
 function libraryView(c,onlyFav){
  const items=library.filter(x=>!onlyFav||favorites.includes(x.id));
  const cat=x=>x.category||'outras';
  const keys=[...new Set([...Object.keys(CATS),...items.map(cat)])].filter(k=>!onlyFav||items.some(x=>cat(x)===k));
- if(libCat&&!keys.includes(libCat))libCat=null;
  const name=k=>CATS[k]||k;
  const title=`<h1>${onlyFav?'Os teus favoritos':'Biblioteca Criativa'}</h1>`;
- if(!libCat){
-  c.innerHTML=`${title}${keys.length?`<p>Escolhe o tipo de referência.</p><nav class="cat-menu" aria-label="Tipos de referência">${keys.map(k=>{const n=items.filter(x=>cat(x)===k).length;return `<button data-action="cat:${esc(k)}">${svg(ICONS[k]||ICONS.outras)}<strong>${esc(name(k))}</strong><small>${n===1?'1 referência':n+' referências'}</small></button>`;}).join('')}</nav>`:empty('Ainda não guardaste favoritos.')}`;
-  return;
- }
- c.innerHTML=`${title}<nav class="cat-bar" aria-label="Tipos de referência"><button data-action="cat:">Todos os tipos</button>${keys.map(k=>`<button data-action="cat:${esc(k)}" class="${k===libCat?'active':''}" aria-pressed="${k===libCat}">${esc(name(k))}</button>`).join('')}</nav><div class="toolbar"><input id="search" type="search" placeholder="Pesquisar em ${esc(name(libCat))}" aria-label="Pesquisar em ${esc(name(libCat))}"></div><div class="grid" id="library-grid"></div>`;
+ if(!keys.length){c.innerHTML=title+empty('Ainda não guardaste favoritos.');return;}
+ // Sem tela de entrada: abre logo o primeiro tipo que tem referências.
+ if(!keys.includes(libCat))libCat=keys.find(k=>items.some(x=>cat(x)===k))||keys[0];
+ c.innerHTML=`${title}<nav class="cat-bar" aria-label="Tipos de referência">${keys.map(k=>`<button data-action="cat:${esc(k)}" class="${k===libCat?'active':''}" aria-pressed="${k===libCat}">${svg(ICONS[k]||ICONS.outras)}<span>${esc(name(k))}</span></button>`).join('')}</nav><div class="toolbar"><input id="search" type="search" placeholder="Pesquisar em ${esc(name(libCat))}" aria-label="Pesquisar em ${esc(name(libCat))}"></div><div class="grid" id="library-grid"></div>`;
  const draw=()=>{const term=document.getElementById('search').value.toLowerCase();const found=items.filter(x=>cat(x)===libCat&&[x.title,x.author,x.description,x.analysis,(x.tags||[]).join(' ')].join(' ').toLowerCase().includes(term));document.getElementById('library-grid').innerHTML=found.length?found.map(x=>{const fav=favorites.includes(x.id);return `<article class="card" data-ref="${esc(x.id)}">${x.image_url?`<img class="lib-img" src="${safeUrl(x.image_url)}" alt="${esc(x.image_alt||x.title)}">`:''}<h3>${esc(x.title)}</h3>${x.author?`<p class="muted">${esc(x.author)}</p>`:''}<p>${esc(x.description||'')}</p>${x.analysis?`<details><summary>Ver análise</summary><p>${esc(x.analysis)}</p></details>`:''}<div class="row"><button class="action fav${fav?' on':''}" data-action="favorite:${x.id}" aria-pressed="${fav}">${svg(STAR)}${fav?'Guardado':'Guardar'}</button>${x.link_url?`<a class="link" href="${safeUrl(x.link_url)}" target="_blank" rel="noopener">Abrir referência</a>`:''}</div></article>`;}).join(''):empty(term?'Nada encontrado com essa pesquisa.':'Ainda não há referências neste tipo.');};
  const comNotas=()=>{draw();if(!window.XiriNotas)return;document.querySelectorAll('#library-grid [data-ref]').forEach(a=>{const x=library.find(i=>String(i.id)===a.dataset.ref);if(x)a.append(window.XiriNotas.barra('biblioteca',x.id,x.title,comNotas,verNotas));});};
  document.getElementById('search').oninput=comNotas;comNotas();
@@ -275,15 +275,28 @@ function farewellView(){
   if(wa)location.href=wa;};
 }
 
+// Muda só o botão, sem redesenhar a página. O erro mostra o motivo dado pelo Supabase.
+const aGuardar=new Set();
+async function favoritar(id){
+ if(aGuardar.has(id))return;aGuardar.add(id);
+ const tinha=favorites.some(x=>String(x)===id);
+ const {error}=tinha?await sb.from('library_favorites').delete().eq('library_item_id',id).eq('user_id',user.id):await sb.from('library_favorites').insert({library_item_id:id,user_id:user.id});
+ aGuardar.delete(id);
+ if(error&&error.code!=='23505'){alert((tinha?'Não foi possível retirar o favorito. ':'Não foi possível guardar o favorito. ')+'Motivo: '+(error.message||error.code||'desconhecido'));return;}
+ favorites=favorites.filter(x=>String(x)!==id);if(!tinha)favorites.push(id);
+ if(section==='favoritos'){render();return;}
+ const b=document.querySelector(`[data-action="favorite:${CSS.escape(id)}"]`);if(!b)return;
+ b.classList.toggle('on',!tinha);b.setAttribute('aria-pressed',String(!tinha));b.innerHTML=svg(STAR)+(tinha?'Guardar':'Guardado');
+}
 async function action(a){
  if(a==='logout'){loading('A fechar a tua sessão. Até já, cria.');await sb.rpc('libertar_sessao');await sb.auth.signOut({scope:'local'});authView();return;}
  if(a.startsWith('temporada:')){const n=Number(a.slice(10));openSeason=openSeason===n?null:n;render();return;}
- if(a.startsWith('cat:')){libCat=a.slice(4)||null;render();window.scrollTo(0,0);return;}
+ if(a.startsWith('cat:')){libCat=a.slice(4)||null;render();return;}
  if(a==='biblioteca')libCat=null;
  if(a==='mapa'||a==='biblioteca'){section=a;activeChapter=null;render();return;}
  if(a.startsWith('chapter:')){chapterView(a.slice(8));return;}
  if(a.startsWith('mapchapter:')){activeChapter=a.slice(11);section='mapa';render();return;}
- if(a.startsWith('favorite:')){const id=a.slice(9);if(favorites.includes(id)){const {error}=await sb.from('library_favorites').delete().eq('library_item_id',id).eq('user_id',user.id);if(error)alert('Não foi possível actualizar os favoritos.');else favorites=favorites.filter(x=>x!==id);}else{const {error}=await sb.from('library_favorites').insert({library_item_id:id,user_id:user.id});if(error)alert('Não foi possível guardar o favorito.');else favorites.push(id);}render();}
+ if(a.startsWith('favorite:'))await favoritar(a.slice(9));
 }
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[role=button][data-action]')){e.preventDefault();e.target.click();}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b){e.preventDefault();action(b.dataset.action).catch(err=>{console.error(err);alert('Não foi possível concluir esta operação.');});}});
