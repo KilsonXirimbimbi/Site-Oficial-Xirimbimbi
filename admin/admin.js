@@ -19,10 +19,14 @@
   const DIRS = [['entrada', 'Recebida'], ['saida', 'Enviada'], ['nota', 'Nota']];
   const DELIV = [['entrega', 'Entrega'], ['levantamento', 'Levantamento'], ['digital', 'Digital (Jornada)']];
   const NAV = [
-    { g: 'Dia a dia', items: [['painel', 'Resumo'], ['contactos', 'Contactos'], ['envios', 'Enviar mensagens'], ['agenda', 'Agenda'], ['whatsapp', 'WhatsApp'], ['playbook', 'Playbook']] },
-    { g: 'Judas Tem Depressão', items: [['crm-livro', 'Leads do livro'], ['enc-livro', 'Pedidos do livro']] },
-    { g: 'A Jornada do Criador', items: [['crm-jornada', 'Leads da Jornada'], ['acessos', 'Alunos e acessos'], ['enc-jornada', 'Compras em Angola']] },
-    { g: 'Mais opções', mais: true, items: [['mensagens', 'Mensagens da área de membros'], ['crm', 'CRM por origem'], ['mestres', 'Mestres'], ['especiais', 'Membros especiais'], ['estrutura', 'Conteúdo da Jornada'], ['produtos', 'Produtos'], ['hotmart', 'Compras da Hotmart'], ['cupoes', 'Cupões'], ['conteudo', 'Imagens e textos do site'], ['portfolio', 'Portfólio de Design'], ['integracoes', 'Integrações'], ['diag', 'Diagnóstico'], ['historico', 'Histórico'], ['seguranca', 'Segurança e 2FA']] }
+    { g: 'Hoje', items: [['painel', 'Resumo'], ['agenda', 'Agenda']] },
+    { g: 'A Jornada do Criador', items: [['jornada', 'Visão geral'], ['crm-jornada', 'Leads'], ['acessos', 'Alunos e acessos'], ['convites', 'Convites'], ['cupoes', 'Cupões'], ['mestres', 'Mestres'], ['especiais', 'Membros especiais'], ['mensagens', 'Mensagens dos membros'], ['estrutura', 'Capítulos e módulos'], ['biblioteca', 'Biblioteca Criativa'], ['mapa', 'Mapa do Criador'], ['hotmart', 'Compras na Hotmart'], ['enc-jornada', 'Compras em Angola'], ['pb-jornada', 'Playbook da Jornada']] },
+    { g: 'Judas Tem Depressão', items: [['crm-livro', 'Leads do livro'], ['enc-livro', 'Pedidos do livro'], ['pb-livro', 'Playbook do livro']] },
+    { g: 'Design', items: [['crm-design', 'Leads de design'], ['portfolio', 'Portfólio'], ['pb-design', 'Playbook de design']] },
+    { g: 'Direcção criativa', items: [['crm-criativa', 'Leads de direcção criativa'], ['pb-criativa', 'Playbook de direcção criativa']] },
+    { g: 'Comunicação', items: [['contactos', 'Todos os contactos'], ['crm', 'Contactos por origem'], ['envios', 'Enviar mensagens'], ['whatsapp', 'WhatsApp'], ['playbook', 'Playbook geral']] },
+    { g: 'O meu site', items: [['conteudo', 'Imagens e textos'], ['produtos', 'Produtos e preços']] },
+    { g: 'Sistema', items: [['integracoes', 'Integrações'], ['diag', 'Diagnóstico'], ['historico', 'Histórico'], ['seguranca', 'Segurança e 2FA']] }
   ];
   let ordKind = 'book';
   const label = (list, c) => (list.find(x => x[0] === c) || [c, c])[1];
@@ -119,7 +123,7 @@
 
   function shell() {
     $('#app').innerHTML = `<header class="top"><button class="btn ghost" id="navtoggle" aria-expanded="false" aria-controls="side">Menu</button><span class="brand">XIRIMBIMBI</span><span class="spacer"></span></header>
-      <div class="layout"><nav class="side" id="side" aria-label="Secções do painel">${NAV.map(g => { const bts = g.items.map(([k, l]) => `<button data-tab="${k}">${l}</button>`).join(''); return g.mais ? `<details><summary class="side-h" style="cursor:pointer">${g.g}</summary>${bts}</details>` : `<p class="side-h">${g.g}</p>${bts}`; }).join('')}</nav><main id="view"></main></div>`;
+      <div class="layout"><nav class="side" id="side" aria-label="Secções do painel">${NAV.map(g => `<p class="side-h">${g.g}</p>${g.items.map(([k, l]) => `<button data-tab="${k}">${l}</button>`).join('')}`).join('')}<p class="side-h">A minha conta</p><button id="tosite">Voltar ao site</button><button id="out">Sair</button></nav><main id="view"></main></div>`;
     $('#out').onclick = logout;
     $('#tosite').onclick = () => { location.href = '/'; };
     const closeMenu = () => { $('#side').classList.remove('open'); $('#navtoggle').setAttribute('aria-expanded', 'false'); };
@@ -158,10 +162,10 @@
     if (t === 'mensagens') { try { localStorage.setItem('visto:apoio', new Date().toISOString()); } catch {} }
     try { localStorage.setItem('visto:' + t, new Date().toISOString()); } catch {}
     const bola = $(`#side [data-tab="${t}"] .bola`); if (bola) { bola.hidden = true; bola.textContent = ''; if (![...$$('#side .bola')].some(x => !x.hidden)) { const m = $('#navtoggle .bola'); if (m) m.hidden = true; } }
-    $$('#side [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === (['serie', 'biblioteca', 'mapa'].includes(t) ? 'estrutura' : t)); });
+    $$('#side [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === (t === 'serie' ? 'estrutura' : t)); });
     const sd = $('#side'); if (sd) sd.classList.remove('open');
     const v = $('#view'); v.innerHTML = '<p class="muted">A carregar…</p>';
-    const fn = { painel: viewPainel, contactos: viewContactos, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: viewMapa, diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, cupoes: viewCupoes, crm: () => viewCrm(arg), mensagens: viewMensagens, mestres: viewMestres, envios: () => viewEnvios(arg), whatsapp: () => viewWhatsApp(arg), 'crm-livro': () => viewCrmProduto('Judas Tem Depressão', /livro|book|judas/i), 'crm-jornada': () => viewCrmProduto('A Jornada do Criador', /jornada|hotmart|s[eé]rie/i), agenda: viewAgenda, integracoes: viewIntegracoes, especiais: viewEspeciais, conteudo: () => viewConteudo(arg), playbook: viewPlaybook, historico: viewHistorico, seguranca: viewSeguranca }[t];
+    const fn = { painel: viewPainel, contactos: viewContactos, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: viewMapa, diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, cupoes: viewCupoes, crm: () => viewCrm(arg), mensagens: viewMensagens, mestres: viewMestres, envios: () => viewEnvios(arg), whatsapp: () => viewWhatsApp(arg), 'crm-livro': () => viewCrmProduto('Judas Tem Depressão', /livro|book|judas/i), 'crm-jornada': () => viewCrmProduto('A Jornada do Criador', /jornada|hotmart|s[eé]rie/i), agenda: viewAgenda, integracoes: viewIntegracoes, especiais: viewEspeciais, conteudo: () => viewConteudo(arg), playbook: () => viewPlaybook(), 'pb-jornada': () => viewPlaybook(/jornada|s[eé]rie/i, 'da Jornada', 'Jornada do Criador'), 'pb-livro': () => viewPlaybook(/livro|judas/i, 'do livro', 'Livro'), 'pb-design': () => viewPlaybook(/design/i, 'de design', 'Design'), 'pb-criativa': () => viewPlaybook(/criativa/i, 'de direcção criativa', 'Direcção criativa'), 'crm-design': () => viewCrmProduto('Design', /design/i), 'crm-criativa': () => viewCrmProduto('Direcção criativa', /criativa/i), jornada: viewJornada, convites: viewConvites, historico: viewHistorico, seguranca: viewSeguranca }[t];
     run(fn);
   }
 
@@ -516,12 +520,13 @@
   }
 
   /* ---------- Playbook ---------- */
-  async function viewPlaybook() {
-    const rows = await q(sb.from('playbook').select('*').order('sort').order('title'));
-    $('#view').innerHTML = `<h2>Playbook</h2><p class="muted small">Respostas e procedimentos que podes copiar e adaptar. Não são enviados automaticamente. Em «Pagamento por referência» usa {ref}, {referencia} e {valor}.</p><div class="bar"><input id="pb-q" type="search" placeholder="Pesquisar respostas"><select id="pb-c"><option value="">Todas as categorias</option>${[...new Set(rows.map(r => r.category))].map(c => `<option>${esc(c)}</option>`).join('')}</select><button class="btn" id="new">Nova resposta</button></div>${rows.map(r => `<div class="panel" data-pb="${r.id}"><div class="row"><b>${esc(r.title)}</b><span class="pill">${esc(r.category)}</span>${r.active ? '' : '<span class="pill cancelado">Inactiva</span>'}</div><div class="msgbox">${esc(r.body)}</div><button class="btn ghost" data-copy="${r.id}">Copiar</button> <button class="btn ghost" data-edit="${r.id}">Editar</button></div>`).join('')}`;
+  async function viewPlaybook(re, nomeArea, categoria) {
+    const rows = (await q(sb.from('playbook').select('*').order('sort').order('title'))).filter(r => !re || re.test(r.category));
+    $('#view').innerHTML = `<h2>Playbook ${nomeArea || 'geral'}</h2><p class="muted small">Respostas e procedimentos que podes copiar e adaptar. Não são enviados automaticamente. Em «Pagamento por referência» usa {ref}, {referencia} e {valor}.</p><div class="bar"><input id="pb-q" type="search" placeholder="Pesquisar respostas"><select id="pb-c"><option value="">Todas as categorias</option>${[...new Set(rows.map(r => r.category))].map(c => `<option>${esc(c)}</option>`).join('')}</select><button class="btn" id="new">Nova resposta</button></div>${rows.map(r => `<div class="panel" data-pb="${r.id}"><div class="row"><b>${esc(r.title)}</b><span class="pill">${esc(r.category)}</span>${r.active ? '' : '<span class="pill cancelado">Inactiva</span>'}</div><div class="msgbox">${esc(r.body)}</div><button class="btn ghost" data-copy="${r.id}">Copiar</button> <button class="btn ghost" data-edit="${r.id}">Editar</button></div>`).join('')}`;
     const form = r => `<form id="f"><div class="grid2"><label>Título<input name="title" required value="${esc(r.title)}"></label><label>Categoria (produto, serviço ou assunto)<input name="category" required list="pb-cats" value="${esc(r.category)}"><datalist id="pb-cats"><option>Jornada do Criador</option><option>Livro</option><option>Design</option><option>Direcção criativa</option><option>Apoio técnico</option><option>Vendas</option></datalist></label><label>Identificador<input name="slug" required pattern="[a-z0-9-]+" value="${esc(r.slug)}"></label><label>Ordem<input name="sort" type="number" value="${r.sort || 0}"></label></div><label>Texto<textarea name="body" required style="min-height:140px">${esc(r.body)}</textarea></label><label><input type="checkbox" name="active" ${r.active !== false ? 'checked' : ''} style="width:auto"> Activa</label><button class="btn" type="submit">Guardar</button></form>`;
     const save = id => e => { e.preventDefault(); run(async () => { const f = e.target, row = { title: val(f, 'title'), category: val(f, 'category'), slug: val(f, 'slug'), sort: Number(val(f, 'sort') || 0), body: el(f, 'body').value, active: val(f, 'active') }; await q(id ? sb.from('playbook').update(row).eq('id', id) : sb.from('playbook').insert(row)); toast('Guardado.'); closeModal(); go('playbook'); }); };
-    const produtos = (await q(sb.from('products').select('name'))).map(p => p.name);
+    const produtos = (await q(sb.from('products').select('name'))).map(p => p.name).filter(n => !re || re.test(n));
+    if (categoria && !produtos.length) produtos.push(categoria);
     const atalhos = document.createElement('div'); atalhos.className = 'panel';
     atalhos.innerHTML = '<p><b>Playbook por produto ou oferta</b></p>';
     produtos.forEach(nome => {
@@ -535,7 +540,7 @@
       atalhos.append(b);
     });
     $('#view .bar').before(atalhos);
-    $('#new').addEventListener('click', () => { openModal('<h2>Nova resposta</h2>' + form({})); $('#f').addEventListener('submit', save(null)); });
+    $('#new').addEventListener('click', () => { openModal('<h2>Nova resposta</h2>' + form({ category: categoria })); $('#f').addEventListener('submit', save(null)); });
     $$('[data-edit]').forEach(b => b.addEventListener('click', () => { const r = rows.find(x => x.id === b.dataset.edit); openModal('<h2>Editar resposta</h2>' + form(r)); $('#f').addEventListener('submit', save(r.id)); }));
     const filtrar = () => { const t = semAcentos($('#pb-q').value), c = $('#pb-c').value; $$('[data-pb]').forEach(d => { const r = rows.find(x => String(x.id) === d.dataset.pb); d.hidden = !((!c || r.category === c) && (!t || semAcentos(r.title + ' ' + r.body).includes(t))); }); };
     $('#pb-q').oninput = filtrar; $('#pb-c').onchange = filtrar;
@@ -978,6 +983,21 @@
   }
 
   // Um CRM por produto sobre a mesma tabela de contactos: a mesma pessoa pode estar em vários, sem duplicar.
+  const tabela = (cab, linhas) => linhas.length ? `<div class="wrap-x"><table><thead><tr>${cab.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${linhas.map(l => `<tr>${l.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="muted">Ainda sem registos.</p>';
+  async function viewJornada() {
+    const [ac, leads, enc] = await Promise.all([soft(sb.from('journey_entitlements').select('status').limit(1000)), soft(sb.from('contacts').select('origin,tags').limit(1000)), soft(sb.from('orders').select('status,payment_status,products!inner(kind)').eq('products.kind', 'journey').limit(1000))]);
+    const n = (l, f) => l ? l.filter(f).length : '—';
+    const cartoes = [['acessos', 'Alunos activos', n(ac, a => a.status === 'active')], ['acessos', 'Acessos suspensos ou revogados', n(ac, a => a.status !== 'active')], ['crm-jornada', 'Leads', n(leads, c => /jornada|hotmart|s[eé]rie/i.test((c.tags || []).join(' ') + ' ' + (c.origin || '')))], ['enc-jornada', 'Compras em Angola por pagar', n(enc, o => ['pendente', 'referencia_enviada'].includes(o.payment_status) && o.status !== 'cancelado')]];
+    $('#view').innerHTML = `<h2>A Jornada do Criador</h2><div class="grid2">${cartoes.map(([t, l, v]) => `<button type="button" class="panel" data-ir="${t}" style="text-align:left;cursor:pointer;color:inherit;font:inherit"><span class="muted small">${l}</span><br><b style="font-size:2rem">${v}</b></button>`).join('')}</div>`;
+    $$('#view [data-ir]').forEach(b => b.onclick = () => go(b.dataset.ir));
+  }
+  async function viewConvites() {
+    const [cv, ind, cp, pf] = await Promise.all([soft(sb.from('convites').select('*').order('criado', { ascending: false }).limit(500)), soft(sb.from('indicacoes').select('*').order('criada', { ascending: false }).limit(500)), soft(sb.from('cupoes_pessoais').select('*').order('expira', { ascending: false }).limit(500)), soft(sb.from('profiles').select('id,email'))]);
+    const quem = id => ((pf || []).find(p => p.id === id) || {}).email || '—';
+    const falhou = [cv, ind, cp].includes(null) ? '<div class="panel warn">Parte dos dados não pôde ser lida. Vê o Diagnóstico.</div>' : '';
+    $('#view').innerHTML = `<h2>Convites da Jornada</h2>${falhou}<h3>Códigos de convite</h3>${tabela(['E-mail', 'Código', 'Criado'], (cv || []).map(c => [c.email, c.codigo, dt(c.criado)]))}<h3>Compras feitas por convite</h3>${tabela(['Quem convidou', 'Quem comprou', 'Válida', 'Data'], (ind || []).map(i => [quem(i.referrer), i.email, i.valida ? 'Sim' : 'Não', dt(i.criada)]))}<h3>Cupões pessoais</h3>${tabela(['Pessoa', 'Código', 'Desconto', 'Expira', 'Usado'], (cp || []).map(c => [quem(c.user_id), c.codigo, c.percentagem + '%', dt(c.expira), c.usado ? 'Sim' : 'Não']))}`;
+  }
+
   async function viewCrmProduto(nome, regra) {
     const l = (await q(sb.from('contacts').select('id,name,email,phone,origin,status,tags,created_at').order('created_at', { ascending: false }).limit(1000)))
       .filter(c => regra.test((c.tags || []).join(' ') + ' ' + (c.origin || '')));
