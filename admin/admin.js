@@ -199,6 +199,7 @@
       <div class="panel"><h3 style="margin-top:0">Funil de contactos</h3><div class="row">${byStatus}</div></div>
       <h3 class="area-h">Últimas encomendas</h3>${ordersTable(orders.slice(0, 10))}`;
     bindOrderRows();
+    window.PushUI($('#view'), chamar);
   }
 
   /* ---------- Google (Gmail e Agenda), só se houver GOOGLE_CLIENT_ID em config.js ---------- */
@@ -1222,7 +1223,10 @@
   }
 
   // Um só formulário para marcar qualquer coisa, a partir de qualquer ecrã do painel. Hora de Luanda.
+  let ag;
+  const agenda = () => ag || (ag = window.Agenda({ sb, $, $$, esc, openModal, toast, run, chamar, remarcarGoogle: e => marcar({}, e) }));
   function marcar(c = {}, evento) {
+    if (!evento) return agenda().form({ nome: c.nome, email: c.email, tel: c.tel || c.phone });
     const amanha = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
     openModal(`<h2>${evento ? 'Remarcar' : 'Agendar'}</h2><form id="mk">
       ${evento ? `<p>${esc(evento.titulo)}</p>` : `<label>Tipo<select name="tipo">${['Follow-up', 'Chamada', 'Reunião', 'Tarefa'].map(t => `<option>${t}</option>`).join('')}</select></label><label>Com quem ou o quê<input name="nome" required maxlength="150" value="${esc(c.name || '')}"></label><label>E-mail (recebe o convite)<input name="email" type="email" value="${esc(c.email || '')}"></label><label>Telefone<input name="tel" value="${esc(c.phone || '')}"></label>`}
@@ -1334,17 +1338,7 @@
     barra.querySelector('[data-ag]').onclick = () => run(() => agir('agendar', [...marcados]));
   }
 
-  async function viewAgenda() {
-    $('#view').innerHTML = '<h2>Agenda</h2><p><button class="btn" id="ag-novo">Novo agendamento</button></p><div id="ag-l"><p class="muted">A carregar…</p></div>';
-    $('#ag-novo').onclick = () => marcar();
-    const { ok, j } = await chamar('/api/canais/agenda', { accao: 'listar' });
-    const caixa = $('#ag-l'); if (!caixa) return;
-    if (!ok) { caixa.innerHTML = `<div class="panel warn">${esc(j.erro || 'Não foi possível ler a agenda.')}</div>`; return; }
-    const resp = { accepted: 'confirmou', declined: 'recusou', tentative: 'talvez', needsAction: 'sem resposta' };
-    caixa.innerHTML = j.eventos.map((e, i) => `<div class="panel"><p><strong>${esc(e.titulo)}</strong><br><span class="muted small">${dt(e.inicio)}${e.convidados.map(x => ' · ' + esc(x.email) + ' (' + (resp[x.resposta] || '') + ')').join('')}</span></p><button class="btn ghost" data-re="${i}">Remarcar</button> <button class="btn ghost" data-ca="${i}">Cancelar</button></div>`).join('') || '<p class="muted">Sem compromissos marcados.</p>';
-    $$('[data-re]').forEach(b => b.onclick = () => marcar({}, j.eventos[b.dataset.re]));
-    $$('[data-ca]').forEach(b => b.onclick = () => run(async () => { if (!confirm('Cancelar este compromisso e avisar os convidados?')) return; const r = await chamar('/api/canais/agenda', { accao: 'cancelar', id: j.eventos[b.dataset.ca].id }); if (!r.ok) return toast(r.j.erro || 'Não cancelado.', true); await viewAgenda(); }));
-  }
+  async function viewAgenda() { await agenda().ver(); }
 
   async function viewIntegracoes() {
     $('#view').innerHTML = '<h2>Integrações</h2><p class="muted">A verificar…</p>';
