@@ -19,14 +19,10 @@
   const DIRS = [['entrada', 'Recebida'], ['saida', 'Enviada'], ['nota', 'Nota']];
   const DELIV = [['entrega', 'Entrega'], ['levantamento', 'Levantamento'], ['digital', 'Digital (Jornada)']];
   const NAV = [
-    { g: 'Hoje', items: [['painel', 'Resumo']] },
-    { g: 'Mensagens e contactos', items: [['mensagens', 'Minhas mensagens'], ['contactos', 'Mensagens e contactos'], ['crm', 'CRM por origem'], ['playbook', 'Playbook']] },
-    { g: 'Comunicação', items: [['whatsapp', 'WhatsApp'], ['envios', 'Envios e campanhas'], ['agenda', 'Agenda'], ['integracoes', 'Integrações']] },
-    { g: 'Judas Tem Depressão', items: [['crm-livro', 'CRM do livro'], ['enc-livro', 'Pedidos do livro']] },
-    { g: 'A Jornada do Criador', items: [['crm-jornada', 'CRM da Jornada'], ['mestres', 'Mestres'], ['especiais', 'Membros especiais'], ['estrutura', 'Organização'], ['acessos', 'Pessoas e acessos'], ['enc-jornada', 'Compras em Angola']] },
-    { g: 'Vendas e produtos', items: [['produtos', 'Produtos'], ['hotmart', 'Compras da Hotmart'], ['cupoes', 'Cupões']] },
-    { g: 'O meu site', items: [['conteudo', 'Imagens e textos'], ['portfolio', 'Portfólio de Design']] },
-    { g: 'Sistema', items: [['diag', 'Diagnóstico'], ['historico', 'Histórico'], ['seguranca', 'Segurança e 2FA']] }
+    { g: 'Dia a dia', items: [['painel', 'Resumo'], ['contactos', 'Contactos'], ['envios', 'Enviar mensagens'], ['agenda', 'Agenda'], ['whatsapp', 'WhatsApp'], ['playbook', 'Playbook']] },
+    { g: 'Judas Tem Depressão', items: [['crm-livro', 'Leads do livro'], ['enc-livro', 'Pedidos do livro']] },
+    { g: 'A Jornada do Criador', items: [['crm-jornada', 'Leads da Jornada'], ['acessos', 'Alunos e acessos'], ['enc-jornada', 'Compras em Angola']] },
+    { g: 'Mais opções', mais: true, items: [['mensagens', 'Mensagens da área de membros'], ['crm', 'CRM por origem'], ['mestres', 'Mestres'], ['especiais', 'Membros especiais'], ['estrutura', 'Conteúdo da Jornada'], ['produtos', 'Produtos'], ['hotmart', 'Compras da Hotmart'], ['cupoes', 'Cupões'], ['conteudo', 'Imagens e textos do site'], ['portfolio', 'Portfólio de Design'], ['integracoes', 'Integrações'], ['diag', 'Diagnóstico'], ['historico', 'Histórico'], ['seguranca', 'Segurança e 2FA']] }
   ];
   let ordKind = 'book';
   const label = (list, c) => (list.find(x => x[0] === c) || [c, c])[1];
@@ -123,7 +119,7 @@
 
   function shell() {
     $('#app').innerHTML = `<header class="top"><button class="btn ghost" id="navtoggle" aria-expanded="false" aria-controls="side">Menu</button><span class="brand">XIRIMBIMBI</span><span class="spacer"></span></header>
-      <div class="layout"><nav class="side" id="side" aria-label="Secções do painel">${NAV.map(g => `<p class="side-h">${g.g}</p>${g.items.map(([k, l]) => `<button data-tab="${k}">${l}</button>`).join('')}`).join('')}<p class="side-h">A minha conta</p><button id="tosite">Voltar ao site</button><button id="out">Sair</button></nav><main id="view"></main></div>`;
+      <div class="layout"><nav class="side" id="side" aria-label="Secções do painel">${NAV.map(g => { const bts = g.items.map(([k, l]) => `<button data-tab="${k}">${l}</button>`).join(''); return g.mais ? `<details><summary class="side-h" style="cursor:pointer">${g.g}</summary>${bts}</details>` : `<p class="side-h">${g.g}</p>${bts}`; }).join('')}</nav><main id="view"></main></div>`;
     $('#out').onclick = logout;
     $('#tosite').onclick = () => { location.href = '/'; };
     const closeMenu = () => { $('#side').classList.remove('open'); $('#navtoggle').setAttribute('aria-expanded', 'false'); };
@@ -173,7 +169,7 @@
   async function viewPainel() {
     const [contacts, orders, ents, chs, mods, lib, hot] = await Promise.all([
       q(sb.from('contacts').select('id,name,status,created_at').order('created_at', { ascending: false }).limit(1000)),
-      q(sb.from('orders').select('id,ref,status,payment_status,amount_kz,payment_confirmed_at,created_at,contacts(name),products(name,kind)').order('created_at', { ascending: false }).limit(1000)),
+      q(sb.from('orders').select('id,contact_id,ref,status,payment_status,amount_kz,payment_confirmed_at,created_at,contacts(name),products(name,kind)').order('created_at', { ascending: false }).limit(1000)),
       q(sb.from('journey_entitlements').select('id,status').limit(5000)),
       q(sb.from('journey_chapters').select('id,published')),
       q(sb.from('journey_modules').select('id,published')),
@@ -242,6 +238,7 @@
     };
     $('#s').addEventListener('input', draw); $('#st').addEventListener('change', draw); $('#new').addEventListener('click', () => openContactForm());
     draw();
+    barraMassa($('#tbl'), () => $$('#tbl [data-id]'), d => d.dataset.id);
   }
 
   function contactFormHtml(c) {
@@ -457,6 +454,7 @@
     };
     ['s', 'st', 'ps'].forEach(i => $('#' + i).addEventListener('input', draw)); $('#new').addEventListener('click', () => run(() => openNewOrder(undefined, ordKind)));
     draw();
+    barraMassa($('#tbl'), () => $$('#tbl tr[data-o]'), d => (rows.find(o => String(o.id) === d.dataset.o) || {}).contact_id);
   }
 
   async function openOrder(id) {
@@ -523,6 +521,20 @@
     $('#view').innerHTML = `<h2>Playbook</h2><p class="muted small">Respostas e procedimentos que podes copiar e adaptar. Não são enviados automaticamente. Em «Pagamento por referência» usa {ref}, {referencia} e {valor}.</p><div class="bar"><input id="pb-q" type="search" placeholder="Pesquisar respostas"><select id="pb-c"><option value="">Todas as categorias</option>${[...new Set(rows.map(r => r.category))].map(c => `<option>${esc(c)}</option>`).join('')}</select><button class="btn" id="new">Nova resposta</button></div>${rows.map(r => `<div class="panel" data-pb="${r.id}"><div class="row"><b>${esc(r.title)}</b><span class="pill">${esc(r.category)}</span>${r.active ? '' : '<span class="pill cancelado">Inactiva</span>'}</div><div class="msgbox">${esc(r.body)}</div><button class="btn ghost" data-copy="${r.id}">Copiar</button> <button class="btn ghost" data-edit="${r.id}">Editar</button></div>`).join('')}`;
     const form = r => `<form id="f"><div class="grid2"><label>Título<input name="title" required value="${esc(r.title)}"></label><label>Categoria (produto, serviço ou assunto)<input name="category" required list="pb-cats" value="${esc(r.category)}"><datalist id="pb-cats"><option>Jornada do Criador</option><option>Livro</option><option>Design</option><option>Direcção criativa</option><option>Apoio técnico</option><option>Vendas</option></datalist></label><label>Identificador<input name="slug" required pattern="[a-z0-9-]+" value="${esc(r.slug)}"></label><label>Ordem<input name="sort" type="number" value="${r.sort || 0}"></label></div><label>Texto<textarea name="body" required style="min-height:140px">${esc(r.body)}</textarea></label><label><input type="checkbox" name="active" ${r.active !== false ? 'checked' : ''} style="width:auto"> Activa</label><button class="btn" type="submit">Guardar</button></form>`;
     const save = id => e => { e.preventDefault(); run(async () => { const f = e.target, row = { title: val(f, 'title'), category: val(f, 'category'), slug: val(f, 'slug'), sort: Number(val(f, 'sort') || 0), body: el(f, 'body').value, active: val(f, 'active') }; await q(id ? sb.from('playbook').update(row).eq('id', id) : sb.from('playbook').insert(row)); toast('Guardado.'); closeModal(); go('playbook'); }); };
+    const produtos = (await q(sb.from('products').select('name'))).map(p => p.name);
+    const atalhos = document.createElement('div'); atalhos.className = 'panel';
+    atalhos.innerHTML = '<p><b>Playbook por produto ou oferta</b></p>';
+    produtos.forEach(nome => {
+      const tem = rows.some(r => r.category === nome), b = document.createElement('button');
+      b.type = 'button'; b.className = tem ? 'btn ghost' : 'btn'; b.style.margin = '0 6px 6px 0'; b.textContent = (tem ? 'Ver: ' : 'Criar: ') + nome;
+      b.onclick = () => {
+        if (tem) { $('#pb-c').value = nome; $('#pb-c').onchange(); return; }
+        openModal('<h2>Novo playbook</h2>' + form({ title: 'Playbook · ' + nome, category: nome, slug: 'playbook-' + semAcentos(nome).replace(/[^a-z0-9]+/g, '-'), active: true, body: `OFERTA\n[o que inclui e preço]\n\nPARA QUEM É\n\n1. PRIMEIRA ABORDAGEM\nOlá [nome], vi que te interessaste por ${nome}. O que te chamou a atenção?\n\n2. PERGUNTAS\n\n3. OBJECÇÕES E RESPOSTAS\n\n4. FECHO\n\n5. SEGUIMENTO (dia 1, 3 e 7)` }));
+        $('#f').addEventListener('submit', save(null));
+      };
+      atalhos.append(b);
+    });
+    $('#view .bar').before(atalhos);
     $('#new').addEventListener('click', () => { openModal('<h2>Nova resposta</h2>' + form({})); $('#f').addEventListener('submit', save(null)); });
     $$('[data-edit]').forEach(b => b.addEventListener('click', () => { const r = rows.find(x => x.id === b.dataset.edit); openModal('<h2>Editar resposta</h2>' + form(r)); $('#f').addEventListener('submit', save(r.id)); }));
     const filtrar = () => { const t = semAcentos($('#pb-q').value), c = $('#pb-c').value; $$('[data-pb]').forEach(d => { const r = rows.find(x => String(x.id) === d.dataset.pb); d.hidden = !((!c || r.category === c) && (!t || semAcentos(r.title + ' ' + r.body).includes(t))); }); };
@@ -792,6 +804,7 @@
       setStatus('data-sus', 'suspended', 'Suspender este acesso? É reversível.', 'Acesso suspenso.');
       setStatus('data-rev', 'revoked', 'Revogar este acesso?', 'Acesso revogado.');
       setStatus('data-act', 'active', 'Reactivar este acesso?', 'Acesso reactivado.');
+      if (!$('#alist').dataset.bm) { $('#alist').dataset.bm = 1; barraMassa($('#alist'), () => $$('#alist tbody tr'), d => { const b = d.querySelector('[data-src]'); return b && (ents.find(x => String(x.id) === b.dataset.src) || {}).user_id; }, 'membro', async ids => ids.map(i => { const p = pm[i] || {}; return { nome: p.display_name || p.email, email: p.email }; })); }
     };
     $('#s').addEventListener('input', draw);
     $('#fg').addEventListener('submit', e => { e.preventDefault(); run(async () => {
@@ -892,6 +905,7 @@
     const visiveis = () => $$('#gp-l [data-email]').filter(d => !d.hidden).map(d => $('.gp-sel', d));
     $('#gp-q').oninput = e => { $$('#gp-l [data-email]').forEach(d => { d.hidden = !d.dataset.email.includes(semAcentos(e.target.value)); if (d.hidden) $('.gp-sel', d).checked = false; }); $('#gp-todos').checked = false; };
     $('#gp-todos').onchange = e => visiveis().forEach(c => { c.checked = e.target.checked; });
+    { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.textContent = 'Agendar'; b.onclick = () => run(async () => { const ids = $$('.gp-sel:checked').map(x => x.value); marcarVarios(await Promise.resolve(ids.map(i => { const m = pessoas.find(x => String(x.user_id) === i) || {}; return { nome: m.email, email: m.email }; }))); }); $('#gp-mail').after(b); }
     $('#gp-mail').onclick = () => { const ids = $$('.gp-sel:checked').map(c => c.value); if (!ids.length) return toast('Selecciona pelo menos uma pessoa.', true); go('envios', { fonte: 'membro', ids }); };
     $('#gp-msg').onclick = () => { const ids = $$('.gp-sel:checked').map(c => c.value); if (!ids.length) return toast('Selecciona pelo menos uma pessoa.', true); comGrupo(() => window.XiriGrupo.abrir(sb, () => run(depois), ids)); };
   }
@@ -919,6 +933,7 @@
     const marcados = () => $$('.fj-sel:checked');
     $('#fj-q').oninput = e => { $$('#view [data-t]').forEach(d => { d.hidden = !d.dataset.t.includes(e.target.value.toLowerCase()); if (d.hidden) $('.fj-sel', d).checked = false; }); $$('#view [data-g]').forEach(g => { g.hidden = !$$('[data-t]', g).some(d => !d.hidden); }); $('#fj-todos').checked = false; };
     $('#fj-todos').onchange = e => $$('#view [data-t]').filter(d => !d.hidden).forEach(d => { $('.fj-sel', d).checked = e.target.checked; });
+    { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.textContent = 'Agendar'; b.onclick = () => run(async () => { const ids = $$('.fj-sel:checked').map(x => x.value); marcarVarios(await pessoasContacto(ids)); }); $('#fj-envio').after(b); }
     $('#fj-envio').onclick = () => { const ids = marcados().map(x => x.value); if (!ids.length) return toast('Selecciona pelo menos uma pessoa.', true); go('envios', { fonte: 'contacto', ids }); };
     $('#fj-area').onclick = () => { const ids = marcados().map(x => x.dataset.u); if (!ids.length) return toast('Selecciona pelo menos uma pessoa.', true); comGrupo(() => window.XiriGrupo.abrir(sb, () => run(rever), ids)); };
     $$('[data-ficha]').forEach(b => b.onclick = () => run(() => openContact(b.dataset.ficha)));
@@ -972,6 +987,7 @@
     const linhas = () => $$('#view [data-t]').filter(d => !d.hidden);
     $('#cp-q').oninput = e => { $$('#view [data-t]').forEach(d => { d.hidden = !d.dataset.t.includes(e.target.value.toLowerCase()); if (d.hidden) $('.cp-sel', d).checked = false; }); $('#cp-todos').checked = false; };
     $('#cp-todos').onchange = e => linhas().forEach(d => { $('.cp-sel', d).checked = e.target.checked; });
+    { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.textContent = 'Agendar'; b.onclick = () => run(async () => { const ids = $$('.cp-sel:checked').map(x => x.value); marcarVarios(await pessoasContacto(ids)); }); $('#cp-enviar').after(b); }
     $('#cp-enviar').onclick = () => { const ids = $$('.cp-sel:checked').map(x => x.value); if (!ids.length) return toast('Selecciona pelo menos uma pessoa.', true); go('envios', { fonte: 'contacto', ids }); };
     $$('[data-ficha]').forEach(b => b.onclick = () => run(() => openContact(b.dataset.ficha)));
   }
@@ -1031,6 +1047,7 @@
       <button class="btn" type="submit">Rever e enviar</button></form>
       <div id="ev-rever"></div><div id="ev-res"></div><div class="panel"><h3 style="margin-top:0">Histórico</h3><div id="ev-hist"></div></div>`;
     const f = $('#ev-form');
+    if (pre && pre.canal) { el(f, 'c_email').checked = pre.canal === 'email'; el(f, 'c_whatsapp').checked = pre.canal === 'whatsapp'; }
     const categorias = () => { $('#ev-cat').innerHTML = fonte === 'contacto' ? opts(['Jornada', 'Livro', 'Design', 'Direcção criativa', 'Outros'].map(x => [x, x]), '', 'Todos os produtos e serviços') : opts([['mestres', 'Mestres'], ['especiais', 'Membros especiais']], '', 'Todos os membros'); $('#ev-est').hidden = $('#ev-ori').hidden = fonte !== 'contacto'; };
     const visiveis = () => { const t = semAcentos($('#ev-q').value), cat = $('#ev-cat').value, e = $('#ev-est').value, o = $('#ev-ori').value;
       return pessoas().filter(x => (!t || semAcentos([x.nome, x.email, x.tel].join(' ')).includes(t)) && (fonte === 'contacto' ? (!cat || areaDe(x.c) === cat) && (!e || x.c.status === e) && (!o || x.c.origin === o) : !cat || (cat === 'mestres' ? x.c.cria : x.c.compras > 0))); };
@@ -1101,6 +1118,49 @@
       if (!r.ok) { estado.textContent = 'Não marcado. ' + (r.j.erro || ''); return; }
       if (c.id) await q(sb.from('interactions').insert({ contact_id: c.id, channel: 'nota', direction: 'nota', body: `${corpo.titulo} marcado para ${val(f, 'dia')} às ${val(f, 'hora')}` }));
       $('#modal').hidden = true; toast(evento ? 'Remarcado.' : 'Marcado no Google Agenda.'); if (evento) await viewAgenda(); }); };
+  }
+
+  // Agenda um compromisso por pessoa, em horas seguidas; salta as horas ocupadas.
+  function marcarVarios(pessoas) {
+    if (!pessoas.length) return toast('Selecciona pelo menos uma pessoa.', true);
+    const amanha = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+    openModal(`<h2>Agendar ${pessoas.length} pessoa(s)</h2><form id="mv"><label>Assunto<input name="tipo" required value="Follow-up"></label><div class="grid2"><label>Data<input name="dia" type="date" required value="${amanha}"></label><label>Primeira hora<input name="hora" type="time" required value="10:00"></label></div><label>Minutos por pessoa<input name="minutos" type="number" min="5" max="240" value="30"></label><label class="chk"><input type="checkbox" name="convidar"> Enviar convite por e-mail</label><button class="btn" type="submit">Agendar todos</button> <p id="mv-e" role="status"></p></form>`);
+    const f = $('#mv');
+    f.onsubmit = e => { e.preventDefault(); run(async () => {
+      $('button[type=submit]', f).disabled = true;
+      const min = Number(val(f, 'minutos')) || 30, convidar = el(f, 'convidar').checked, falhas = [];
+      let t = +new Date(`${val(f, 'dia')}T${val(f, 'hora')}:00+01:00`), feitos = 0;
+      for (const p of pessoas) {
+        let r;
+        for (let n = 0; n < 20; n++) {
+          r = await chamar('/api/canais/agenda', { titulo: `${val(f, 'tipo')}: ${p.nome}`, inicio: new Date(t).toISOString(), minutos: min, email: convidar ? p.email : '', descricao: p.tel ? 'Telefone: ' + p.tel : '' });
+          t += min * 60000;
+          if (r.ok || !r.j.conflito) break;
+        }
+        if (r.ok) feitos++; else falhas.push(`${p.nome}: ${r.j.erro || 'erro'}`);
+        $('#mv-e').textContent = `${feitos} de ${pessoas.length} marcados. ${falhas.join(' · ')}`;
+        if (!r.ok && !r.j.conflito) break;
+      }
+    }); };
+  }
+  const pessoasContacto = async ids => ids.length ? (await q(sb.from('contacts').select('id,name,email,phone').in('id', ids))).map(c => ({ nome: c.name || c.email || c.phone, email: c.email, tel: c.phone })) : [];
+  // Barra comum: seleccionar todos, e-mail, WhatsApp e agendar.
+  function barraMassa(caixa, itens, idDe, fonte = 'contacto', pessoasDe = pessoasContacto) {
+    const marcados = new Set();
+    const barra = document.createElement('div'); barra.className = 'bar';
+    barra.innerHTML = `<label><input type="checkbox" data-todos style="width:auto"> Seleccionar todos</label><button type="button" class="btn" data-c="email">E-mail</button>${fonte === 'contacto' ? '<button type="button" class="btn" data-c="whatsapp">WhatsApp</button>' : ''}<button type="button" class="btn ghost" data-ag>Agendar</button>`;
+    caixa.before(barra);
+    const por = () => itens().forEach(d => {
+      const id = idDe(d); if (!id || d.querySelector('.bm')) return;
+      const c = document.createElement('input'); c.type = 'checkbox'; c.className = 'bm'; c.value = id; c.checked = marcados.has(id); c.style.cssText = 'width:20px;height:20px;margin-right:10px'; c.setAttribute('aria-label', 'Seleccionar');
+      c.onclick = e => e.stopPropagation(); c.onchange = () => c.checked ? marcados.add(id) : marcados.delete(id);
+      (d.tagName === 'TR' ? d.cells[0] : d).prepend(c);
+    });
+    por(); new MutationObserver(() => { marcados.clear(); barra.querySelector('[data-todos]').checked = false; por(); }).observe(caixa, { childList: true });
+    const ids = () => [...marcados];
+    barra.querySelector('[data-todos]').onchange = e => $$('.bm', caixa).forEach(c => { c.checked = e.target.checked; c.onchange(); });
+    barra.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (!ids().length) return toast('Selecciona pelo menos uma pessoa.', true); go('envios', { fonte, ids: ids(), canal: b.dataset.c }); });
+    barra.querySelector('[data-ag]').onclick = () => run(async () => marcarVarios(await pessoasDe(ids())));
   }
 
   async function viewAgenda() {

@@ -35,7 +35,7 @@ export async function tokenGoogle(env) {
   if (!c.gId || !c.gSecret || !c.gRefresh) throw new Error('Google não configurado: faltam GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET ou GOOGLE_REFRESH_TOKEN no Cloudflare.');
   const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: c.gId, client_secret: c.gSecret, refresh_token: c.gRefresh, grant_type: 'refresh_token' }) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error('O Google recusou a autorização (' + (j.error || r.status) + '). Se for invalid_grant, gera um novo refresh token.');
+  if (!r.ok) { const causa = { unauthorized_client: 'O GOOGLE_REFRESH_TOKEN foi criado com outro Client ID. Gera um novo com o teu próprio Client ID e Secret.', invalid_grant: 'O GOOGLE_REFRESH_TOKEN expirou ou foi revogado. Gera um novo.', invalid_client: 'GOOGLE_CLIENT_ID ou GOOGLE_CLIENT_SECRET errados no Cloudflare.' }[j.error] || ''; throw new Error('O Google recusou a autorização (' + (j.error || r.status) + '). ' + causa); }
   return j.access_token;
 }
 

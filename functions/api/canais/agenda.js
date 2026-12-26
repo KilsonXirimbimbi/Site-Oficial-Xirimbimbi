@@ -29,7 +29,7 @@ export async function onRequestPost({ request, env }) {
     if (!b.forcar) {
       const j = await gcal(env, `?singleEvents=true&timeMin=${encodeURIComponent(inicio.toISOString())}&timeMax=${encodeURIComponent(fim.toISOString())}`);
       const choque = (j.items || []).find(e => e.id !== id && e.transparency !== 'transparent' && e.status !== 'cancelled');
-      if (choque) return json({ erro: 'Já tens um compromisso a essa hora: ' + (choque.summary || 'sem título'), conflito: true }, 409);
+      if (choque) return json({ erro: 'Já tens «' + (choque.summary || 'sem título') + '» marcado ' + (choque.start?.dateTime ? 'em ' + new Date(choque.start.dateTime).toLocaleString('pt-PT', { timeZone: 'Africa/Luanda', dateStyle: 'short', timeStyle: 'short' }) + ' (hora de Luanda)' : 'nesse dia inteiro'), conflito: true }, 409);
     }
     const quando = { start: { dateTime: inicio.toISOString() }, end: { dateTime: fim.toISOString() } };
     if (id) { await gcal(env, `/${id}?sendUpdates=all`, { method: 'PATCH', body: JSON.stringify(quando) }); return json({ ok: true }); }
