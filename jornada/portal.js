@@ -69,6 +69,7 @@ async function loadData(){
  ]);
  for(const x of [c,m,e,r,l,f])if(x.error)throw x.error;
  settings={};((st&&!st.error&&st.data)||[]).forEach(x=>{settings[x.key]=x.value;});chapters=c.data||[];modules=m.data||[];elements=e.data||[];relations=r.data||[];library=l.data||[];favorites=(f.data||[]).map(x=>x.library_item_id);
+ await window.XiriNotas?.carregar(sb,user);
 }
 async function bootSession(){
  const {data:{user:u}}=await sb.auth.getUser();user=u;if(!user)return authView();
@@ -87,13 +88,13 @@ async function bootSession(){
  if(displayName&&user.email&&displayName.toLowerCase()===user.email.split('@')[0].toLowerCase())displayName='';
  await loadData();await loadAvatar();const m=new URLSearchParams(location.search).get('mapa');if(m&&chapters.some(x=>String(x.id)===m)){section='mapa';activeChapter=chapters.find(x=>String(x.id)===m).id;}render();
 }
-const NAV_ICONS={mensagens:'<path d="M4 5h16v11H10l-6 4z"/><path d="M8 9h8M8 12.5h5"/>',inicio:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',temporadas:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',biblioteca:'<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l4-1 1 16-4 .5z"/>',favoritos:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>',conta:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',ajuda:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1.1 1.1-1.9 1.5-1.9 3.3M12 17.5v.1"/>'};
+const NAV_ICONS={notas:'<path d="M5 3h10l4 4v14H5z"/><path d="M9 10h6M9 14h6M9 18h3"/>',mensagens:'<path d="M4 5h16v11H10l-6 4z"/><path d="M8 9h8M8 12.5h5"/>',inicio:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',temporadas:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',biblioteca:'<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l4-1 1 16-4 .5z"/>',favoritos:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>',conta:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',ajuda:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1.1 1.1-1.9 1.5-1.9 3.3M12 17.5v.1"/>'};
 const navIcon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICONS[k]}</svg>`;
 let menuOpen=false;
 function setMenu(open){menuOpen=open;const m=document.getElementById('member-menu'),t=document.getElementById('member-toggle');if(!m||!t)return;m.hidden=!open;t.setAttribute('aria-expanded',String(open));}
 function render(){
  menuOpen=false;
- const items=[['temporadas','Temporadas'],['mensagens','Mensagens e amigos'],['biblioteca','Biblioteca'],['favoritos','Favoritos'],['conta','Minha conta'],['ajuda','Ajuda']];
+ const items=[['temporadas','Temporadas'],['mensagens','Mensagens e amigos'],['biblioteca','Biblioteca'],['notas','Minhas notas'],['favoritos','Favoritos'],['conta','Minha conta'],['ajuda','Ajuda']];
  const current=section==='inicio'?'temporadas':section;
  app.innerHTML=`<div class="shell"><header class="top"><div class="brand">XIRIMBIMBI</div><nav class="top-nav" aria-label="Navegação"><button class="icon-btn${section==='inicio'?' active':''}" data-section="inicio" aria-label="Início">${navIcon('inicio')}</button><button class="icon-btn msg-btn${section==='mensagens'?' active':''}" data-section="mensagens" aria-label="Mensagens e amigos">${navIcon('mensagens')}<em class="bola" hidden></em></button><button class="icon-btn" id="member-toggle" aria-label="Menu" aria-expanded="false" aria-controls="member-menu"><span class="burger" aria-hidden="true"></span></button></nav><div class="member-menu" id="member-menu" hidden>${items.map(([k,t])=>`<button data-section="${k}" class="${current===k?'active':''}">${navIcon(k)}<span>${t}</span>${k==='mensagens'?'<em class="bola" hidden></em>':''}</button>`).join('')}<small>${esc(user.email||'')}</small>${btn('Sair','logout')}</div></header>${previewMode?'<div class="preview-bar" role="status">Pré-visualização do administrador: vês o que o participante vê (só o conteúdo publicado). <a href="../admin/">Voltar ao painel</a></div>':''}<div class="layout"><main class="content" id="content"></main></div><footer class="m-foot"><nav><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-7 8 7v9h-5v-6H9v6H4z"/></svg>Página inicial</a><button id="foot-terms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>Termos e serviços</button><button data-section="ajuda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Reclamações</button></nav><small>© Xirimbimbi. Todos os direitos reservados.<br>NIF 006855723LA043</small></footer></div>`;
  document.getElementById('foot-terms').onclick=e=>{e.stopPropagation();document.querySelector('body > button[data-terms-open]')?.click();};
@@ -102,6 +103,7 @@ function render(){
  const c=document.getElementById('content');
  if(section==='inicio')home(c);
  else if(section==='mapa')mapView(c);
+ else if(section==='notas')window.XiriNotas.area(c,{aoAbrirOrigem:abrirOrigem});
  else if(section==='biblioteca'||section==='favoritos')libraryView(c,section==='favoritos');
  else if(section==='conta')account(c);
  else if(section==='ajuda')supportView(c);
@@ -112,6 +114,13 @@ function render(){
 async function contador(){if(!user||!window.XiriSocial)return;const n=await window.XiriSocial.naoLidas(sb,user);document.querySelectorAll('.shell .bola').forEach(b=>{b.hidden=!n;b.textContent=n>9?'9+':n;});}
 setInterval(()=>{if(user&&!document.hidden)contador();},20000);
 window.XiriAbrirMensagens=()=>{section='mensagens';activeChapter=null;render();window.scrollTo(0,0);};
+// Da nota para o sítio onde foi escrita.
+function abrirOrigem(n){
+ if(n.tipo==='mapa'){const ch=chapters.find(x=>String(x.id)===n.ref_id);if(!ch)return alert('Esse mapa já não está disponível. A nota continua guardada.');section='mapa';activeChapter=ch.id;render();window.scrollTo(0,0);return;}
+ const item=library.find(x=>String(x.id)===n.ref_id);if(!item)return alert('Essa referência já não está disponível. A nota continua guardada.');
+ section='biblioteca';libCat=item.category||'outras';render();document.querySelector(`[data-ref="${CSS.escape(n.ref_id)}"]`)?.scrollIntoView({block:'center'});
+}
+const verNotas=()=>{section='notas';activeChapter=null;render();window.scrollTo(0,0);};
 function messagesView(c){c.innerHTML='<div class="eyebrow">A tua rede</div><h1>Mensagens e amigos</h1><div id="chat-box">A carregar…</div>';window.XiriSocial.chat(c.querySelector('#chat-box'),{sb,user,aoLer:contador});}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false);});
 document.addEventListener('click',e=>{if(menuOpen&&!e.target.closest('#member-menu,#member-toggle'))setMenu(false);});
@@ -169,6 +178,7 @@ function mapChapter(c,id){
  setTimeout(()=>{const a=c.querySelector('#mprev'),z=c.querySelector('#mnext');if(a)a.onclick=()=>ir(-1);if(z)z.onclick=()=>ir(1);});
  c.innerHTML=`<p><a class="link" href="#" id="backmaps">Todos os mapas</a></p>${n>1?`<nav class="map-nav" aria-label="Mudar de mapa"><button id="mprev" aria-label="Mapa anterior"><i class="chev left" aria-hidden="true"></i></button><span>${at+1} de ${n}</span><button id="mnext" aria-label="Mapa seguinte"><i class="chev" aria-hidden="true"></i></button></nav>`:''}<div class="eyebrow">Mapa do capítulo</div><h1>${esc(ch?.title||'Mapa')}</h1>${ch?.roadmap_url?`<p><a class="link" href="${safeUrl(ch.roadmap_url)}" target="_blank" rel="noopener">Abrir roadmap</a></p>`:''}${(()=>{const h=safeUrl(ch?.hotmart_url||settings.series_link),m=ch?.map_image_url?`<figure class="map-full-image"><img src="${safeUrl(ch.map_image_url)}" alt="Mapa do capítulo ${esc(ch.title)}"></figure>`:'';return (h?`<p><a class="action primary watch" href="${h}" target="_blank" rel="noopener">${svg(PLAY)}Assistir capítulo na íntegra</a></p>`:'')+m;})()}${nodes.length?`<div class="map">${nodes.map(n=>{const outgoing=rels.filter(r=>r.from_element_id===n.id);return `<article class="map-node">${img(n.image_url,n.title,'node-img')}<small>${esc(n.element_type||'IDEIA')}</small><h3>${esc(n.title)}</h3><p>${esc(n.body||'')}</p>${outgoing.map(r=>{const target=nodes.find(x=>x.id===r.to_element_id);return `<div class="relation">${esc(r.label||'Relaciona-se com')}: ${esc(target?.title||'')}</div>`;}).join('')}</article>`;}).join('')}</div>`:empty('Este mapa ainda não tem elementos publicados.')}`;
  document.getElementById('backmaps').onclick=e=>{e.preventDefault();activeChapter=null;render();};
+ if(window.XiriNotas&&ch)c.querySelector('h1').after(window.XiriNotas.barra('mapa',ch.id,ch.title,()=>{if(section==='mapa'&&activeChapter)mapChapter(c,activeChapter);},verNotas));
 }
 const ICONS={filmes:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 12h4M17 12h4"/>',series:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="m8 3 4 4 4-4"/>',reels:'<rect x="6" y="3" width="12" height="18" rx="3"/><path d="m10 9 5 3-5 3z"/>',livros:'<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14"/>',musica:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',artes_plasticas:'<path d="M12 3a9 9 0 1 0 0 18c2 0 2-1.5 1.3-2.5-.8-1.3 0-2.5 1.700-2.5H18a3 3 0 0 0 3-3c0-5.500-4-10-9-10z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.500" r="1"/>',outras:'<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>'};
 const svg=(d,cls='')=>`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -186,8 +196,9 @@ function libraryView(c,onlyFav){
   return;
  }
  c.innerHTML=`${title}<nav class="cat-bar" aria-label="Tipos de referência"><button data-action="cat:">Todos os tipos</button>${keys.map(k=>`<button data-action="cat:${esc(k)}" class="${k===libCat?'active':''}" aria-pressed="${k===libCat}">${esc(name(k))}</button>`).join('')}</nav><div class="toolbar"><input id="search" type="search" placeholder="Pesquisar em ${esc(name(libCat))}" aria-label="Pesquisar em ${esc(name(libCat))}"></div><div class="grid" id="library-grid"></div>`;
- const draw=()=>{const term=document.getElementById('search').value.toLowerCase();const found=items.filter(x=>cat(x)===libCat&&[x.title,x.author,x.description,x.analysis,(x.tags||[]).join(' ')].join(' ').toLowerCase().includes(term));document.getElementById('library-grid').innerHTML=found.length?found.map(x=>{const fav=favorites.includes(x.id);return `<article class="card">${x.image_url?`<img class="lib-img" src="${safeUrl(x.image_url)}" alt="${esc(x.image_alt||x.title)}">`:''}<h3>${esc(x.title)}</h3>${x.author?`<p class="muted">${esc(x.author)}</p>`:''}<p>${esc(x.description||'')}</p>${x.analysis?`<details><summary>Ver análise</summary><p>${esc(x.analysis)}</p></details>`:''}<div class="row"><button class="action fav${fav?' on':''}" data-action="favorite:${x.id}" aria-pressed="${fav}">${svg(STAR)}${fav?'Guardado':'Guardar'}</button>${x.link_url?`<a class="link" href="${safeUrl(x.link_url)}" target="_blank" rel="noopener">Abrir referência</a>`:''}</div></article>`;}).join(''):empty(term?'Nada encontrado com essa pesquisa.':'Ainda não há referências neste tipo.');};
- document.getElementById('search').oninput=draw;draw();
+ const draw=()=>{const term=document.getElementById('search').value.toLowerCase();const found=items.filter(x=>cat(x)===libCat&&[x.title,x.author,x.description,x.analysis,(x.tags||[]).join(' ')].join(' ').toLowerCase().includes(term));document.getElementById('library-grid').innerHTML=found.length?found.map(x=>{const fav=favorites.includes(x.id);return `<article class="card" data-ref="${esc(x.id)}">${x.image_url?`<img class="lib-img" src="${safeUrl(x.image_url)}" alt="${esc(x.image_alt||x.title)}">`:''}<h3>${esc(x.title)}</h3>${x.author?`<p class="muted">${esc(x.author)}</p>`:''}<p>${esc(x.description||'')}</p>${x.analysis?`<details><summary>Ver análise</summary><p>${esc(x.analysis)}</p></details>`:''}<div class="row"><button class="action fav${fav?' on':''}" data-action="favorite:${x.id}" aria-pressed="${fav}">${svg(STAR)}${fav?'Guardado':'Guardar'}</button>${x.link_url?`<a class="link" href="${safeUrl(x.link_url)}" target="_blank" rel="noopener">Abrir referência</a>`:''}</div></article>`;}).join(''):empty(term?'Nada encontrado com essa pesquisa.':'Ainda não há referências neste tipo.');};
+ const comNotas=()=>{draw();if(!window.XiriNotas)return;document.querySelectorAll('#library-grid [data-ref]').forEach(a=>{const x=library.find(i=>String(i.id)===a.dataset.ref);if(x)a.append(window.XiriNotas.barra('biblioteca',x.id,x.title,comNotas,verNotas));});};
+ document.getElementById('search').oninput=comNotas;comNotas();
 }
 const ORIGEM={hotmart:'Hotmart',angola_order:'Compra em Angola',manual:'Acesso dado pela equipa'};
 const fold=(title,hint,body)=>`<details class="opt" name="conta"><summary><span><strong>${title}</strong><small>${hint}</small></span><i class="chev" aria-hidden="true"></i></summary><div class="opt-body">${body}</div></details>`;

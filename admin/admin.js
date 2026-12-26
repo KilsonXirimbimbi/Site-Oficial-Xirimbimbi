@@ -20,7 +20,7 @@
   const DELIV = [['entrega', 'Entrega'], ['levantamento', 'Levantamento'], ['digital', 'Digital (Jornada)']];
   const NAV = [
     { g: 'Hoje', items: [['painel', 'Resumo'], ['agenda', 'Agenda']] },
-    { g: 'A Jornada do Criador', items: [['jornada', 'Visão geral'], ['crm-jornada', 'Leads'], ['acessos', 'Membros e Acessos'], ['convites', 'Convites'], ['cupoes', 'Cupões'], ['mestres', 'Mestres da Jornada'], ['especiais', 'Membros especiais'], ['mensagens', 'Mensagens dos membros'], ['estrutura', 'Capítulos e módulos'], ['biblioteca', 'Biblioteca Criativa'], ['mapa', 'Mapa do Criador'], ['hotmart', 'Compras na Hotmart'], ['enc-jornada', 'Compras em Angola'], ['pb-jornada', 'Playbook da Jornada']] },
+    { g: 'A Jornada do Criador', items: [['jornada', 'Visão geral'], ['crm-jornada', 'Leads'], ['acessos', 'Membros e Acessos'], ['convites', 'Convites'], ['mestres', 'Mestres da Jornada'], ['especiais', 'Membros especiais'], ['mensagens', 'Mensagens dos membros'], ['estrutura', 'Capítulos e módulos'], ['biblioteca', 'Biblioteca Criativa'], ['mapa', 'Mapa do Criador'], ['hotmart', 'Compras na Hotmart'], ['enc-jornada', 'Compras em Angola'], ['pb-jornada', 'Playbook da Jornada']] },
     { g: 'Judas Tem Depressão', items: [['crm-livro', 'Leads do livro'], ['enc-livro', 'Pedidos do livro'], ['pb-livro', 'Playbook do livro']] },
     { g: 'Design', items: [['crm-design', 'Leads de design'], ['portfolio', 'Portfólio'], ['pb-design', 'Playbook de design']] },
     { g: 'Direcção criativa', items: [['crm-criativa', 'Leads de direcção criativa'], ['pb-criativa', 'Playbook de direcção criativa']] },
@@ -41,6 +41,9 @@
   }
   function friendly(e) {
     const m = (e && (e.message || e.error)) || String(e);
+    const vendas = m.match(/REGISTO_COM_VENDAS:(\d+)/);
+    if (vendas) return `Não apagado: esta pessoa tem ${vendas[1]} venda(s) com pagamento registado. O histórico de vendas é preservado.`;
+    if (/admin_apagar_registo|membros_especiais|mestre_config|mestre_compras/.test(m)) return 'Falta correr database/v69.sql no Supabase (SQL Editor).';
     if (/orders_one_open_per_contact_product/.test(m)) return 'Já existe uma encomenda aberta deste produto para este contacto.';
     if (/phone_norm/.test(m)) return 'Já existe um contacto com este telefone.';
     if (/orders_payment_reference_uq/.test(m)) return 'Esta referência de pagamento já está associada a outra encomenda.';
@@ -158,6 +161,7 @@
     if (t === 'encomendas') t = ordKind === 'journey' ? 'enc-jornada' : 'enc-livro';
     if (t === 'apoio' || t === 'social' || t === 'respostas') t = 'mensagens';
     if (t === 'membros') { t = 'crm'; arg = 'membros'; }
+    if (t === 'cupoes') { t = 'especiais'; arg = 'cupoes'; }
     tab = t;
     if (t === 'mensagens') { try { localStorage.setItem('visto:apoio', new Date().toISOString()); } catch {} }
     try { localStorage.setItem('visto:' + t, new Date().toISOString()); } catch {}
@@ -165,7 +169,7 @@
     $$('#side [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === (t === 'serie' ? 'estrutura' : t)); });
     const sd = $('#side'); if (sd) sd.classList.remove('open');
     const v = $('#view'); v.innerHTML = '<p class="muted">A carregar…</p>';
-    const fn = { painel: viewPainel, contactos: viewContactos, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: viewMapa, diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, cupoes: viewCupoes, crm: () => viewCrm(arg), mensagens: viewMensagens, mestres: viewMestres, envios: () => viewEnvios(arg), whatsapp: () => viewWhatsApp(arg), 'crm-livro': () => viewCrmProduto('Judas Tem Depressão', /livro|book|judas/i), 'crm-jornada': viewLeads, agenda: viewAgenda, integracoes: viewIntegracoes, especiais: viewEspeciais, conteudo: () => viewConteudo(arg), playbook: () => viewPlaybook(), 'pb-jornada': () => viewPlaybook(/jornada|s[eé]rie/i, 'da Jornada', 'Jornada do Criador'), 'pb-livro': () => viewPlaybook(/livro|judas/i, 'do livro', 'Livro'), 'pb-design': () => viewPlaybook(/design/i, 'de design', 'Design'), 'pb-criativa': () => viewPlaybook(/criativa/i, 'de direcção criativa', 'Direcção criativa'), 'crm-design': () => viewCrmProduto('Design', /design/i), 'crm-criativa': () => viewCrmProduto('Direcção criativa', /criativa/i), jornada: viewJornada, convites: viewConvites, historico: viewHistorico, seguranca: viewSeguranca }[t];
+    const fn = { painel: viewPainel, contactos: viewContactos, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: viewMapa, diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, crm: () => viewCrm(arg), mensagens: viewMensagens, mestres: viewMestres, envios: () => viewEnvios(arg), whatsapp: () => viewWhatsApp(arg), 'crm-livro': () => viewCrmProduto('Judas Tem Depressão', /livro|book|judas/i), 'crm-jornada': viewLeads, agenda: viewAgenda, integracoes: viewIntegracoes, especiais: () => viewEspeciais(arg), conteudo: () => viewConteudo(arg), playbook: () => viewPlaybook(), 'pb-jornada': () => viewPlaybook(/jornada|s[eé]rie/i, 'da Jornada', 'Jornada do Criador'), 'pb-livro': () => viewPlaybook(/livro|judas/i, 'do livro', 'Livro'), 'pb-design': () => viewPlaybook(/design/i, 'de design', 'Design'), 'pb-criativa': () => viewPlaybook(/criativa/i, 'de direcção criativa', 'Direcção criativa'), 'crm-design': () => viewCrmProduto('Design', /design/i), 'crm-criativa': () => viewCrmProduto('Direcção criativa', /criativa/i), jornada: viewJornada, convites: viewConvites, historico: viewHistorico, seguranca: viewSeguranca }[t];
     run(fn);
   }
 
@@ -259,31 +263,83 @@
     $('#f').addEventListener('submit', e => { e.preventDefault(); run(async () => { const n = readContact(e.target); if (!n.name && !n.email && !n.phone) return toast('Preenche pelo menos um: nome, e-mail ou telefone.', true); const r = await q(sb.from('contacts').insert(n).select('id').single()); toast('Contacto criado.'); closeModal(); go('contactos'); openContact(r.id); }); });
   }
   async function openContact(id, alvo) {
-    const [c, inter, ords] = await Promise.all([
+    const [c, inter, ords, membros, esp] = await Promise.all([
       q(sb.from('contacts').select('*').eq('id', id).single()),
       q(sb.from('interactions').select('*').eq('contact_id', id).order('created_at', { ascending: false }).limit(200)),
-      q(sb.from('orders').select('id,ref,status,payment_status,amount_kz,created_at,products(name)').eq('contact_id', id).order('created_at', { ascending: false }))
+      q(sb.from('orders').select('id,ref,status,payment_status,amount_kz,created_at,products(name)').eq('contact_id', id).order('created_at', { ascending: false })),
+      soft(sb.rpc('admin_membros')),
+      soft(sb.from('membros_especiais').select('*').eq('contact_id', id))
     ]);
+    const mail = String(c.email || '').toLowerCase(), conta = mail ? (membros || []).find(x => String(x.email).toLowerCase() === mail) : null;
+    const cria = conta && conta.cria ? (await q(sb.from('crias').select('*').eq('user_id', conta.user_id)))[0] : null;
+    // "mestre" sem conta (fichas antigas) continua visível, mas sem benefícios até ser confirmado.
+    const etiqueta = (c.tags || []).includes('mestre'), mestre = !!cria || etiqueta, especial = (esp || [])[0];
+    let definicoes = '';
+    if (mestre) {
+      const [acessos, espera] = conta ? await Promise.all([soft(sb.from('journey_entitlements').select('status').eq('user_id', conta.user_id)), soft(sb.from('espera_cria').select('criado').eq('user_id', conta.user_id))]) : [null, null];
+      const activo = (acessos || []).some(a => a.status === 'active');
+      const linhas = [
+        ['Estatuto', cria ? 'Mestre da Jornada' : 'Por confirmar: falta ligar o estatuto à conta (em "Editar e gerir")'],
+        ['Mestre desde', cria ? dt(cria.desde) : ''],
+        ['Entrada', cria ? (cria.origem === 'cupao' ? 'Automática, compra com o cupão ' + (cria.cupao || '') : 'Atribuição manual') : ''],
+        ['Conta', conta ? 'Tem conta' : 'Sem conta na plataforma'],
+        ['Acesso à Jornada', conta ? (activo ? 'Activo' : 'Sem acesso activo') : '']
+      ].filter(x => x[1]);
+      definicoes = `<h3>Mestre da Jornada</h3><div class="panel">${linhas.map(([k, v]) => `<p><b>${k}:</b> ${esc(v)}</p>`).join('')}</div>
+        <details class="panel"><summary>Benefício: Começo do Cria · Em breve</summary>
+        <p><b>Estado:</b> ${cria ? 'Terá acesso. A funcionalidade ainda não está disponível.' : 'Terá acesso depois de o estatuto ser confirmado. Ainda não está disponível.'}${(espera || []).length ? ' Já pediu para entrar na lista de espera.' : ''}</p>
+        <p><b>O que é:</b> mapeia os teus interesses, o que sabes, o que já fazes, concorrentes e clientes, para definir como comunicar e o que vender.</p>
+        <p><b>Vantagens:</b> ajuda a definir a comunicação e a oferta, tanto de quem começa como de quem já tem negócio.</p>
+        <p><b>Disponibilidade:</b> em breve.</p></details>`;
+    }
     const waM = (await soft(sb.from('comunicacoes').select('*').eq('canal', 'whatsapp').order('criado', { ascending: false }).limit(500))) || [];
     const fone = digits(c.phone).slice(-9), conversa = [...inter.filter(i => !(i.channel === 'whatsapp' && i.direction === 'saida')), ...waM.filter(m => m.destino_id === id || (fone && String(m.destino).endsWith(fone))).map(m => ({ created_at: m.criado, channel: 'whatsapp', direction: m.direcao === 'entrada' ? 'entrada' : 'saida', body: [m.anexo_nome, m.texto || m.modelo, m.estado === 'falhou' && 'Falhou: ' + m.erro].filter(Boolean).join(' · ') }))].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-    const mestre = (c.tags || []).includes('mestre');
-    const wa = digits(c.phone) ? `<a href="https://wa.me/${digits(c.phone)}" target="_blank" rel="noopener">Abrir no WhatsApp</a>` : '';
-    const dia = new Date(Date.now() + 864e5).toISOString().slice(0, 10).replace(/-/g, '');
-    const cal = `<button type="button" class="btn ghost" id="agendar">Follow-up</button>`;
     openModal(`<h2>${esc(c.name || c.email || 'Contacto')}</h2>
-      <div class="panel">${[['E-mail', c.email], ['Telefone', c.phone], ['Entrada', dt(c.created_at)], ['Origem', c.origin], ['Consentimento comercial', c.consent_marketing ? 'Registado' : 'Sem registo']].filter(x => x[1]).map(([k, v]) => `<p><b>${k}:</b> ${esc(v)}</p>`).join('')}<label>Estado<select id="est">${opts(CONTACT_ST, c.status)}</select></label></div>
-      <details><summary>Editar e gerir</summary><form id="f">${contactFormHtml(c)}<button class="btn" type="submit">Guardar alterações</button></form><p><button type="button" class="btn ghost" id="mestre">${mestre ? 'Retirar de Mestre da Jornada' : 'Tornar Mestre da Jornada'}</button> <button type="button" class="btn ghost" id="neword">Nova encomenda</button></p></details>
+      <div class="panel">${[['E-mail', c.email], ['Telefone', c.phone], ['Entrada', dt(c.created_at)], ['Origem', c.origin], ['Membro especial desde', especial && dt(especial.desde)], ['Consentimento comercial', c.consent_marketing ? 'Registado' : 'Sem registo']].filter(x => x[1]).map(([k, v]) => `<p><b>${k}:</b> ${esc(v)}</p>`).join('')}<label>Estado<select id="est">${opts(CONTACT_ST, c.status)}</select></label></div>
+      <div class="bar"><button type="button" class="btn" id="ab-fu">Fazer follow-up</button><button type="button" class="btn" id="ab-com">Enviar mensagem</button></div>
+      <div id="s-fu" hidden><h3>Follow-up</h3><form id="fu" class="panel"><div class="grid2"><label>Data<input type="date" name="dia" required></label><label>Hora<input type="time" name="hora" value="10:00" required></label></div><label>Nota<textarea name="nota" rows="2" maxlength="1000"></textarea></label><button class="btn">Guardar</button> <span id="fu-e" role="status"></span></form></div>
+      <div id="s-com" hidden><h3>Mensagem</h3>${conta ? '<p><button type="button" class="btn ghost" id="msg-area">Mensagem na área de membros</button></p>' : ''}<div id="cm-ficha"></div></div>
+      ${definicoes}
       ${ords.length ? `<h3>Encomendas</h3>${ords.map(o => `<p>${esc(o.ref)} · ${esc((o.products || {}).name)} · ${kz(o.amount_kz)}</p>`).join('')}` : ''}
-      <h3 id="s-fu">Follow-up</h3><form id="fu" class="panel"><div class="grid2"><label>Data<input type="date" name="dia" required></label><label>Hora<input type="time" name="hora" value="10:00" required></label></div><label>Nota<textarea name="nota" rows="2" maxlength="1000"></textarea></label><button class="btn">Guardar</button> <span id="fu-e" role="status"></span></form>
-      <h3 id="s-com">Conversa</h3><div class="tl" style="max-height:300px;overflow:auto">${conversa.map(i => `<p style="margin-${i.direction === 'saida' ? 'left' : 'right'}:15%"><small>${dt(i.created_at)} · ${esc(label(CHANNELS, i.channel))}</small><br>${esc(i.body).replace(/\n/g, '<br>')}</p>`).join('') || '<p class="muted">Sem mensagens.</p>'}</div><div id="cm-ficha"></div>`);
-    const recarregar = () => openContact(id);
+      <h3>Conversa</h3><div class="tl" style="max-height:300px;overflow:auto">${conversa.map(i => `<p style="margin-${i.direction === 'saida' ? 'left' : 'right'}:15%"><small>${dt(i.created_at)} · ${esc(label(CHANNELS, i.channel))}</small><br>${esc(i.body).replace(/\n/g, '<br>')}</p>`).join('') || '<p class="muted">Sem mensagens.</p>'}</div>
+      <details><summary>Editar e gerir</summary><form id="f">${contactFormHtml(c)}<button class="btn" type="submit">Guardar alterações</button></form><p><button type="button" class="btn ghost" id="mestre">${cria ? 'Retirar de Mestre da Jornada' : 'Tornar Mestre da Jornada'}</button>${etiqueta && !cria ? ' <button type="button" class="btn ghost" id="sem-etiqueta">Retirar etiqueta de Mestre</button>' : ''} <button type="button" class="btn ghost" id="especial">${especial ? 'Retirar dos Membros especiais' : 'Adicionar aos Membros especiais'}</button> <button type="button" class="btn ghost" id="neword">Nova encomenda</button></p></details>
+      <div class="apagar"><button type="button" class="link-apagar" id="apagar">Apagar registo</button><div id="apagar-c" class="panel warn" hidden>
+        <p><b>Apagar o registo de ${esc(c.name || c.email || c.phone || 'esta pessoa')}?</b></p>
+        <p class="small">Sai de Leads, Mestres da Jornada e Membros especiais. São apagadas a ficha, a conversa, o histórico de envios e os pedidos sem pagamento. Não se pode desfazer.</p>
+        <p class="small">Ficam: a conta e o acesso à Jornada, as indicações e o pedido para não receber mensagens. Se houver vendas pagas, o registo não é apagado.</p>
+        <button type="button" class="btn red" id="apagar-sim">Sim, apagar</button> <button type="button" class="btn ghost" id="apagar-nao">Cancelar</button></div></div>`);
+    // Actualiza também a lista que está por trás da ficha.
+    const recarregar = async () => { if (['mestres', 'especiais'].includes(tab)) go(tab); await openContact(id); };
+    const abrir = async qual => {
+      const s = $('#s-' + qual); if (!s) return;
+      s.hidden = false;
+      if (qual === 'com' && !$('#cm-ficha').children.length) await compor([id], '', $('#cm-ficha'));
+      s.scrollIntoView({ block: 'nearest' });
+    };
+    $('#ab-fu').onclick = () => run(() => abrir('fu'));
+    $('#ab-com').onclick = () => run(() => abrir('com'));
+    if (conta) $('#msg-area').onclick = () => comGrupo(() => window.XiriGrupo.abrir(sb, () => run(recarregar), [conta.user_id]));
     $('#est').onchange = e => run(async () => { await q(sb.from('contacts').update({ status: e.target.value }).eq('id', id)); toast('Estado guardado.'); });
-    $('#mestre').onclick = () => run(async () => { const m = (await q(sb.rpc('admin_membros'))).find(x => c.email && String(x.email).toLowerCase() === c.email.toLowerCase()); if (m) await q(mestre ? sb.from('crias').delete().eq('user_id', m.user_id) : sb.from('crias').upsert({ user_id: m.user_id })); await q(sb.from('contacts').update({ tags: mestre ? c.tags.filter(t => t !== 'mestre') : [...(c.tags || []), 'mestre'] }).eq('id', id)); await recarregar(); });
+    $('#mestre').onclick = () => run(async () => {
+      if (cria) { if (!confirm('Retirar o estatuto de Mestre da Jornada?')) return; await q(sb.from('crias').delete().eq('user_id', conta.user_id)); }
+      else { if (!conta) return toast('Essa pessoa ainda não tem conta na plataforma.', true); await q(sb.rpc('admin_add_cria', { p_email: conta.email })); }
+      await recarregar(); });
+    if ($('#sem-etiqueta')) $('#sem-etiqueta').onclick = () => run(async () => { await q(sb.from('contacts').update({ tags: c.tags.filter(t => t !== 'mestre') }).eq('id', id)); await recarregar(); });
+    $('#especial').onclick = () => run(async () => {
+      if (especial) { if (!confirm('Retirar dos Membros especiais? A ficha mantém-se.')) return; await q(sb.from('membros_especiais').delete().eq('contact_id', id)); }
+      else await q(sb.from('membros_especiais').insert({ contact_id: id }));
+      await recarregar(); });
     $('#neword').onclick = () => run(() => openNewOrder(id));
+    $('#apagar').onclick = () => { $('#apagar-c').hidden = false; $('#apagar-c').scrollIntoView({ block: 'nearest' }); };
+    $('#apagar-nao').onclick = () => { $('#apagar-c').hidden = true; };
+    $('#apagar-sim').onclick = e => run(async () => {
+      e.target.disabled = true;
+      try { await q(sb.rpc('admin_apagar_registo', { p_contact: id })); }
+      catch (err) { e.target.disabled = false; throw err; }
+      closeModal(); go(tab); toast('Registo apagado.'); });
     $('#fu').onsubmit = e => { e.preventDefault(); run(async () => { const f = e.target, dia = val(f, 'dia'), hora = val(f, 'hora'), nota = val(f, 'nota'); await q(sb.from('interactions').insert({ contact_id: id, channel: 'nota', direction: 'nota', body: `Follow-up: ${dia} às ${hora}. ${nota}`, author: user.id })); const r = await chamar('/api/canais/agenda', { titulo: 'Follow-up: ' + (c.name || c.email || c.phone), inicio: new Date(`${dia}T${hora}:00+01:00`).toISOString(), minutos: 30, descricao: nota }); await openContact(id, 'fu'); $('#fu-e').textContent = r.ok ? 'Guardado na ficha e no Google Agenda.' : 'Guardado na ficha. Google Agenda falhou: ' + (r.j.erro || ''); }); };
-    run(async () => { await compor([id], '', $('#cm-ficha')); if (alvo) $('#s-' + alvo).scrollIntoView(); });
     $('#f').addEventListener('submit', e => { e.preventDefault(); run(async () => { await q(sb.from('contacts').update(readContact(e.target)).eq('id', id)); toast('Guardado.'); if (tab === 'contactos') go('contactos'); }); });
-    
+    if (alvo) run(() => abrir(alvo));
     $$('tr[data-o]', $('#modal-body')).forEach(tr => tr.addEventListener('click', () => run(() => openOrder(tr.dataset.o))));
   }
 
@@ -845,10 +901,18 @@
 
   /* ---------- Diagnóstico ---------- */
 
-  async function viewCupoes() {
-    const rows = await q(sb.from('cupoes').select('*').order('slot'));
-    $('#view').innerHTML = '<h2>Cupões</h2><p class="muted small">Cria o cupão na Hotmart, cola aqui o mesmo código e o link de pagamento, e activa.</p>' + rows.map(c => `<form class="panel" data-slot="${esc(c.slot)}"><h3 style="margin-top:0">${esc(c.nome)}: ${c.percentagem}%</h3><div class="grid2"><label>Desconto %<input name="pct" type="number" min="1" max="100" value="${c.percentagem}"></label><label>Código na Hotmart<input name="codigo" value="${esc(c.codigo || '')}"></label><label>Link de pagamento<input name="link" type="url" value="${esc(c.link || '')}"></label><label>Válido até<input name="ate" type="date" value="${esc(c.ate || '')}"></label><label><input name="activo" type="checkbox" ${c.activo ? 'checked' : ''}> Activo</label></div><button class="btn" type="submit">Guardar cupão</button></form>`).join('');
-    document.querySelectorAll('form[data-slot]').forEach(f => f.addEventListener('submit', e => { e.preventDefault(); run(async () => {
+  // Gestão de todos os cupões, dentro de Membros especiais.
+  async function desenharCupoes(caixa) {
+    const [rows, config] = await Promise.all([q(sb.from('cupoes').select('*').order('slot')), soft(sb.from('mestre_config').select('*'))]);
+    const entrada = config && config[0] ? config[0].codigo || '' : '';
+    caixa.innerHTML = '<form class="panel" id="f-entrada"><h3 style="margin-top:0">Cupão de entrada dos Mestres</h3><p class="muted small">Quem comprar a Jornada na Hotmart com este código, e tiver o pagamento confirmado, entra sozinho em Mestres da Jornada e em Membros especiais. O painel não envia nada. Deixa vazio para desligar.</p><label>Código criado na Hotmart<input name="codigo" maxlength="60" autocomplete="off" value="' + esc(entrada) + '"></label><button class="btn">Guardar</button></form>'
+      + '<p class="muted small">Cupões para enviar: cria o cupão na Hotmart, cola aqui o mesmo código e o link de pagamento, e activa.</p>'
+      + rows.map(c => `<form class="panel" data-slot="${esc(c.slot)}"><h3 style="margin-top:0">${esc(c.nome)}: ${c.percentagem}%</h3><div class="grid2"><label>Desconto %<input name="pct" type="number" min="1" max="100" value="${c.percentagem}"></label><label>Código na Hotmart<input name="codigo" value="${esc(c.codigo || '')}"></label><label>Link de pagamento<input name="link" type="url" value="${esc(c.link || '')}"></label><label>Válido até<input name="ate" type="date" value="${esc(c.ate || '')}"></label><label><input name="activo" type="checkbox" ${c.activo ? 'checked' : ''}> Activo</label></div><button class="btn" type="submit">Guardar cupão</button></form>`).join('');
+    $('#f-entrada', caixa).onsubmit = e => { e.preventDefault(); run(async () => {
+      const codigo = val(e.target, 'codigo').toUpperCase() || null;
+      await q(sb.from('mestre_config').upsert({ id: true, codigo, actualizado: new Date().toISOString() }));
+      toast(codigo ? 'Cupão dos Mestres guardado.' : 'Entrada automática desligada.'); }); };
+    $$('form[data-slot]', caixa).forEach(f => f.addEventListener('submit', e => { e.preventDefault(); run(async () => {
       const d = { percentagem: +val(f, 'pct'), codigo: val(f, 'codigo') || null, link: val(f, 'link') || null, ate: val(f, 'ate') || null, activo: val(f, 'activo') };
       if (d.activo && !(d.codigo && d.link)) return toast('Falta o código ou o link.', true);
       await q(sb.from('cupoes').update(d).eq('slot', f.dataset.slot)); toast('Cupão guardado.');
@@ -910,39 +974,7 @@
     return [...g].map(([k, l]) => `<section data-g><h3>${esc(k)} (${l.length})</h3>${l.map(linha).join('')}</section>`).join('');
   }
 
-  // Mestres e Membros especiais com ficha: cada membro fica ligado a um contacto pelo e-mail, sem duplicar.
-  async function fichasJornada(titulo, filtro, tag, rever) {
-    const membros = (await q(sb.rpc('admin_membros'))).filter(filtro);
-    const ler = async () => q(sb.from('contacts').select('id,name,email,phone,status,tags,created_at').limit(5000));
-    let todos = await ler();
-    const porMail = () => new Map(todos.filter(c => c.email).map(c => [c.email.toLowerCase(), c]));
-    const novos = membros.filter(m => m.email && !porMail().has(m.email.toLowerCase())).map(m => ({ email: m.email.toLowerCase(), origin: 'manual', status: 'novo_lead', tags: ['jornada', tag] }));
-    if (novos.length) { await q(sb.from('contacts').insert(novos)); todos = await ler(); }
-    const cs = porMail();
-    const l = membros.map(m => ({ m, c: cs.get(String(m.email || '').toLowerCase()) })).filter(x => x.c);
-    todos.filter(c => (c.tags || []).includes(tag) && !l.some(x => x.c.id === c.id)).forEach(c => l.push({ m: { inscrito: c.created_at }, c }));
-    $('#view').innerHTML = `<h2>${titulo}</h2><p class="muted small">${l.length} pessoa(s)</p>
-      <form class="panel" id="novo-p"><h3>Adicionar pessoa</h3><div class="grid2"><label>Nome<input name="name"></label><label>E-mail<input name="email" type="email"></label><label>Telefone (WhatsApp)<input name="phone" inputmode="tel"></label></div><button class="btn">Adicionar</button></form>
-      <div class="bar"><input type="search" id="fj-q" placeholder="Procurar nome, e-mail ou telefone"></div>
-      <div id="fj-l">${l.map(({ m, c }) => `<div class="panel" data-t="${esc([c.name, c.email, c.phone].join(' ').toLowerCase())}"><strong>${esc(c.name || 'Sem nome')}</strong><p class="muted small">${esc(c.email || 'sem e-mail')} · ${esc(c.phone || 'sem telefone')} · ${m.user_id ? esc(m.compras) + ' compra(s)' : 'adicionado à mão'} · ${dt(m.inscrito)}</p><button type="button" class="btn ghost" data-ficha="${esc(c.id)}">Abrir ficha</button>${m.cria ? ` <button type="button" class="btn ghost" data-tirar="${esc(m.user_id)}">Retirar de Mestre</button>` : ''}</div>`).join('') || '<p class="muted">Ainda sem pessoas. Adiciona acima.</p>'}</div>`;
-    $('#novo-p').onsubmit = e => { e.preventDefault(); run(async () => {
-      const f = e.target, email = val(f, 'email').trim().toLowerCase(), phone = val(f, 'phone').trim(), name = val(f, 'name').trim();
-      if (!email && !phone) return toast('Indica o e-mail ou o telefone.', true);
-      const ja = todos.find(c => (email && (c.email || '').toLowerCase() === email) || (phone && c.phone === phone));
-      if (ja) await q(sb.from('contacts').update({ tags: [...new Set([...(ja.tags || []), 'jornada', tag])] }).eq('id', ja.id));
-      else await q(sb.from('contacts').insert({ name, email: email || null, phone: phone || null, origin: 'manual', status: 'novo_lead', tags: ['jornada', tag] }));
-      toast(ja ? 'Esse contacto já existia: foi acrescentado a esta lista.' : 'Adicionado.'); await rever(); }); };
-    $('#fj-q').oninput = e => { $$('#fj-l [data-t]').forEach(d => { d.hidden = !d.dataset.t.includes(e.target.value.toLowerCase()); }); };
-    $$('[data-ficha]').forEach(b => b.onclick = () => run(() => openContact(b.dataset.ficha)));
-    $$('[data-tirar]').forEach(b => b.onclick = () => run(async () => { if (!confirm('Retirar a classificação de mestre?')) return; await q(sb.from('crias').delete().eq('user_id', b.dataset.tirar)); await rever(); }));
-    barraMassa($('#fj-l'), () => $$('#fj-l [data-t]'), d => d.querySelector('[data-ficha]')?.dataset.ficha, 'contacto', pessoasContacto, { extra: [['Mensagem na área de membros', async ids => {
-      const u = l.filter(x => ids.includes(String(x.c.id)) && x.m.user_id).map(x => x.m.user_id);
-      if (!u.length) return toast('Essas pessoas ainda não têm conta na área de membros.', true);
-      comGrupo(() => window.XiriGrupo.abrir(sb, () => run(rever), u));
-    }]] });
-  }
-
-  // Uma só lista para Leads e Mestres: cartão clicável e duas acções.
+  // Lista de Leads: cartão clicável e duas acções.
   function listaPessoas(titulo, l, fu) {
     const sel = new Set();
     $('#view').innerHTML = `<h2>${titulo}</h2><p class="muted small">${l.length} contacto(s)</p><div class="bar"><input type="search" id="lp-q" placeholder="Procurar"><select id="lp-st">${opts(CONTACT_ST, '', 'Todos os estados')}</select></div><label class="chk"><input type="checkbox" id="lp-all"> Seleccionar todos</label><div class="bar" id="lp-g" hidden><button type="button" class="btn">Enviar aos seleccionados</button></div><div id="lp">${l.map(c => `<div class="panel click" data-id="${esc(c.id)}" data-st="${esc(c.status)}" data-t="${esc([c.name, c.email, c.phone].join(' ').toLowerCase())}"><label class="chk"><input type="checkbox" aria-label="Seleccionar"></label><b style="font-size:1.15rem">${esc(c.name || c.email || c.phone || 'Sem nome')}</b><p class="muted small">${esc([c.name && c.email, c.phone, dt(c.created_at), c.origin, label(CONTACT_ST, c.status)].filter(Boolean).join(' · '))}</p><button type="button" class="btn" data-ir="com">Enviar mensagem</button> <button type="button" class="btn ghost" data-ir="fu">${fu}</button></div>`).join('') || '<p class="muted">Ainda sem contactos.</p>'}</div>`;
@@ -954,13 +986,53 @@
   }
   const todosContactos = () => q(sb.from('contacts').select('*').order('created_at', { ascending: false }).limit(5000));
   async function viewLeads() { listaPessoas('Leads', await todosContactos(), 'Agendar follow-up'); }
+  // Lista limpa de Mestres e Membros especiais: o registo abre a ficha; as acções de grupo só aparecem ao seleccionar.
+  function listaMembros(caixa, pessoas, vazio) {
+    const sel = new Set(), ordem = [...pessoas].sort((a, b) => new Date(b.desde) - new Date(a.desde));
+    caixa.innerHTML = `<div class="bar"><input type="search" id="lm-q" placeholder="Procurar nome, e-mail ou telefone"><label class="chk"><input type="checkbox" id="lm-all"> Seleccionar todos</label></div>
+      <div class="bar" id="lm-g" hidden><b id="lm-n"></b><button type="button" class="btn" data-a="msg">Enviar mensagem</button><button type="button" class="btn ghost" data-a="fu">Agendar follow-up</button><button type="button" class="btn ghost" data-a="area">Mensagem na área de membros</button></div>
+      <div id="lm">${ordem.map(p => `<div class="panel click membro" data-id="${esc(p.c.id)}" data-t="${esc(semAcentos([p.c.name, p.c.email, p.c.phone].join(' ')))}" tabindex="0" role="button"><label class="chk"><input type="checkbox" aria-label="Seleccionar ${esc(p.c.name || p.c.email || '')}"></label><div><b>${esc(p.c.name || p.c.email || p.c.phone || 'Sem nome')}</b><p class="muted small">${esc([p.c.name && p.c.email, p.c.phone, 'Desde ' + dt(p.desde), ...p.notas].filter(Boolean).join(' · '))}</p></div></div>`).join('') || `<p class="muted">${vazio}</p>`}</div>`;
+    const contar = () => { $('#lm-g').hidden = !sel.size; $('#lm-n').textContent = sel.size + ' seleccionado(s)'; };
+    $$('#lm [data-id]').forEach(d => {
+      const abre = () => run(() => openContact(d.dataset.id));
+      d.onclick = e => { if (!e.target.closest('label')) abre(); };
+      d.onkeydown = e => { if (e.key === 'Enter' && e.target === d) abre(); };
+      $('input', d).onchange = e => { e.target.checked ? sel.add(d.dataset.id) : sel.delete(d.dataset.id); contar(); };
+    });
+    $('#lm-all').onchange = e => $$('#lm [data-id]').filter(d => !d.hidden).forEach(d => { const c = $('input', d); c.checked = e.target.checked; c.onchange({ target: c }); });
+    $('#lm-q').oninput = e => { const t = semAcentos(e.target.value); $$('#lm [data-id]').forEach(d => { d.hidden = !d.dataset.t.includes(t); }); };
+    $$('#lm-g [data-a]').forEach(b => b.onclick = () => run(async () => {
+      const ids = [...sel];
+      if (b.dataset.a === 'msg') return compor(ids);
+      if (b.dataset.a === 'fu') return marcarVarios(await pessoasContacto(ids));
+      const u = pessoas.filter(p => sel.has(String(p.c.id)) && p.user_id).map(p => p.user_id);
+      if (!u.length) return toast('Essas pessoas ainda não têm conta na área de membros.', true);
+      comGrupo(() => window.XiriGrupo.abrir(sb, () => run(async () => go(tab)), u));
+    }));
+  }
+  // Liga contas a fichas pelo e-mail.
+  async function contasEFichas() {
+    const [membros, contactos] = await Promise.all([q(sb.rpc('admin_membros')), todosContactos()]);
+    const porMail = new Map(); [...contactos].reverse().forEach(c => { if (!c.email) return; const k = c.email.toLowerCase(); if (!porMail.has(k)) porMail.set(k, c); });
+    return { membros, contactos, porMail };
+  }
+
   async function viewMestres() {
-    const membros = (await q(sb.rpc('admin_membros'))).filter(m => m.cria && m.email).map(m => m.email.toLowerCase());
-    let cs = await todosContactos(); const tem = new Set(cs.map(c => String(c.email || '').toLowerCase()));
-    const novos = membros.filter(e => !tem.has(e)).map(email => ({ email, origin: 'manual', status: 'novo_lead', tags: ['jornada', 'mestre'] }));
-    if (novos.length) { await q(sb.from('contacts').insert(novos)); cs = await todosContactos(); }
-    listaPessoas('Mestres da Jornada', cs.filter(c => (c.tags || []).includes('mestre') || membros.includes(String(c.email || '').toLowerCase())), 'Fazer follow-up');
-    $('#view').insertAdjacentHTML('beforeend', '<details class="panel"><summary>Adicionar Mestre</summary><form id="add"><label>E-mail de quem já tem conta<input name="email" type="email" required></label><button class="btn">Adicionar</button></form></details>');
+    const [{ membros, contactos, porMail }, crias, config] = await Promise.all([contasEFichas(), q(sb.from('crias').select('*')), soft(sb.from('mestre_config').select('*'))]);
+    const conta = new Map(membros.map(m => [m.user_id, m]));
+    const pessoas = crias.map(k => {
+      const m = conta.get(k.user_id), c = m && porMail.get(String(m.email || '').toLowerCase());
+      return c && { c, user_id: k.user_id, desde: k.desde, notas: [k.origem === 'cupao' ? 'Entrou pelo cupão' : 'Atribuição manual'] };
+    }).filter(Boolean);
+    const vistos = new Set(pessoas.map(p => p.c.id));
+    contactos.filter(c => (c.tags || []).includes('mestre') && !vistos.has(c.id)).forEach(c => pessoas.push({ c, desde: c.created_at, notas: ['Por confirmar (sem estatuto na conta)'] }));
+    const codigo = config && config[0] && config[0].codigo;
+    $('#view').innerHTML = `<h2>Mestres da Jornada</h2><p class="muted small">${pessoas.length} pessoa(s). Compraram a Jornada com o cupão dos Mestres ou foram atribuídas à mão.</p>
+      ${config === null ? '<div class="panel warn">Falta correr database/v69.sql no Supabase: a entrada automática ainda não funciona.</div>' : `<p class="small">Entrada automática: <b>${codigo ? 'ligada, cupão ' + esc(codigo) : 'desligada (sem cupão definido)'}</b> · <button type="button" class="link-apagar" id="cfg-cupao">Alterar</button></p>`}
+      <details class="panel"><summary>Adicionar Mestre</summary><form id="add"><p class="muted small">Para quem já tem conta e comprou sem o cupão. Não envia nada.</p><label>E-mail da conta<input name="email" type="email" required></label><button class="btn">Adicionar</button></form></details>
+      <div id="lm-caixa"></div>`;
+    listaMembros($('#lm-caixa'), pessoas, 'Ainda não há Mestres.');
+    if ($('#cfg-cupao')) $('#cfg-cupao').onclick = () => go('cupoes');
     $('#add').onsubmit = e => { e.preventDefault(); run(async () => { await q(sb.rpc('admin_add_cria', { p_email: val(e.target, 'email') })); toast('Adicionado.'); await viewMestres(); }); };
   }
 
@@ -1021,38 +1093,29 @@
     barraMassa($('#cp-l'), () => $$('#cp-l [data-t]'), d => d.querySelector('[data-ficha]')?.dataset.ficha);
   }
 
-  async function viewEspeciais() {
-    await fichasJornada('Membros especiais', m => m.compras > 0 && !m.cria, 'especial', viewEspeciais);
-    const nl = await q(sb.from('natal_lista').select('*').order('criado'));
-    const porEnviar = nl.filter(x => !x.enviado_em).length;
-    $('#view').insertAdjacentHTML('beforeend', '<form class="panel" id="natal"><h3>Lista de Natal (' + nl.length + ')</h3><label>E-mails a adicionar (um por linha ou separados por vírgulas)<textarea name="emails" rows="4" required></textarea></label><button class="btn">Adicionar</button> <button type="button" class="btn" id="nt-enviar">Enviar cupão por e-mail (' + porEnviar + ' por enviar)</button><p id="nt-estado" role="status"></p><p class="muted small">Envia apenas a quem aceitou receber mensagens.</p></form><div id="nt-l">' + nl.map(x => `<div class="panel" data-mail="${esc(x.email)}">${esc(x.email)} · ${x.enviado_em ? 'enviado ' + dt(x.enviado_em) : x.falha ? 'falhou: ' + esc(x.falha) : 'por enviar'} <button type="button" class="btn" data-nt="${esc(x.email)}">Retirar</button></div>`).join('') + '</div>');
-    const contactosDe = async mails => {
-      const ler = () => q(sb.from('contacts').select('id,email').not('email', 'is', null).limit(5000));
-      let cs = await ler(); const tem = new Set(cs.map(c => c.email.toLowerCase()));
-      const novos = mails.filter(m => !tem.has(m)).map(email => ({ email, origin: 'manual', status: 'novo_lead', tags: ['jornada', 'natal'] }));
-      if (novos.length) { await q(sb.from('contacts').insert(novos)); cs = await ler(); }
-      return cs.filter(c => mails.includes(c.email.toLowerCase())).map(c => c.id);
-    };
-    barraMassa($('#nt-l'), () => $$('#nt-l [data-mail]'), d => d.dataset.mail, 'contacto', async mails => mails.map(m => ({ nome: m, email: m })), { contactos: contactosDe });
-    $('#natal').onsubmit = e => { e.preventDefault(); run(async () => {
-      const novos = [...new Set(val(e.target, 'emails').toLowerCase().split(/[\s,;]+/).filter(x => /^[^@]+@[^@]+\.[^@]+$/.test(x)))];
-      if (!novos.length) { toast('Nenhum e-mail válido.', true); return; }
-      await q(sb.from('natal_lista').upsert(novos.map(email => ({ email })), { onConflict: 'email', ignoreDuplicates: true })); await viewEspeciais(); }); };
-    $('#nt-enviar').onclick = e => run(async () => {
-      if (!confirm('Enviar o cupão de Natal por e-mail a quem ainda não o recebeu?')) return;
-      const b = e.target, estado = $('#nt-estado'); b.disabled = true;
-      let total = 0, primeiro = true, fim = '';
-      while (true) {
-        estado.textContent = 'A enviar… ' + total + ' enviado(s).';
-        const { ok, j } = await chamar('/api/enviar-natal', { repetirFalhas: primeiro }); primeiro = false;
-        if (!ok) { fim = j.erro || 'Erro no envio.'; break; }
-        total += j.enviados;
-        if (j.falhas.length) { fim = 'Parou em ' + j.falhas[0].email + ': ' + j.falhas[0].motivo; break; }
-        if (!j.restantes || !j.enviados) break;
-      }
-      await viewEspeciais(); $('#nt-estado').textContent = total + ' enviado(s). ' + fim;
-    });
-    $$('[data-nt]').forEach(b => b.onclick = () => run(async () => { await q(sb.from('natal_lista').delete().eq('email', b.dataset.nt)); await viewEspeciais(); }));
+  const ORIGEM_ESPECIAL = { manual: 'Adicionado à mão', mestre: '', 'mestre-cupao': 'Entrou pelo cupão', indicacao: 'Trouxe compras por indicação', 'lista-natal': 'Veio da lista de Natal' };
+  async function viewEspeciais(abrirCupoes) {
+    const [linhas, { membros }] = await Promise.all([q(sb.from('membros_especiais').select('contact_id,desde,origem,contacts(*)').order('desde', { ascending: false }).limit(5000)), contasEFichas()]);
+    const conta = new Map(membros.filter(m => m.email).map(m => [m.email.toLowerCase(), m]));
+    const pessoas = linhas.filter(x => x.contacts).map(x => { const m = conta.get(String(x.contacts.email || '').toLowerCase());
+      return { c: x.contacts, desde: x.desde, user_id: m && m.user_id, notas: [m && m.cria ? 'Mestre da Jornada' : '', ORIGEM_ESPECIAL[x.origem], m && Number(m.compras) ? m.compras + ' compra(s) indicada(s)' : ''] }; });
+    $('#view').innerHTML = `<h2>Membros especiais</h2><p class="muted small">${pessoas.length} pessoa(s), das mais recentes para as mais antigas.</p>
+      <form class="panel" id="novo-p"><h3 style="margin-top:0">Adicionar pessoa</h3><div class="grid2"><label>Nome<input name="name"></label><label>E-mail<input name="email" type="email"></label><label>Telefone (WhatsApp)<input name="phone" inputmode="tel"></label></div><button class="btn">Adicionar</button></form>
+      <div id="lm-caixa"></div>
+      <details id="cupoes"${abrirCupoes ? ' open' : ''}><summary>Cupões</summary><div id="cupoes-corpo"></div></details>`;
+    listaMembros($('#lm-caixa'), pessoas, 'Ainda sem pessoas. Adiciona acima.');
+    $('#novo-p').onsubmit = e => { e.preventDefault(); run(async () => {
+      const f = e.target, email = val(f, 'email').toLowerCase(), phone = val(f, 'phone'), name = val(f, 'name');
+      if (!email && !phone) return toast('Indica o e-mail ou o telefone.', true);
+      // Procura primeiro a ficha que já existe, para não duplicar a pessoa.
+      let ja = email ? (await q(sb.from('contacts').select('id').ilike('email', email.replace(/[\\%_]/g, '\\$&')).order('created_at').limit(1)))[0] : null;
+      if (!ja && digits(phone)) ja = (await q(sb.from('contacts').select('id').eq('phone_norm', digits(phone)).limit(1)))[0];
+      const novo = !ja;
+      if (novo) ja = await q(sb.from('contacts').insert({ name: name || null, email: email || null, phone: phone || null, phone_norm: digits(phone) || null, origin: 'manual', status: 'novo_lead', tags: ['jornada', 'especial'] }).select('id').single());
+      await q(sb.from('membros_especiais').upsert({ contact_id: ja.id }, { onConflict: 'contact_id', ignoreDuplicates: true }));
+      toast(novo ? 'Adicionado.' : 'Já tinha ficha: está nos Membros especiais, sem duplicar.'); await viewEspeciais(); }); };
+    await desenharCupoes($('#cupoes-corpo'));
+    if (abrirCupoes) $('#cupoes').scrollIntoView();
   }
 
   async function viewMembros() {
@@ -1069,6 +1132,7 @@
   async function viewEnvios(pre) {
     $('#view').innerHTML = '<h2>Envios e campanhas</h2><p class="muted">A carregar…</p>';
     const [contactos, membros] = await Promise.all([q(sb.from('contacts').select('id,name,email,phone,origin,status,tags').order('created_at', { ascending: false }).limit(1000)), soft(sb.rpc('admin_membros'))]);
+    const especiais = new Set(((await soft(sb.from('membros_especiais').select('contacts(email)'))) || []).map(x => String(x.contacts?.email || '').toLowerCase()).filter(Boolean));
     let fonte = (pre && pre.fonte) || 'contacto';
     const escolhidos = new Set((pre && pre.ids) || []);
     const pessoas = () => fonte === 'contacto'
@@ -1087,7 +1151,7 @@
     if (pre && pre.canal) { el(f, 'c_email').checked = pre.canal === 'email'; el(f, 'c_whatsapp').checked = pre.canal === 'whatsapp'; }
     const categorias = () => { $('#ev-cat').innerHTML = fonte === 'contacto' ? opts(['Jornada', 'Livro', 'Design', 'Direcção criativa', 'Outros'].map(x => [x, x]), '', 'Todos os produtos e serviços') : opts([['mestres', 'Mestres'], ['especiais', 'Membros especiais']], '', 'Todos os membros'); $('#ev-est').hidden = $('#ev-ori').hidden = fonte !== 'contacto'; };
     const visiveis = () => { const t = semAcentos($('#ev-q').value), cat = $('#ev-cat').value, e = $('#ev-est').value, o = $('#ev-ori').value;
-      return pessoas().filter(x => (!t || semAcentos([x.nome, x.email, x.tel].join(' ')).includes(t)) && (fonte === 'contacto' ? (!cat || areaDe(x.c) === cat) && (!e || x.c.status === e) && (!o || x.c.origin === o) : !cat || (cat === 'mestres' ? x.c.cria : x.c.compras > 0))); };
+      return pessoas().filter(x => (!t || semAcentos([x.nome, x.email, x.tel].join(' ')).includes(t)) && (fonte === 'contacto' ? (!cat || areaDe(x.c) === cat) && (!e || x.c.status === e) && (!o || x.c.origin === o) : !cat || (cat === 'mestres' ? x.c.cria : especiais.has(String(x.email || '').toLowerCase())))); };
     const resumo = () => { const s = pessoas().filter(x => escolhidos.has(x.id)); $('#ev-resumo').textContent = s.length ? `${s.length} seleccionado(s): ${s.slice(0, 15).map(x => x.nome).join(', ')}${s.length > 15 ? '…' : ''}` : 'Ninguém seleccionado.'; $('#ev-rever').textContent = ''; };
     const lista = () => { $('#ev-lista').innerHTML = visiveis().map(x => `<label class="row"><input type="checkbox" value="${esc(x.id)}"${escolhidos.has(x.id) ? ' checked' : ''} style="width:auto"> ${esc(x.nome)} <span class="muted small">${esc(x.email || 'sem e-mail')}${fonte === 'contacto' ? ' · ' + esc(x.tel || 'sem telefone') : ''}</span></label>`).join('') || '<p class="muted">Ninguém com estes filtros.</p>'; resumo(); };
     $('#ev-lista').onchange = e => { e.target.checked ? escolhidos.add(e.target.value) : escolhidos.delete(e.target.value); $('#ev-todos').checked = false; resumo(); };
@@ -1191,7 +1255,7 @@
     lista();
     const cups = ((await soft(sb.from('cupoes').select('*').order('slot'))) || []).filter(k => k.activo && k.codigo && (!k.ate || k.ate >= new Date(Date.now() + 36e5).toISOString().slice(0, 10)));
     const cup = $('[data-cup]', f); cup.insertAdjacentHTML('beforeend', cups.map((k, n) => `<option value="${n}">${esc(k.nome)}: ${k.percentagem}%</option>`).join(''));
-    if (!cups.length) $('[data-cup-aviso]', f).textContent = 'Não há cupão activo. Cria-o na Hotmart e activa-o no menu "Cupões".';
+    if (!cups.length) $('[data-cup-aviso]', f).textContent = 'Não há cupão activo. Cria-o na Hotmart e activa-o em "Membros especiais", "Cupões".';
     let bloco = '';
     cup.onchange = () => { const k = cups[cup.value], t = f.elements.texto; let v = bloco ? t.value.replace(bloco, '') : t.value; bloco = k ? `Tens ${k.percentagem}% de desconto. Código: ${k.codigo}${k.link ? '\nComprar: ' + k.link : ''}${k.ate ? '\nVálido até ' + k.ate.split('-').reverse().join('/') + '.' : ''}\n\n` : ''; const i = v.indexOf('Com toda a satisfação'); t.value = i < 0 ? v + '\n\n' + bloco : v.slice(0, i) + bloco + v.slice(i); };
     rec.hidden = !(window.MediaRecorder && MediaRecorder.isTypeSupported('audio/mp4'));

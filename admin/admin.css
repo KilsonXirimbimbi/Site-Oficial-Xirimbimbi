@@ -168,3 +168,11 @@ input[type=checkbox]{width:20px!important;height:20px!important;min-height:0!imp
 .massa .chk{margin:0}
 .acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .massa .chk{flex:0 0 auto!important;width:auto!important;min-width:0!important;white-space:nowrap}.massa input[type=search],.massa b{flex:0 0 auto}
+
+/* v69 */
+.membro{display:flex;gap:12px;align-items:flex-start;cursor:pointer}.membro:hover,.membro:focus-visible{border-color:var(--yellow)}.membro .chk{margin:0}.membro p{margin:4px 0 0}
+.membro[hidden],#lm-g[hidden]{display:none}
+.apagar{margin-top:32px;padding-top:12px;border-top:1px solid var(--line)}
+.link-apagar{background:none;border:0;padding:4px 0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}
+#lm-caixa .bar .chk{flex:0 0 auto;width:auto;white-space:nowrap;text-transform:none;letter-spacing:0;margin:0}
+#lm-caixa .bar .chk input,.membro .chk input{width:auto;min-width:0}

@@ -51,7 +51,7 @@ export async function onRequestPost({ request, env }) {
     if (!GRANT.has(event) && !(event in REVOKE)) { await mark('ignorado', event); return json({ ok: true }); }
 
     // o produto tem de estar ligado no painel (Produtos > identificador Hotmart)
-    await rest(env, 'rpc/lead_upsert', { method: 'POST', body: { p_email: String(body?.data?.buyer?.email || ''), p_name: String(body?.data?.buyer?.name || ''), p_origin: 'hotmart-jornada' } }).catch(() => {});
+    await rest(env, 'rpc/lead_upsert', { method: 'POST', body: { p_email: email, p_name: String(buyer.name || ''), p_origin: 'hotmart-jornada' } }).catch(() => {});
     const prod = await rest(env, 'products', { query: `?select=id,kind&hotmart_product_id=eq.${encodeURIComponent(productId)}&limit=1` });
     if (!prod.ok || !prod.data || !prod.data.length || prod.data[0].kind !== 'journey') {
       await mark('produto_sem_ligacao', productId);
@@ -86,6 +86,9 @@ export async function onRequestPost({ request, env }) {
           if (!tombstone.ok) throw new Error('registo_revogacao_falhou');
         }
       }
+      // Se foi esta compra que fez a pessoa Mestre, o estatuto também sai. 404 = v69 por correr.
+      const undone = await rest(env, 'rpc/mestre_anular', { method: 'POST', body: { p_transacao: ref } });
+      if (!undone.ok && undone.status !== 404) throw new Error('anulacao_mestre_falhou');
       await mark('processado', event);
       return json({ ok: true });
     }
@@ -123,6 +126,14 @@ export async function onRequestPost({ request, env }) {
       body: { user_id: userId, source: 'hotmart', external_reference: ref, status: 'active' }
     });
     if (!granted.ok) throw new Error('concessao_acesso_falhou');
+    // Compra confirmada com o cupão dos Mestres: entra em Mestres e em Membros especiais.
+    // O código certo está na base de dados (painel > Membros especiais > Cupões). 404 = v69 por correr.
+    const coupon = String((data.purchase && data.purchase.offer && data.purchase.offer.coupon_code) || '').trim();
+    let mestreFalhou = false;
+    if (coupon) {
+      const m = await rest(env, 'rpc/mestre_por_compra', { method: 'POST', body: { p_user: userId, p_email: email, p_name: buyerName, p_cupao: coupon, p_transacao: ref } });
+      mestreFalhou = !m.ok && m.status !== 404;
+    }
     // Envia o e-mail de acesso. Se falhar, o evento fica em "erro" e a Hotmart volta a tentar
     // (a concessão acima é idempotente, por isso repetir é seguro).
     await sendAccessEmail(env, { email, actionLink: link.link, name: buyerName, kind: invited ? 'invite' : 'existing' });
@@ -135,6 +146,7 @@ export async function onRequestPost({ request, env }) {
         await rest(env, 'financial_transactions', { method: 'POST', prefer: 'resolution=ignore-duplicates,return=minimal', query: '?on_conflict=provider,external_reference,transaction_type', body: { provider: 'hotmart', external_reference: ref, user_id: userId, product_id: prod.data[0].id, transaction_type: 'sale', amount, currency: cur, occurred_at: new Date().toISOString() } });
       }
     } catch (_) {}
+    if (mestreFalhou) throw new Error('registo_mestre_falhou'); // o acesso já está dado; a Hotmart repete o aviso
     await mark('processado', invited ? 'convidado' : 'acesso_concedido');
     return json({ ok: true });
   } catch (e) {
