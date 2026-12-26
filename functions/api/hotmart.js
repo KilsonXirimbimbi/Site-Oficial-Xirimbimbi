@@ -51,6 +51,7 @@ export async function onRequestPost({ request, env }) {
     if (!GRANT.has(event) && !(event in REVOKE)) { await mark('ignorado', event); return json({ ok: true }); }
 
     // o produto tem de estar ligado no painel (Produtos > identificador Hotmart)
+    await rest(env, 'rpc/lead_upsert', { method: 'POST', body: { p_email: String(body?.data?.buyer?.email || ''), p_name: String(body?.data?.buyer?.name || ''), p_origin: 'hotmart-jornada' } }).catch(() => {});
     const prod = await rest(env, 'products', { query: `?select=id,kind&hotmart_product_id=eq.${encodeURIComponent(productId)}&limit=1` });
     if (!prod.ok || !prod.data || !prod.data.length || prod.data[0].kind !== 'journey') {
       await mark('produto_sem_ligacao', productId);

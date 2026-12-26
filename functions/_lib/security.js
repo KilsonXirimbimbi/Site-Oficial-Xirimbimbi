@@ -10,6 +10,7 @@ export function sameOrigin(request, env) {
     const o = new URL(origin).host;
     const hosts = new Set([new URL(request.url).host]);
     if (env && env.SITE_URL) hosts.add(new URL(env.SITE_URL).host);
+    for (const u of String(env?.LEADS_ORIGINS || '').split(',')) if (u.trim()) hosts.add(new URL(u.trim()).host);
     return hosts.has(o);
   } catch { return false; }
 }
