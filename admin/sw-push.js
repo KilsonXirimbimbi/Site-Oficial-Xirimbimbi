@@ -2,4 +2,7 @@ self.addEventListener('push', e => { const a = e.data ? e.data.json() : {}; e.wa
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('notificationclick', e => { e.notification.close();
   const d = String(e.notification.data || ''), url = d.startsWith('/admin/') ? d : '/admin/';
-  e.waitUntil(clients.matchAll({ type: 'window' }).then(l => l[0] ? l[0].navigate(url).then(c => c.focus()).catch(() => clients.openWindow(url)) : clients.openWindow(url))); });
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => {
+    const painel = l.find(c => new URL(c.url).pathname.startsWith('/admin'));
+    if (!painel) return clients.openWindow(url);
+    painel.postMessage({ abrir: url }); return painel.focus(); })); });

@@ -19,14 +19,15 @@
   const DIRS = [['entrada', 'Recebida'], ['saida', 'Enviada'], ['nota', 'Nota']];
   const DELIV = [['entrega', 'Entrega'], ['levantamento', 'Levantamento'], ['digital', 'Digital (Jornada)']];
   const NAV = [
-    { g: 'Hoje', items: [['painel', 'Resumo'], ['visao', 'Visão geral'], ['agenda', 'Agenda'], ['conta', 'A minha conta']] },
+    { g: 'Hoje', items: [['painel', 'Resumo'], ['visao', 'Visão geral'], ['agenda', 'Agenda']] },
     { g: 'A Jornada do Criador', items: [['jornada', 'Visão geral'], ['crm-jornada', 'Leads'], ['acessos', 'Membros e Acessos'], ['convites', 'Convites'], ['mestres', 'Mestres da Jornada'], ['especiais', 'Membros especiais'], ['mensagens', 'Mensagens dos membros'], ['estrutura', 'Capítulos e módulos'], ['biblioteca', 'Biblioteca Criativa'], ['mapa', 'Mapa do Criador'], ['hotmart', 'Compras na Hotmart'], ['enc-jornada', 'Compras em Angola'], ['pb-jornada', 'Playbook da Jornada']] },
     { g: 'Judas Tem Depressão', items: [['crm-livro', 'Leads do livro'], ['enc-livro', 'Pedidos do livro'], ['pb-livro', 'Playbook do livro']] },
     { g: 'Design', items: [['crm-design', 'Leads de design'], ['portfolio', 'Portfólio'], ['pb-design', 'Playbook de design']] },
     { g: 'Direcção criativa', items: [['crm-criativa', 'Leads de direcção criativa'], ['pb-criativa', 'Playbook de direcção criativa']] },
     { g: 'Comunicação', items: [['contactos', 'Todos os contactos'], ['crm', 'Contactos por origem'], ['envios', 'Enviar mensagens'], ['whatsapp', 'WhatsApp'], ['playbook', 'Playbook geral']] },
     { g: 'O meu site', items: [['conteudo', 'Imagens e textos'], ['produtos', 'Produtos e preços']] },
-    { g: 'Sistema', items: [['integracoes', 'Integrações'], ['diag', 'Diagnóstico'], ['historico', 'Histórico'], ['seguranca', 'Segurança e 2FA']] }
+    { g: 'Sistema', items: [['integracoes', 'Integrações'], ['diag', 'Diagnóstico'], ['historico', 'Histórico']] },
+    { g: 'A minha conta', items: [['conta', 'Perfil e segurança']] }
   ];
   let ordKind = 'book';
   const label = (list, c) => (list.find(x => x[0] === c) || [c, c])[1];
@@ -71,7 +72,7 @@
       app.innerHTML = '<div class="login"><div class="panel"><h2>Painel</h2><p>Falta ligar o Supabase em <b>assets/js/config.js</b> (SUPABASE_URL e SUPABASE_ANON_KEY).</p></div></div>';
       return;
     }
-    sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+    sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { storage: window.sessionStorage } });
     const { data } = await sb.auth.getSession();
     if (!data.session) return showLogin();
     await afterLogin();
@@ -88,6 +89,11 @@
       const f = e.target, btn = $('button', f); btn.disabled = true;
       const { error } = await sb.auth.signInWithPassword({ email: val(f, 'email'), password: el(f, 'password').value });
       if (error) { fails++; $('#login-msg').textContent = 'E-mail ou palavra-passe incorrectos.'; setTimeout(() => { btn.disabled = false; }, Math.min(fails * 1500, 10000)); return; }
+      if (window.XIRI_CODIGO_ACTIVO) {
+        const email = val(f, 'email');
+        await sb.auth.signOut({ scope: 'local' });
+        await window.XiriCodigo(sb, email, $('#app'));
+      }
       await afterLogin();
     });
   }
@@ -102,7 +108,7 @@
       $('#app').innerHTML = '<div class="login"><div class="panel"><h2>Sem acesso</h2><p>Esta conta não tem permissões de administrador.</p><button class="btn ghost" id="out">Sair</button></div></div>';
       $('#out').onclick = logout; return;
     }
-    shell(); go('painel'); run(abrirAviso); badges(); setInterval(badges, 60000);
+    shell(); if (new URLSearchParams(location.search).has('ver')) run(abrirAviso); else go('painel'); ouvirAvisos(); badges(); setInterval(badges, 60000);
   }
 
   function showMfa() {
@@ -122,11 +128,11 @@
       await afterLogin();
     });
   }
-  async function logout() { await sb.auth.signOut(); location.reload(); }
+  async function logout() { await sb.auth.signOut({ scope: 'local' }); location.reload(); }
 
   function shell() {
     $('#app').innerHTML = `<header class="top"><button class="btn ghost" id="navtoggle" aria-expanded="false" aria-controls="side">Menu</button><span class="brand">XIRIMBIMBI</span><span class="spacer"></span></header>
-      <div class="layout"><nav class="side" id="side" aria-label="Secções do painel">${NAV.map(g => `<p class="side-h">${g.g}</p>${g.items.map(([k, l]) => `<button data-tab="${k}">${l}</button>`).join('')}`).join('')}<p class="side-h">A minha conta</p><button id="tosite">Voltar ao site</button><button id="out">Sair</button></nav><main id="view"></main></div>`;
+      <div class="layout"><nav class="side" id="side" aria-label="Secções do painel">${NAV.map(g => `<p class="side-h">${g.g}</p>${g.items.map(([k, l]) => `<button data-tab="${k}">${l}</button>`).join('')}`).join('')}<button id="tosite">Voltar ao site</button><button id="out">Sair</button></nav><main id="view"></main></div>`;
     $('#out').onclick = logout;
     $('#tosite').onclick = () => { location.href = '/'; };
     const closeMenu = () => { $('#side').classList.remove('open'); $('#navtoggle').setAttribute('aria-expanded', 'false'); };
@@ -169,7 +175,7 @@
     $$('#side [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === (t === 'serie' ? 'estrutura' : t)); });
     const sd = $('#side'); if (sd) sd.classList.remove('open');
     const v = $('#view'); v.innerHTML = '<p class="muted">A carregar…</p>';
-    const fn = { conta: viewConta, visao: () => window.Visao({ sb, $, $$, esc, run })(), painel: viewPainel, contactos: viewContactos, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: viewMapa, diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, crm: () => viewCrm(arg), mensagens: viewMensagens, mestres: viewMestres, envios: () => viewEnvios(arg), whatsapp: () => viewWhatsApp(arg), 'crm-livro': () => viewCrmProduto('Judas Tem Depressão', /livro|book|judas/i), 'crm-jornada': viewLeads, agenda: viewAgenda, integracoes: viewIntegracoes, especiais: () => viewEspeciais(arg), conteudo: () => viewConteudo(arg), playbook: () => viewPlaybook(), 'pb-jornada': () => viewPlaybook(/jornada|s[eé]rie/i, 'da Jornada', 'Jornada do Criador'), 'pb-livro': () => viewPlaybook(/livro|judas/i, 'do livro', 'Livro'), 'pb-design': () => viewPlaybook(/design/i, 'de design', 'Design'), 'pb-criativa': () => viewPlaybook(/criativa/i, 'de direcção criativa', 'Direcção criativa'), 'crm-design': () => viewCrmProduto('Design', /design/i), 'crm-criativa': () => viewCrmProduto('Direcção criativa', /criativa/i), jornada: viewJornada, convites: viewConvites, historico: viewHistorico, seguranca: viewSeguranca }[t];
+    const fn = { conta: viewConta, visao: () => window.Visao({ sb, $, $$, esc, run })(), painel: viewPainel, contactos: viewContactos, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: viewMapa, diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, crm: () => viewCrm(arg), mensagens: viewMensagens, mestres: viewMestres, envios: () => viewEnvios(arg), whatsapp: () => viewWhatsApp(arg), 'crm-livro': () => viewCrmProduto('Judas Tem Depressão', /livro|book|judas/i), 'crm-jornada': viewLeads, agenda: viewAgenda, integracoes: viewIntegracoes, especiais: () => viewEspeciais(arg), conteudo: () => viewConteudo(arg), playbook: () => viewPlaybook(), 'pb-jornada': () => viewPlaybook(/jornada|s[eé]rie/i, 'da Jornada', 'Jornada do Criador'), 'pb-livro': () => viewPlaybook(/livro|judas/i, 'do livro', 'Livro'), 'pb-design': () => viewPlaybook(/design/i, 'de design', 'Design'), 'pb-criativa': () => viewPlaybook(/criativa/i, 'de direcção criativa', 'Direcção criativa'), 'crm-design': () => viewCrmProduto('Design', /design/i), 'crm-criativa': () => viewCrmProduto('Direcção criativa', /criativa/i), jornada: viewJornada, convites: viewConvites, historico: viewHistorico, seguranca: viewConta }[t];
     run(fn);
   }
 
@@ -615,22 +621,6 @@
   }
 
   /* ---------- Segurança ---------- */
-  async function viewSeguranca() {
-    const fl = await sb.auth.mfa.listFactors();
-    const ver = ((fl.data && fl.data.totp) || []).filter(f => f.status === 'verified');
-    setTimeout(() => { if ($('#backup')) return; const b = document.createElement('button'); b.id = 'backup'; b.className = 'btn'; b.textContent = 'Descarregar cópia de segurança'; $('#view').append(b); b.onclick = () => run(backup); });
-    $('#view').innerHTML = `<h2>Segurança</h2><div class="panel"><h3 style="margin-top:0">Autenticação de dois factores</h3>
-      ${ver.length ? '<p>Activa. Ao entrar, é pedido o código da aplicação de autenticação.</p>' : '<p class="danger">Ainda não está activa. Activa-a agora.</p><button class="btn" id="enroll">Activar autenticação de dois factores</button><div id="enrollbox"></div>'}</div>
-      <div class="panel"><h3 style="margin-top:0">Alterar palavra-passe</h3><form id="fp"><label>Nova palavra-passe (mínimo 12 caracteres)<input name="pw" type="password" minlength="12" required autocomplete="new-password"></label><button class="btn" type="submit">Alterar</button></form></div>`;
-    $('#fp').addEventListener('submit', e => { e.preventDefault(); run(async () => { const r = await sb.auth.updateUser({ password: el(e.target, 'pw').value }); if (r.error) throw r.error; e.target.reset(); toast('Palavra-passe alterada.'); }); });
-    const en = $('#enroll');
-    if (en) en.addEventListener('click', () => run(async () => {
-      const r = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Painel ' + new Date().toISOString().slice(0, 10) });
-      if (r.error) throw r.error;
-      $('#enrollbox').innerHTML = `<p>1. Abre a aplicação de autenticação e lê este QR code (ou escreve o código manualmente).</p><img src="${esc(r.data.totp.qr_code)}" alt="QR code" width="190" height="190" style="background:#fff;padding:8px;border-radius:8px"><p class="small muted">Código manual: <b>${esc(r.data.totp.secret)}</b></p><form id="fv" class="row"><label style="margin:0">2. Código de 6 dígitos<input name="code" inputmode="numeric" maxlength="6" required></label><button class="btn" type="submit">Confirmar</button></form>`;
-      $('#fv').addEventListener('submit', ev => { ev.preventDefault(); run(async () => { const ch = await sb.auth.mfa.challenge({ factorId: r.data.id }); if (ch.error) throw ch.error; const v = await sb.auth.mfa.verify({ factorId: r.data.id, challengeId: ch.data.id, code: val(ev.target, 'code') }); if (v.error) throw new Error('Código incorrecto.'); toast('Autenticação de dois factores activada.'); go('seguranca'); }); });
-    }));
-  }
 
 
   /* ======================================================================
@@ -1334,20 +1324,52 @@
     barra.querySelector('[data-ag]').onclick = () => run(() => agir('agendar', [...marcados]));
   }
 
+  /* ---------- A minha conta: tudo num só lugar ---------- */
   async function viewConta() {
-    const { data } = await sb.auth.getUser();
-    $('#view').innerHTML = `<h2>A minha conta</h2><div class="panel"><p>${esc(data.user?.email || '')}</p><form id="pw"><label>Nova palavra-passe<input type="password" name="p" minlength="8" required autocomplete="new-password"></label><button class="btn">Mudar palavra-passe</button></form></div><div id="pn"></div>`;
+    const { data } = await sb.auth.getUser(); const u = data.user || {};
+    const fl = await sb.auth.mfa.listFactors();
+    const ver = ((fl.data && fl.data.totp) || []).filter(f => f.status === 'verified');
+    const quando = d => d ? new Date(d).toLocaleString('pt-PT') : '—';
+    const caixa = (t, c) => `<div class="panel"><h3 style="margin-top:0">${t}</h3>${c}</div>`;
+    $('#view').innerHTML = '<h2>A minha conta</h2>'
+      + caixa('Os meus dados', `<form id="fn"><label>Nome<input name="nome" maxlength="80" value="${esc(u.user_metadata?.nome || '')}"></label><button class="btn">Guardar nome</button></form><p>E-mail: <b>${esc(u.email || '')}</b></p><p class="small muted">Conta criada: ${quando(u.created_at)}<br>Última entrada: ${quando(u.last_sign_in_at)}</p>`)
+      + caixa('Palavra-passe', '<form id="fp"><label>Nova palavra-passe (mínimo 12 caracteres)<input name="pw" type="password" minlength="12" required autocomplete="new-password"></label><button class="btn">Mudar palavra-passe</button></form>')
+      + caixa('Autenticação de dois factores', ver.length ? '<p>Activa. Ao entrar, é pedido o código da aplicação de autenticação.</p>' : '<p class="danger">Não está activa.</p><button class="btn" id="enroll">Activar</button><div id="enrollbox"></div>')
+      + caixa('Aparelhos com a conta aberta', '<p>A conta de administrador pode estar aberta em vários aparelhos.</p><p><button class="btn ghost" data-sair="local">Sair neste aparelho</button> <button class="btn ghost" data-sair="others">Fechar nos outros aparelhos</button> <button class="btn ghost" data-sair="global">Sair em todos</button></p>')
+      + '<div id="pn"></div>'
+      + caixa('Cópia de segurança', '<p>Descarrega os dados do site para o teu computador.</p><button class="btn" id="backup">Descarregar cópia</button>');
     window.PushUI($('#pn'), chamar);
-    $('#pw').onsubmit = e => { e.preventDefault(); run(async () => { const { error } = await sb.auth.updateUser({ password: e.target.p.value }); if (error) throw error; e.target.reset(); toast('Palavra-passe alterada.'); }); };
+    $('#backup').onclick = () => run(backup);
+    $('#fn').addEventListener('submit', e => { e.preventDefault(); run(async () => { const r = await sb.auth.updateUser({ data: { nome: val(e.target, 'nome') } }); if (r.error) throw r.error; toast('Nome guardado.'); }); });
+    $('#fp').addEventListener('submit', e => { e.preventDefault(); run(async () => { const r = await sb.auth.updateUser({ password: el(e.target, 'pw').value }); if (r.error) throw r.error; e.target.reset(); toast('Palavra-passe alterada.'); }); });
+    $$('[data-sair]').forEach(b => b.onclick = () => run(async () => { const s = b.dataset.sair; const r = await sb.auth.signOut({ scope: s }); if (r.error) throw r.error; if (s === 'others') toast('Os outros aparelhos foram desligados.'); else location.reload(); }));
+    const en = $('#enroll');
+    if (en) en.addEventListener('click', () => run(async () => {
+      const r = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Painel ' + new Date().toISOString().slice(0, 10) });
+      if (r.error) throw r.error;
+      $('#enrollbox').innerHTML = `<p>1. Abre a aplicação de autenticação e lê este QR code (ou escreve o código manualmente).</p><img src="${esc(r.data.totp.qr_code)}" alt="QR code" width="190" height="190" style="background:#fff;padding:8px;border-radius:8px"><p class="small muted">Código manual: <b>${esc(r.data.totp.secret)}</b></p><form id="fv" class="row"><label style="margin:0">2. Código de 6 dígitos<input name="code" inputmode="numeric" maxlength="6" required></label><button class="btn" type="submit">Confirmar</button></form>`;
+      $('#fv').addEventListener('submit', ev => { ev.preventDefault(); run(async () => { const ch = await sb.auth.mfa.challenge({ factorId: r.data.id }); if (ch.error) throw ch.error; const v = await sb.auth.mfa.verify({ factorId: r.data.id, challengeId: ch.data.id, code: val(ev.target, 'code') }); if (v.error) throw new Error('Código incorrecto.'); toast('Autenticação de dois factores activada.'); go('conta'); }); });
+    }));
   }
   async function abrirAviso() {
     const u = new URLSearchParams(location.search), v = u.get('ver'), id = u.get('id');
     if (!v) return;
     history.replaceState(null, '', location.pathname);
-    if (v === 'contacts') await openContact(id);
-    else if (v === 'orders') await openOrder(id);
+    if (v === 'contacts') { go('contactos'); await openContact(id); }
+    else if (v === 'orders') { go('enc-livro'); await openOrder(id); }
     else if (v === 'agendamentos') { go('agenda'); await agenda().abrirId(id); }
     else go(v === 'journey_entitlements' ? 'acessos' : 'mensagens');
+  }
+  // Com o painel já aberto, o aviso abre o registo sem recarregar a página.
+  let aOuvir = false;
+  function ouvirAvisos() {
+    if (aOuvir || !('serviceWorker' in navigator)) return; aOuvir = true;
+    navigator.serviceWorker.addEventListener('message', e => {
+      const url = String(e.data?.abrir || ''); if (!url.startsWith('/admin/')) return;
+      history.replaceState(null, '', url); closeModal(); run(abrirAviso);
+    });
+    navigator.serviceWorker.startMessages();
+    navigator.serviceWorker.register('/admin/sw-push.js').then(r => r.update()).catch(() => {});
   }
   async function viewAgenda() { await agenda().ver(); }
 

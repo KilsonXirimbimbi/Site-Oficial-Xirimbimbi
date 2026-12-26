@@ -14,7 +14,8 @@ export async function admin(request, env) {
 // Devolve { ok: true } ou { ok: false, motivo } com o erro real do Resend.
 export async function email(env, para, assunto, texto, anexo) {
   if (!env.RESEND_API_KEY) return { ok: false, motivo: 'Falta a variável RESEND_API_KEY no Cloudflare.' };
-  const from = env.EMAIL_FROM || env.RESEND_FROM || env.MAIL_FROM || 'Xirimbimbi <apoio@xirimbimbi.com>';
+  const bruto = env.RESEND_FROM_EMAIL || env.EMAIL_FROM || env.RESEND_FROM || env.MAIL_FROM || 'apoio@xirimbimbi.com';
+  const from = bruto.includes('<') ? bruto : `Xirimbimbi <${bruto}>`;
   try {
     const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [para], html: emailHtml(texto), ...(anexo ? { attachments: [anexo] } : {}), reply_to: env.EMAIL_REPLY_TO || 'contacto@xirimbimbi.com', subject: assunto, text: texto }) });
     if (r.ok) return { ok: true };
