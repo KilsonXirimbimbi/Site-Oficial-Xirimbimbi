@@ -162,3 +162,23 @@ html body #projectos .dq-capa img{display:block;width:100%;max-width:240px;heigh
  html body #livros .lv-card{flex-direction:row;align-items:center;gap:32px}
  html body #projectos .dq-card{grid-template-columns:220px minmax(0,1fr)}
 }
+
+/* v58 */
+html body #livros .lv-titulo{background:#fff}
+html body #livros .lv-titulo h2{color:#3d281f}
+html body #livros .lv-sinopse p{text-align:left}
+html body #livros .lv-ler{display:none;background:none;border:0;padding:6px 0;color:#fff;text-decoration:underline;font:inherit;font-weight:700;cursor:pointer}
+html body #livros .lv-so-tel{display:none}
+.lv-compra,.lj-b{display:flex;flex-wrap:wrap;gap:10px}
+.lv-compra .btn,.lj-b .btn{margin:0}
+html body .lj-az{border:2px solid #e7bd48;color:#2b1a11}
+.lj{width:min(560px,calc(100% - 32px));max-height:85vh;padding:24px;border:2px solid rgba(231,189,72,.6);border-radius:18px;background:#3d281f;color:#fff}
+.lj::backdrop{background:rgba(0,0,0,.7)}
+.lj p{color:#fff;text-align:left;line-height:1.65}
+.lj h2{font-size:1.8rem;margin:0 36px 12px 0;color:#fff}
+.lj-x{position:absolute;top:8px;right:14px;background:none;border:0;color:#fff;font-size:2rem;cursor:pointer}
+@media(max-width:759px){
+ html body #livros .lv-sinopse{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+ html body #livros .lv-ler,html body #livros .lv-so-tel{display:inline-block}
+ html body #livros .lv-compra{display:none}
+}

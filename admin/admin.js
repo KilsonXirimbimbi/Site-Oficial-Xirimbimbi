@@ -896,12 +896,40 @@
     $('#gp-msg').onclick = () => { const ids = $$('.gp-sel:checked').map(c => c.value); if (!ids.length) return toast('Selecciona pelo menos uma pessoa.', true); comGrupo(() => window.XiriGrupo.abrir(sb, () => run(depois), ids)); };
   }
 
+  // Datas em grupos, do mais recente para o mais antigo.
+  function porData(lista, data, linha) {
+    const hoje = new Date().setHours(0, 0, 0, 0);
+    const grupo = d => d >= hoje ? 'Hoje' : d >= hoje - 6 * 864e5 ? 'Últimos 7 dias' : d >= hoje - 29 * 864e5 ? 'Últimos 30 dias' : new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(d);
+    const g = new Map();
+    [...lista].sort((a, b) => new Date(data(b)) - new Date(data(a))).forEach(x => { const k = grupo(+new Date(data(x))); if (!g.has(k)) g.set(k, []); g.get(k).push(x); });
+    return [...g].map(([k, l]) => `<section data-g><h3>${esc(k)} (${l.length})</h3>${l.map(linha).join('')}</section>`).join('');
+  }
+
+  // Mestres e Membros especiais com ficha: cada membro fica ligado a um contacto pelo e-mail, sem duplicar.
+  async function fichasJornada(titulo, filtro, tag, rever) {
+    const membros = (await q(sb.rpc('admin_membros'))).filter(filtro);
+    const ler = async () => new Map((await q(sb.from('contacts').select('id,name,email,phone,status,tags').not('email', 'is', null).limit(5000))).map(c => [c.email.toLowerCase(), c]));
+    let cs = await ler();
+    const novos = membros.filter(m => m.email && !cs.has(m.email.toLowerCase())).map(m => ({ email: m.email.toLowerCase(), origin: 'manual', status: 'novo_lead', tags: ['jornada', tag] }));
+    if (novos.length) { await q(sb.from('contacts').insert(novos)); cs = await ler(); }
+    const l = membros.map(m => ({ m, c: cs.get(String(m.email || '').toLowerCase()) })).filter(x => x.c);
+    $('#view').innerHTML = `<h2>${titulo}</h2><p class="muted small">${l.length} pessoa(s). Abre a ficha para preencher nome, telefone e notas.</p>
+      <div class="panel"><div class="bar"><input type="search" id="fj-q" placeholder="Procurar nome, e-mail ou telefone"><label><input type="checkbox" id="fj-todos" style="width:auto"> Seleccionar todos</label><button type="button" class="btn" id="fj-envio">E-mail ou WhatsApp</button><button type="button" class="btn ghost" id="fj-area">Mensagem na área de membros</button></div>
+      ${porData(l, x => x.m.inscrito, ({ m, c }) => `<div class="panel" data-t="${esc([c.name, c.email, c.phone].join(' ').toLowerCase())}"><label><input type="checkbox" class="fj-sel" value="${esc(c.id)}" data-u="${esc(m.user_id)}" style="width:auto"> <strong>${esc(c.name || 'Sem nome')}</strong></label><p class="muted small">${esc(c.email)} · ${esc(c.phone || 'sem telefone')} · ${esc(m.compras)} compra(s) · entrou a ${dt(m.inscrito)}</p><button type="button" class="btn" data-ficha="${esc(c.id)}">Abrir ficha</button> <button type="button" class="btn ghost" data-fu="${esc(c.id)}">Follow-up</button>${c.phone ? ` <a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(String(c.phone).replace(/\D/g, '').replace(/^(9\d{8})$/, '244$1'))}">WhatsApp</a>` : ''}${m.cria ? ` <button type="button" class="btn ghost" data-tirar="${esc(m.user_id)}">Retirar de Mestre</button>` : ''}</div>`) || '<p class="muted">Ninguém nesta lista.</p>'}</div>`;
+    const marcados = () => $$('.fj-sel:checked');
+    $('#fj-q').oninput = e => { $$('#view [data-t]').forEach(d => { d.hidden = !d.dataset.t.includes(e.target.value.toLowerCase()); if (d.hidden) $('.fj-sel', d).checked = false; }); $$('#view [data-g]').forEach(g => { g.hidden = !$$('[data-t]', g).some(d => !d.hidden); }); $('#fj-todos').checked = false; };
+    $('#fj-todos').onchange = e => $$('#view [data-t]').filter(d => !d.hidden).forEach(d => { $('.fj-sel', d).checked = e.target.checked; });
+    $('#fj-envio').onclick = () => { const ids = marcados().map(x => x.value); if (!ids.length) return toast('Selecciona pelo menos uma pessoa.', true); go('envios', { fonte: 'contacto', ids }); };
+    $('#fj-area').onclick = () => { const ids = marcados().map(x => x.dataset.u); if (!ids.length) return toast('Selecciona pelo menos uma pessoa.', true); comGrupo(() => window.XiriGrupo.abrir(sb, () => run(rever), ids)); };
+    $$('[data-ficha]').forEach(b => b.onclick = () => run(() => openContact(b.dataset.ficha)));
+    $$('[data-fu]').forEach(b => b.onclick = () => marcar(l.find(x => String(x.c.id) === b.dataset.fu).c));
+    $$('[data-tirar]').forEach(b => b.onclick = () => run(async () => { if (!confirm('Retirar a classificação de mestre?')) return; await q(sb.from('crias').delete().eq('user_id', b.dataset.tirar)); await rever(); }));
+  }
+
   async function viewMestres() {
-    const l = (await q(sb.rpc('admin_membros'))).filter(m => m.cria);
-    $('#view').innerHTML = `<h2>Mestres</h2><p class="muted small">${l.length} mestre(s) da Jornada. Também podes nomear a partir de CRM por origem, separador Partilhas e Crias.</p><form class="panel" id="add"><label>Adicionar Mestre da Jornada pelo e-mail<input name="email" type="email" required></label><button class="btn">Adicionar</button></form>`;
-    grupoDePessoas(l, m => ` <button type="button" class="btn ghost" data-tirar="${esc(m.user_id)}">Retirar classificação</button>`, viewMestres);
+    await fichasJornada('Mestres', m => m.cria, 'mestre', viewMestres);
+    $('#view').insertAdjacentHTML('beforeend', '<form class="panel" id="add"><label>Adicionar Mestre pelo e-mail<input name="email" type="email" required></label><button class="btn">Adicionar</button></form>');
     $('#add').onsubmit = e => { e.preventDefault(); run(async () => { await q(sb.rpc('admin_add_cria', { p_email: val(e.target, 'email') })); toast('Adicionado.'); await viewMestres(); }); };
-    $$('[data-tirar]').forEach(b => b.onclick = () => run(async () => { if (!confirm('Retirar a classificação de mestre?')) return; await q(sb.from('crias').delete().eq('user_id', b.dataset.tirar)); await viewMestres(); }));
   }
 
   // Conversas de WhatsApp: uma linha por número, resposta dentro do painel.
@@ -940,7 +968,7 @@
       .filter(c => regra.test((c.tags || []).join(' ') + ' ' + (c.origin || '')));
     $('#view').innerHTML = `<h2>CRM · ${esc(nome)}</h2><p class="muted small">${l.length} contacto(s)</p>
       <div class="panel"><div class="bar"><input type="search" id="cp-q" placeholder="Procurar"><label><input type="checkbox" id="cp-todos" style="width:auto"> Seleccionar todos</label><button type="button" class="btn" id="cp-enviar">Enviar mensagem</button></div>
-      ${l.map(c => `<div class="row" data-t="${esc([c.name, c.email, c.phone].join(' ').toLowerCase())}"><input type="checkbox" class="cp-sel" value="${esc(c.id)}" aria-label="Seleccionar ${esc(c.name || c.email || c.phone)}" style="width:auto"> <button type="button" class="btn ghost" data-ficha="${esc(c.id)}">${esc(c.name || c.email || c.phone || 'Sem nome')}</button> <span class="muted small">${esc(c.email || '')} ${esc(c.phone || '')}</span> <button type="button" class="btn ghost" data-fu="${esc(c.id)}">Follow-up</button></div>`).join('') || '<p class="muted">Ainda não há contactos deste produto.</p>'}</div>`;
+      ${porData(l, c => c.created_at, c => `<div class="row" data-t="${esc([c.name, c.email, c.phone].join(' ').toLowerCase())}"><input type="checkbox" class="cp-sel" value="${esc(c.id)}" aria-label="Seleccionar ${esc(c.name || c.email || c.phone)}" style="width:auto"> <button type="button" class="btn ghost" data-ficha="${esc(c.id)}">${esc(c.name || c.email || c.phone || 'Sem nome')}</button> <span class="muted small">${esc(c.email || '')} ${esc(c.phone || '')}</span> <button type="button" class="btn ghost" data-fu="${esc(c.id)}">Follow-up</button></div>`) || '<p class="muted">Ainda não há contactos deste produto.</p>'}</div>`;
     const linhas = () => $$('#view [data-t]').filter(d => !d.hidden);
     $('#cp-q').oninput = e => { $$('#view [data-t]').forEach(d => { d.hidden = !d.dataset.t.includes(e.target.value.toLowerCase()); if (d.hidden) $('.cp-sel', d).checked = false; }); $('#cp-todos').checked = false; };
     $('#cp-todos').onchange = e => linhas().forEach(d => { $('.cp-sel', d).checked = e.target.checked; });
@@ -949,9 +977,7 @@
   }
 
   async function viewEspeciais() {
-    const l = (await q(sb.rpc('admin_membros'))).filter(m => m.compras > 0);
-    $('#view').innerHTML = '<h2>Membros especiais</h2><p class="muted small">Entram automaticamente por convite (pelo menos uma compra). Os mestres têm uma lista própria.</p>';
-    grupoDePessoas(l, m => ` <span class="muted small">${esc(m.compras)} compra(s)</span>`, viewEspeciais);
+    await fichasJornada('Membros especiais', m => m.compras > 0 && !m.cria, 'especial', viewEspeciais);
     const nl = await q(sb.from('natal_lista').select('*').order('criado'));
     const porEnviar = nl.filter(x => !x.enviado_em).length;
     $('#view').insertAdjacentHTML('beforeend', '<form class="panel" id="natal"><h3>Lista de Natal (' + nl.length + ')</h3><label>E-mails a adicionar (um por linha ou separados por vírgulas)<textarea name="emails" rows="4" required></textarea></label><button class="btn">Adicionar</button> <button type="button" class="btn" id="nt-enviar">Enviar cupão por e-mail (' + porEnviar + ' por enviar)</button><p id="nt-estado" role="status"></p><p class="muted small">Envia apenas a quem aceitou receber mensagens.</p>' + nl.map(x => `<p>${esc(x.email)} · ${x.enviado_em ? 'enviado ' + dt(x.enviado_em) : x.falha ? 'falhou: ' + esc(x.falha) : 'por enviar'} <button type="button" class="btn" data-nt="${esc(x.email)}">Retirar</button></p>`).join('') + '</form>');
