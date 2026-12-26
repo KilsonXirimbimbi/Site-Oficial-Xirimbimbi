@@ -210,3 +210,5 @@ html body dialog.lj:focus{outline:0}
 html body dialog.lj .lj-b .btn{flex:1 1 180px}
 /* v61: "Ler mais" é texto branco, do tamanho da sinopse, logo a seguir */
 html body #projectos .pj .pj-ler,html body #livros .lv-info .lv-ler{align-self:flex-start;width:auto;min-width:0;min-height:0;margin:-10px 0 0;padding:4px 0;background:none;border:0;border-radius:0;box-shadow:none;color:#fff;font:inherit;font-weight:700;line-height:1.65;text-transform:none;letter-spacing:0;text-align:left;text-decoration:underline;cursor:pointer}
+html body dialog.lj{padding-top:52px}
+.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

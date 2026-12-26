@@ -906,13 +906,9 @@
 
   // Lista com selecção individual ou total, usada por Mestres e Membros especiais.
   function grupoDePessoas(pessoas, linha, depois) {
-    $('#view').insertAdjacentHTML('beforeend', `<div class="panel"><div class="bar"><input id="gp-q" type="search" placeholder="Filtrar por e-mail"><label><input type="checkbox" id="gp-todos" style="width:auto"> Seleccionar todos</label><button type="button" class="btn" id="gp-msg">Mensagem aos seleccionados (área de membros)</button><button type="button" class="btn ghost" id="gp-mail">Enviar por e-mail</button></div><div id="gp-l">${pessoas.map(m => `<div class="row" data-email="${esc(semAcentos(m.email))}"><label><input type="checkbox" class="gp-sel" value="${esc(m.user_id)}" style="width:auto"> ${esc(m.email)}</label>${linha(m)}</div>`).join('') || '<p class="muted">Ninguém nesta lista.</p>'}</div></div>`);
-    const visiveis = () => $$('#gp-l [data-email]').filter(d => !d.hidden).map(d => $('.gp-sel', d));
-    $('#gp-q').oninput = e => { $$('#gp-l [data-email]').forEach(d => { d.hidden = !d.dataset.email.includes(semAcentos(e.target.value)); if (d.hidden) $('.gp-sel', d).checked = false; }); $('#gp-todos').checked = false; };
-    $('#gp-todos').onchange = e => visiveis().forEach(c => { c.checked = e.target.checked; });
-    { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.textContent = 'Agendar'; b.onclick = () => run(async () => { const ids = $$('.gp-sel:checked').map(x => x.value); marcarVarios(await Promise.resolve(ids.map(i => { const m = pessoas.find(x => String(x.user_id) === i) || {}; return { nome: m.email, email: m.email }; }))); }); $('#gp-mail').after(b); }
-    $('#gp-mail').onclick = () => { const ids = $$('.gp-sel:checked').map(c => c.value); if (!ids.length) return toast('Selecciona pelo menos uma pessoa.', true); go('envios', { fonte: 'membro', ids }); };
-    $('#gp-msg').onclick = () => { const ids = $$('.gp-sel:checked').map(c => c.value); if (!ids.length) return toast('Selecciona pelo menos uma pessoa.', true); comGrupo(() => window.XiriGrupo.abrir(sb, () => run(depois), ids)); };
+    $('#view').insertAdjacentHTML('beforeend', `<div class="bar"><input id="gp-q" type="search" placeholder="Filtrar por e-mail"></div><div id="gp-l">${pessoas.map(m => `<div class="panel" data-email="${esc(semAcentos(m.email))}" data-u="${esc(m.user_id)}">${esc(m.email)} ${linha(m)}</div>`).join('') || '<p class="muted">Ninguém nesta lista.</p>'}</div>`);
+    $('#gp-q').oninput = e => { $$('#gp-l [data-email]').forEach(d => { d.hidden = !d.dataset.email.includes(semAcentos(e.target.value)); }); };
+    barraMassa($('#gp-l'), () => $$('#gp-l [data-u]'), d => d.dataset.u, 'membro', async ids => pessoas.filter(m => ids.includes(String(m.user_id))).map(m => ({ nome: m.email, email: m.email })), { extra: [['Mensagem na área de membros', async ids => comGrupo(() => window.XiriGrupo.abrir(sb, () => run(depois), ids))]] });
   }
 
   // Datas em grupos, do mais recente para o mais antigo.
@@ -927,23 +923,33 @@
   // Mestres e Membros especiais com ficha: cada membro fica ligado a um contacto pelo e-mail, sem duplicar.
   async function fichasJornada(titulo, filtro, tag, rever) {
     const membros = (await q(sb.rpc('admin_membros'))).filter(filtro);
-    const ler = async () => new Map((await q(sb.from('contacts').select('id,name,email,phone,status,tags').not('email', 'is', null).limit(5000))).map(c => [c.email.toLowerCase(), c]));
-    let cs = await ler();
-    const novos = membros.filter(m => m.email && !cs.has(m.email.toLowerCase())).map(m => ({ email: m.email.toLowerCase(), origin: 'manual', status: 'novo_lead', tags: ['jornada', tag] }));
-    if (novos.length) { await q(sb.from('contacts').insert(novos)); cs = await ler(); }
+    const ler = async () => q(sb.from('contacts').select('id,name,email,phone,status,tags,created_at').limit(5000));
+    let todos = await ler();
+    const porMail = () => new Map(todos.filter(c => c.email).map(c => [c.email.toLowerCase(), c]));
+    const novos = membros.filter(m => m.email && !porMail().has(m.email.toLowerCase())).map(m => ({ email: m.email.toLowerCase(), origin: 'manual', status: 'novo_lead', tags: ['jornada', tag] }));
+    if (novos.length) { await q(sb.from('contacts').insert(novos)); todos = await ler(); }
+    const cs = porMail();
     const l = membros.map(m => ({ m, c: cs.get(String(m.email || '').toLowerCase()) })).filter(x => x.c);
-    $('#view').innerHTML = `<h2>${titulo}</h2><p class="muted small">${l.length} pessoa(s). Abre a ficha para preencher nome, telefone e notas.</p>
-      <div class="panel"><div class="bar"><input type="search" id="fj-q" placeholder="Procurar nome, e-mail ou telefone"><label><input type="checkbox" id="fj-todos" style="width:auto"> Seleccionar todos</label><button type="button" class="btn" id="fj-envio">E-mail ou WhatsApp</button><button type="button" class="btn ghost" id="fj-area">Mensagem na área de membros</button></div>
-      ${porData(l, x => x.m.inscrito, ({ m, c }) => `<div class="panel" data-t="${esc([c.name, c.email, c.phone].join(' ').toLowerCase())}"><label><input type="checkbox" class="fj-sel" value="${esc(c.id)}" data-u="${esc(m.user_id)}" style="width:auto"> <strong>${esc(c.name || 'Sem nome')}</strong></label><p class="muted small">${esc(c.email)} · ${esc(c.phone || 'sem telefone')} · ${esc(m.compras)} compra(s) · entrou a ${dt(m.inscrito)}</p><button type="button" class="btn" data-ficha="${esc(c.id)}">Abrir ficha</button> <button type="button" class="btn ghost" data-fu="${esc(c.id)}">Follow-up</button>${c.phone ? ` <a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(String(c.phone).replace(/\D/g, '').replace(/^(9\d{8})$/, '244$1'))}">WhatsApp</a>` : ''}${m.cria ? ` <button type="button" class="btn ghost" data-tirar="${esc(m.user_id)}">Retirar de Mestre</button>` : ''}</div>`) || '<p class="muted">Ninguém nesta lista.</p>'}</div>`;
-    const marcados = () => $$('.fj-sel:checked');
-    $('#fj-q').oninput = e => { $$('#view [data-t]').forEach(d => { d.hidden = !d.dataset.t.includes(e.target.value.toLowerCase()); if (d.hidden) $('.fj-sel', d).checked = false; }); $$('#view [data-g]').forEach(g => { g.hidden = !$$('[data-t]', g).some(d => !d.hidden); }); $('#fj-todos').checked = false; };
-    $('#fj-todos').onchange = e => $$('#view [data-t]').filter(d => !d.hidden).forEach(d => { $('.fj-sel', d).checked = e.target.checked; });
-    { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.textContent = 'Agendar'; b.onclick = () => run(async () => { const ids = $$('.fj-sel:checked').map(x => x.value); marcarVarios(await pessoasContacto(ids)); }); $('#fj-envio').after(b); }
-    $('#fj-envio').onclick = () => { const ids = marcados().map(x => x.value); if (!ids.length) return toast('Selecciona pelo menos uma pessoa.', true); go('envios', { fonte: 'contacto', ids }); };
-    $('#fj-area').onclick = () => { const ids = marcados().map(x => x.dataset.u); if (!ids.length) return toast('Selecciona pelo menos uma pessoa.', true); comGrupo(() => window.XiriGrupo.abrir(sb, () => run(rever), ids)); };
+    todos.filter(c => (c.tags || []).includes(tag) && !l.some(x => x.c.id === c.id)).forEach(c => l.push({ m: { inscrito: c.created_at }, c }));
+    $('#view').innerHTML = `<h2>${titulo}</h2><p class="muted small">${l.length} pessoa(s)</p>
+      <form class="panel" id="novo-p"><h3>Adicionar pessoa</h3><div class="grid2"><label>Nome<input name="name" required></label><label>E-mail<input name="email" type="email"></label><label>Telefone (WhatsApp)<input name="phone" inputmode="tel"></label></div><button class="btn">Adicionar</button></form>
+      <div class="bar"><input type="search" id="fj-q" placeholder="Procurar nome, e-mail ou telefone"></div>
+      <div id="fj-l">${l.map(({ m, c }) => `<div class="panel" data-t="${esc([c.name, c.email, c.phone].join(' ').toLowerCase())}"><strong>${esc(c.name || 'Sem nome')}</strong><p class="muted small">${esc(c.email || 'sem e-mail')} · ${esc(c.phone || 'sem telefone')} · ${m.user_id ? esc(m.compras) + ' compra(s)' : 'adicionado à mão'} · ${dt(m.inscrito)}</p><button type="button" class="btn ghost" data-ficha="${esc(c.id)}">Abrir ficha</button>${m.cria ? ` <button type="button" class="btn ghost" data-tirar="${esc(m.user_id)}">Retirar de Mestre</button>` : ''}</div>`).join('') || '<p class="muted">Ainda sem pessoas. Adiciona acima.</p>'}</div>`;
+    $('#novo-p').onsubmit = e => { e.preventDefault(); run(async () => {
+      const f = e.target, email = val(f, 'email').trim().toLowerCase(), phone = val(f, 'phone').trim(), name = val(f, 'name').trim();
+      if (!email && !phone) return toast('Indica o e-mail ou o telefone.', true);
+      const ja = todos.find(c => (email && (c.email || '').toLowerCase() === email) || (phone && c.phone === phone));
+      if (ja) await q(sb.from('contacts').update({ tags: [...new Set([...(ja.tags || []), 'jornada', tag])] }).eq('id', ja.id));
+      else await q(sb.from('contacts').insert({ name, email: email || null, phone: phone || null, origin: 'manual', status: 'novo_lead', tags: ['jornada', tag] }));
+      toast(ja ? 'Esse contacto já existia: foi acrescentado a esta lista.' : 'Adicionado.'); await rever(); }); };
+    $('#fj-q').oninput = e => { $$('#fj-l [data-t]').forEach(d => { d.hidden = !d.dataset.t.includes(e.target.value.toLowerCase()); }); };
     $$('[data-ficha]').forEach(b => b.onclick = () => run(() => openContact(b.dataset.ficha)));
-    $$('[data-fu]').forEach(b => b.onclick = () => marcar(l.find(x => String(x.c.id) === b.dataset.fu).c));
     $$('[data-tirar]').forEach(b => b.onclick = () => run(async () => { if (!confirm('Retirar a classificação de mestre?')) return; await q(sb.from('crias').delete().eq('user_id', b.dataset.tirar)); await rever(); }));
+    barraMassa($('#fj-l'), () => $$('#fj-l [data-t]'), d => d.querySelector('[data-ficha]')?.dataset.ficha, 'contacto', pessoasContacto, { extra: [['Mensagem na área de membros', async ids => {
+      const u = l.filter(x => ids.includes(String(x.c.id)) && x.m.user_id).map(x => x.m.user_id);
+      if (!u.length) return toast('Essas pessoas ainda não têm conta na área de membros.', true);
+      comGrupo(() => window.XiriGrupo.abrir(sb, () => run(rever), u));
+    }]] });
   }
 
   async function viewMestres() {
@@ -1002,21 +1008,26 @@
     const l = (await q(sb.from('contacts').select('id,name,email,phone,origin,status,tags,created_at').order('created_at', { ascending: false }).limit(1000)))
       .filter(c => regra.test((c.tags || []).join(' ') + ' ' + (c.origin || '')));
     $('#view').innerHTML = `<h2>CRM · ${esc(nome)}</h2><p class="muted small">${l.length} contacto(s)</p>
-      <div class="panel"><div class="bar"><input type="search" id="cp-q" placeholder="Procurar"><label><input type="checkbox" id="cp-todos" style="width:auto"> Seleccionar todos</label><button type="button" class="btn" id="cp-enviar">Enviar mensagem</button></div>
-      ${porData(l, c => c.created_at, c => `<div class="row" data-t="${esc([c.name, c.email, c.phone].join(' ').toLowerCase())}"><input type="checkbox" class="cp-sel" value="${esc(c.id)}" aria-label="Seleccionar ${esc(c.name || c.email || c.phone)}" style="width:auto"> <button type="button" class="btn ghost" data-ficha="${esc(c.id)}">${esc(c.name || c.email || c.phone || 'Sem nome')}</button> <span class="muted small">${esc(c.email || '')} ${esc(c.phone || '')}</span> <button type="button" class="btn ghost" data-fu="${esc(c.id)}">Follow-up</button></div>`) || '<p class="muted">Ainda não há contactos deste produto.</p>'}</div>`;
-    const linhas = () => $$('#view [data-t]').filter(d => !d.hidden);
-    $('#cp-q').oninput = e => { $$('#view [data-t]').forEach(d => { d.hidden = !d.dataset.t.includes(e.target.value.toLowerCase()); if (d.hidden) $('.cp-sel', d).checked = false; }); $('#cp-todos').checked = false; };
-    $('#cp-todos').onchange = e => linhas().forEach(d => { $('.cp-sel', d).checked = e.target.checked; });
-    { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.textContent = 'Agendar'; b.onclick = () => run(async () => { const ids = $$('.cp-sel:checked').map(x => x.value); marcarVarios(await pessoasContacto(ids)); }); $('#cp-enviar').after(b); }
-    $('#cp-enviar').onclick = () => { const ids = $$('.cp-sel:checked').map(x => x.value); if (!ids.length) return toast('Selecciona pelo menos uma pessoa.', true); go('envios', { fonte: 'contacto', ids }); };
+      <div class="bar"><input type="search" id="cp-q" placeholder="Procurar nome, e-mail ou telefone"></div><div class="panel" id="cp-l">
+      ${porData(l, c => c.created_at, c => `<div class="row" data-t="${esc([c.name, c.email, c.phone].join(' ').toLowerCase())}"><button type="button" class="btn ghost" data-ficha="${esc(c.id)}">${esc(c.name || c.email || c.phone || 'Sem nome')}</button> <span class="muted small">${esc(c.email || '')} ${esc(c.phone || '')}</span></div>`) || '<p class="muted">Ainda não há contactos deste produto.</p>'}</div>`;
+    $('#cp-q').oninput = e => { $$('#view [data-t]').forEach(d => { d.hidden = !d.dataset.t.includes(e.target.value.toLowerCase()); }); };
     $$('[data-ficha]').forEach(b => b.onclick = () => run(() => openContact(b.dataset.ficha)));
+    barraMassa($('#cp-l'), () => $$('#cp-l [data-t]'), d => d.querySelector('[data-ficha]')?.dataset.ficha);
   }
 
   async function viewEspeciais() {
     await fichasJornada('Membros especiais', m => m.compras > 0 && !m.cria, 'especial', viewEspeciais);
     const nl = await q(sb.from('natal_lista').select('*').order('criado'));
     const porEnviar = nl.filter(x => !x.enviado_em).length;
-    $('#view').insertAdjacentHTML('beforeend', '<form class="panel" id="natal"><h3>Lista de Natal (' + nl.length + ')</h3><label>E-mails a adicionar (um por linha ou separados por vírgulas)<textarea name="emails" rows="4" required></textarea></label><button class="btn">Adicionar</button> <button type="button" class="btn" id="nt-enviar">Enviar cupão por e-mail (' + porEnviar + ' por enviar)</button><p id="nt-estado" role="status"></p><p class="muted small">Envia apenas a quem aceitou receber mensagens.</p>' + nl.map(x => `<p>${esc(x.email)} · ${x.enviado_em ? 'enviado ' + dt(x.enviado_em) : x.falha ? 'falhou: ' + esc(x.falha) : 'por enviar'} <button type="button" class="btn" data-nt="${esc(x.email)}">Retirar</button></p>`).join('') + '</form>');
+    $('#view').insertAdjacentHTML('beforeend', '<form class="panel" id="natal"><h3>Lista de Natal (' + nl.length + ')</h3><label>E-mails a adicionar (um por linha ou separados por vírgulas)<textarea name="emails" rows="4" required></textarea></label><button class="btn">Adicionar</button> <button type="button" class="btn" id="nt-enviar">Enviar cupão por e-mail (' + porEnviar + ' por enviar)</button><p id="nt-estado" role="status"></p><p class="muted small">Envia apenas a quem aceitou receber mensagens.</p></form><div id="nt-l">' + nl.map(x => `<div class="panel" data-mail="${esc(x.email)}">${esc(x.email)} · ${x.enviado_em ? 'enviado ' + dt(x.enviado_em) : x.falha ? 'falhou: ' + esc(x.falha) : 'por enviar'} <button type="button" class="btn" data-nt="${esc(x.email)}">Retirar</button></div>`).join('') + '</div>');
+    const contactosDe = async mails => {
+      const ler = () => q(sb.from('contacts').select('id,email').not('email', 'is', null).limit(5000));
+      let cs = await ler(); const tem = new Set(cs.map(c => c.email.toLowerCase()));
+      const novos = mails.filter(m => !tem.has(m)).map(email => ({ email, origin: 'manual', status: 'novo_lead', tags: ['jornada', 'natal'] }));
+      if (novos.length) { await q(sb.from('contacts').insert(novos)); cs = await ler(); }
+      return cs.filter(c => mails.includes(c.email.toLowerCase())).map(c => c.id);
+    };
+    barraMassa($('#nt-l'), () => $$('#nt-l [data-mail]'), d => d.dataset.mail, 'contacto', async mails => mails.map(m => ({ nome: m, email: m })), { contactos: contactosDe });
     $('#natal').onsubmit = e => { e.preventDefault(); run(async () => {
       const novos = [...new Set(val(e.target, 'emails').toLowerCase().split(/[\s,;]+/).filter(x => /^[^@]+@[^@]+\.[^@]+$/.test(x)))];
       if (!novos.length) { toast('Nenhum e-mail válido.', true); return; }
@@ -1164,23 +1175,35 @@
     }); };
   }
   const pessoasContacto = async ids => ids.length ? (await q(sb.from('contacts').select('id,name,email,phone').in('id', ids))).map(c => ({ nome: c.name || c.email || c.phone, email: c.email, tel: c.phone })) : [];
-  // Barra comum: seleccionar todos, e-mail, WhatsApp e agendar.
-  function barraMassa(caixa, itens, idDe, fonte = 'contacto', pessoasDe = pessoasContacto) {
+  // Barra única de todas as listas de pessoas: escolher uma, várias ou todas e enviar ou agendar.
+  function barraMassa(caixa, itens, chaveDe, fonte = 'contacto', pessoasDe = pessoasContacto, op = {}) {
     const marcados = new Set();
-    const barra = document.createElement('div'); barra.className = 'bar';
-    barra.innerHTML = `<label><input type="checkbox" data-todos style="width:auto"> Seleccionar todos</label><button type="button" class="btn" data-c="email">E-mail</button>${fonte === 'contacto' ? '<button type="button" class="btn" data-c="whatsapp">WhatsApp</button>' : ''}<button type="button" class="btn ghost" data-ag>Agendar</button>`;
+    const barra = document.createElement('div'); barra.className = 'bar massa';
+    barra.innerHTML = `<label class="chk"><input type="checkbox" data-todos> Seleccionar todos</label><b data-n>0 seleccionados</b><button type="button" class="btn" data-c="email">E-mail</button>${fonte === 'contacto' ? '<button type="button" class="btn" data-c="whatsapp">WhatsApp</button>' : ''}<button type="button" class="btn ghost" data-ag>Agendar follow-up</button>`;
     caixa.before(barra);
+    const contar = () => { barra.querySelector('[data-n]').textContent = marcados.size + ' seleccionados'; };
+    const agir = async (accao, chaves) => {
+      if (!chaves.length) return toast('Selecciona pelo menos uma pessoa.', true);
+      if (accao === 'agendar') return marcarVarios(await pessoasDe(chaves));
+      go('envios', { fonte, ids: op.contactos ? await op.contactos(chaves) : chaves, canal: accao });
+    };
+    const botao = (texto, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.textContent = texto; b.onclick = e => { e.preventDefault(); e.stopPropagation(); run(fn); }; return b; };
+    (op.extra || []).forEach(([texto, fn]) => barra.append(botao(texto, async () => { if (!marcados.size) return toast('Selecciona pelo menos uma pessoa.', true); await fn([...marcados]); })));
     const por = () => itens().forEach(d => {
-      const id = idDe(d); if (!id || d.querySelector('.bm')) return;
-      const c = document.createElement('input'); c.type = 'checkbox'; c.className = 'bm'; c.value = id; c.checked = marcados.has(id); c.style.cssText = 'width:20px;height:20px;margin-right:10px'; c.setAttribute('aria-label', 'Seleccionar');
-      c.onclick = e => e.stopPropagation(); c.onchange = () => c.checked ? marcados.add(id) : marcados.delete(id);
+      const k = chaveDe(d); if (!k || d.querySelector('.bm')) return;
+      const c = document.createElement('input'); c.type = 'checkbox'; c.className = 'bm'; c.value = k; c.checked = marcados.has(k); c.setAttribute('aria-label', 'Seleccionar');
+      c.onclick = e => e.stopPropagation(); c.onchange = () => { c.checked ? marcados.add(k) : marcados.delete(k); contar(); };
       (d.tagName === 'TR' ? d.cells[0] : d).prepend(c);
+      const a = document.createElement('div'); a.className = 'acoes';
+      a.append(botao('E-mail', () => agir('email', [k])));
+      if (fonte === 'contacto') a.append(botao('WhatsApp', () => agir('whatsapp', [k])));
+      a.append(botao('Agendar', () => agir('agendar', [k])));
+      (d.tagName === 'TR' ? d.cells[d.cells.length - 1] : d).append(a);
     });
-    por(); new MutationObserver(() => { marcados.clear(); barra.querySelector('[data-todos]').checked = false; por(); }).observe(caixa, { childList: true });
-    const ids = () => [...marcados];
-    barra.querySelector('[data-todos]').onchange = e => $$('.bm', caixa).forEach(c => { c.checked = e.target.checked; c.onchange(); });
-    barra.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (!ids().length) return toast('Selecciona pelo menos uma pessoa.', true); go('envios', { fonte, ids: ids(), canal: b.dataset.c }); });
-    barra.querySelector('[data-ag]').onclick = () => run(async () => marcarVarios(await pessoasDe(ids())));
+    por(); new MutationObserver(por).observe(caixa, { childList: true });
+    barra.querySelector('[data-todos]').onchange = e => itens().filter(d => !d.hidden).forEach(d => { const c = d.querySelector('.bm'); if (c) { c.checked = e.target.checked; c.onchange(); } });
+    barra.querySelectorAll('[data-c]').forEach(b => b.onclick = () => run(() => agir(b.dataset.c, [...marcados])));
+    barra.querySelector('[data-ag]').onclick = () => run(() => agir('agendar', [...marcados]));
   }
 
   async function viewAgenda() {

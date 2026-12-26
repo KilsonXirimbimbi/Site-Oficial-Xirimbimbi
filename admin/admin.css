@@ -161,3 +161,10 @@ button{transition:background-color .15s ease,border-color .15s ease}button:hover
 .login{box-sizing:border-box;max-width:none!important;width:100%;min-height:100vh;min-height:100dvh;margin:0!important;padding:24px 16px!important;display:flex;flex-direction:column;align-items:center!important;justify-content:center;background:linear-gradient(rgba(42,24,0,.35),rgba(42,24,0,.7)),url('../assets/images/xirimbimbi-retrato.jpg') center 20%/cover no-repeat #2a1800!important}
 .login .panel{width:100%;max-width:380px}
 body:has(.login){margin:0}
+
+/* v62: caixas de selecção e acções por pessoa */
+input[type=checkbox]{width:20px!important;height:20px!important;min-height:0!important;padding:0;flex:none;accent-color:#e7bd48;vertical-align:middle;margin:0 8px 0 0}
+.massa{align-items:center;gap:10px;flex-wrap:wrap}
+.massa .chk{margin:0}
+.acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.massa .chk{flex:0 0 auto!important;width:auto!important;min-width:0!important;white-space:nowrap}.massa input[type=search],.massa b{flex:0 0 auto}
