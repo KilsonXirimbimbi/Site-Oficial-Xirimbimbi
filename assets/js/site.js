@@ -1,3 +1,4 @@
+if (/(^#|&)(type=(recovery|invite)|error_code=)/.test(location.hash)) location.replace('/jornada/' + location.hash);
 (() => {
  const menu=document.querySelector('.menu'), toggle=document.querySelector('.menu-toggle'), close=document.querySelector('.menu-close');
  if(toggle&&menu)toggle.addEventListener('click',()=>menu.classList.add('open'));

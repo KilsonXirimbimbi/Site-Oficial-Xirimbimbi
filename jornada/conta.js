@@ -52,6 +52,9 @@ function convites(box,d,{sb,aoMudar,temCodigo}){
  const p=add(linha,'button','Partilhar','xbtn');p.type='button';p.onclick=()=>navigator.share?navigator.share({text:texto}).catch(()=>{}):copiar(p);
  const como=add(box,'ol','','gv-como');['Envia o teu código (4 letras e números) a um amigo','O amigo compra a Jornada e escreve o teu código','Recebes um aviso, sobes uma fase e ganhas mais 10% (máximo 50%)','Quando quiseres usar o desconto, geras o teu cupão: vale 48 horas e voltas ao ninho'].forEach(t=>add(como,'li',t));
  add(box,'p','O código é para os amigos. O cupão é o teu desconto.','gv-nota');window.XiriHistorico?.(add(box,'div'));
+ const cf=add(box,'div','','ch-codigo'),ci=add(cf,'input'),cb=add(cf,'button','Ligar','xbtn'),cm=add(cf,'small');ci.placeholder='Código de um amigo';cb.type='button';
+ cb.onclick=async()=>{const {data,error}=await window.XiriSB.rpc('usar_codigo_amigo',{p_codigo:ci.value});cm.textContent=error?'Não foi possível ligar.':data==='ok'?'Ligado. Já são amigos.':data;};
+ const sd=add(box,'button','Partilhar o meu distintivo','xbtn');sd.type='button';sd.onclick=()=>{const u=location.origin+'/distintivo/?c='+encodeURIComponent(d.pin),t='Ganhei um distintivo na Jornada do Criador.';navigator.share?navigator.share({text:t,url:u}).catch(()=>{}):navigator.clipboard.writeText(t+' '+u).then(()=>{sd.textContent='Copiado';});};
  add(box,'h4','Onde usas o desconto');const onde=add(box,'div','','gv-onde');[['Começo do Cria','A plataforma para definires a tua comunicação e a tua oferta'],['Jornada para oferecer','Um acesso para dares a alguém'],['Próximo capítulo','Quando sair a continuação']].forEach(([t,s])=>{const k=add(onde,'div');add(k,'b',t);add(k,'span',s);});
  const out=add(box,'p','','cv-cupao');const mostra=k=>out.textContent='O teu cupão: '+k.codigo+' ('+k.percentagem+'%), válido até '+new Date(k.expira).toLocaleString('pt-PT')+'. Cola-o na Hotmart.';
  if(d.cupao_activo)mostra(d.cupao_activo);

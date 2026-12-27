@@ -4,6 +4,10 @@ import { enviarPush } from './push/_push.js';
 export async function enviarPendentes(env) {
   const r = await db(env, '/rest/v1/avisos_convite?push=is.false', { method: 'PATCH', prefer: 'return=representation', body: { push: true } });
   for (const a of (r.ok && r.j) || []) await enviarPush(env, { titulo: 'Usaram o teu código', corpo: a.texto, url: '/jornada/' }, a.user_id);
+  const n = await db(env, '/rest/v1/xiri_notificacoes?push=is.false', { method: 'PATCH', prefer: 'return=representation', body: { push: true } });
+  const adm = await db(env, '/rest/v1/admins?select=user_id');
+  const admins = new Set(((adm.ok && adm.j) || []).map(a => a.user_id));
+  for (const a of (n.ok && n.j) || []) await enviarPush(env, { titulo: 'Xirimbimbi', corpo: a.texto, url: admins.has(a.user_id) ? '/admin/' : '/jornada/' }, a.user_id);
 }
 export async function onRequestPost({ env }) {
   try { await enviarPendentes(env); } catch (e) { console.log('avisos:', e.message); }

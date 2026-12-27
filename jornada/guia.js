@@ -29,7 +29,17 @@ const PASSOS = [
   ['.jan .nota-barra', 'Aproveita: escreve aqui o que o capítulo te fez pensar. As notas são privadas.', false],
   ['.jan [data-x]', 'Fecha o capítulo para continuar.', true],
   ['#member-toggle', 'Agora abre o menu.', true],
-  ['#member-menu [data-section="notas"]', 'Em Minhas notas encontras o que escreveste, separado por episódios e Biblioteca. A Biblioteca e a Ajuda também estão neste menu.', false]
+  ['#member-menu [data-section="notas"]', 'Em Minhas notas encontras o que escreveste, separado por episódios e Biblioteca. A Biblioteca e a Ajuda também estão neste menu.', false],
+  ['#member-toggle', 'Abre o menu outra vez.', true],
+  ['#member-menu [data-section="mensagens"]', 'Aqui falas com a equipa e com os teus amigos.', true],
+  ['#member-toggle', 'Abre o menu outra vez.', true],
+  ['#member-menu [data-section="biblioteca"]', 'Na Biblioteca estão os materiais.', true],
+  ['#member-toggle', 'Abre o menu outra vez.', true],
+  ['#member-menu [data-section="favoritos"]', 'Em Favoritos fica o que guardaste.', true],
+  ['#member-toggle', 'Abre o menu outra vez.', true],
+  ['#member-menu [data-section="conta"]', 'Na Minha conta estão o código e o distintivo.', true],
+  ['#member-toggle', 'Abre o menu outra vez.', true],
+  ['#member-menu [data-section="ajuda"]', 'Se precisares, a Ajuda está aqui.', true]
 ];
 let activo = false;
 function visita(marcar) {
