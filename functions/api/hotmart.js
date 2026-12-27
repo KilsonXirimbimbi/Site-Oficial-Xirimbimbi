@@ -1,3 +1,4 @@
+import { enviarPendentes } from './avisos-push.js';
 // Webhook da Hotmart (versão 2.0.0). Concede/retira o acesso à Jornada.
 // Segurança: valida o cabeçalho X-HOTMART-HOTTOK; idempotente (cada evento só é processado uma vez);
 // um "aprovado" atrasado nunca desfaz um reembolso/chargeback que já tenha chegado.
@@ -7,7 +8,7 @@ import { findUserId, generateLink, sendAccessEmail } from '../_lib/access.js';
 const GRANT = new Set(['PURCHASE_APPROVED', 'PURCHASE_COMPLETE']);
 const REVOKE = { PURCHASE_REFUNDED: 'refunded', PURCHASE_CHARGEBACK: 'revoked', PURCHASE_CANCELED: 'revoked', PURCHASE_CANCELLED: 'revoked' };
 
-export async function onRequestPost({ request, env }) {
+async function tratar({ request, env }) {
   const token = request.headers.get('x-hotmart-hottok') || '';
   if (!env.HOTMART_HOTTOK || !(await safeEqual(token, env.HOTMART_HOTTOK))) return json({ ok: false }, 401);
 
@@ -177,4 +178,10 @@ export async function onRequestPost({ request, env }) {
     } catch (_) {}
     return json({ ok: false }, 500); // a Hotmart pode voltar a tentar
   }
+}
+
+export async function onRequestPost(ctx) {
+  const r = await tratar(ctx);
+  ctx.waitUntil(enviarPendentes(ctx.env).catch(e => console.log('avisos:', e.message)));
+  return r;
 }

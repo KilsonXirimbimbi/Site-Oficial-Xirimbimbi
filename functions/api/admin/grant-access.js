@@ -4,6 +4,7 @@
 // o acesso é concedido e o link seguro é devolvido ao painel para ser enviado por outro meio.
 import { json, rest, cfg } from '../../_lib/supabase.js';
 import { sameOrigin, rateLimit } from '../../_lib/security.js';
+import { enviarPush } from '../push/_push.js';
 import { EMAIL_RE, findUserId, generateLink, sendAccessEmail, emailErrorCode } from '../../_lib/access.js';
 
 function jwtAal(token) {
@@ -56,7 +57,9 @@ export async function onRequestPost({ request, env }) {
     const grant = await rest(env, 'journey_entitlements', { method: 'POST', prefer: 'resolution=merge-duplicates,return=representation', query: '?on_conflict=user_id,source,external_reference', body: { user_id: userId, source, external_reference: reference, status: 'active', granted_by: me.id } });
     if (!grant.ok) return json({ ok: false, error: 'acesso', detail: grant.status, email_sent: emailSent }, 502);
     await rest(env, 'audit_log', { method: 'POST', prefer: 'return=minimal', body: { actor: me.id, action: 'grant_access', entity: 'journey_entitlements', entity_id: userId, details: { source, reference, new_account: !existing, email_sent: emailSent, link_shown_to_admin: !sendEmail } } });
-    const out = { ok: true, invited: !existing, email_sent: emailSent, user_id: userId };
+    // Só chega a quem já activou os avisos num dispositivo.
+    let avisos = 0; try { avisos = await enviarPush(env, { titulo: 'A Jornada do Criador', corpo: 'O teu acesso está activo. Entra quando quiseres.', url: '/jornada/' }, userId); } catch (e) { console.log('push:', e.message); }
+    const out = { avisos, ok: true, invited: !existing, email_sent: emailSent, user_id: userId };
     if (!sendEmail) out.action_link = link.link; // só quando o administrador escolheu "sem e-mail"
     return json(out);
   } catch (e) {

@@ -50,7 +50,8 @@ function convites(box,d,{sb,aoMudar,temCodigo}){
  const copiar=async b=>{try{await navigator.clipboard.writeText(d.pin);b.textContent='Copiado';}catch{}};
  const c=add(linha,'button','Copiar','xbtn');c.type='button';c.onclick=()=>copiar(c);
  const p=add(linha,'button','Partilhar','xbtn');p.type='button';p.onclick=()=>navigator.share?navigator.share({text:texto}).catch(()=>{}):copiar(p);
- const como=add(box,'ol','','gv-como');['Envias o código a um amigo','Ele compra a Jornada e escreve o código','Sobes uma fase e ganhas mais 10%'].forEach(t=>add(como,'li',t));
+ const como=add(box,'ol','','gv-como');['Envia o teu código (4 letras e números) a um amigo','O amigo compra a Jornada e escreve o teu código','Recebes um aviso, sobes uma fase e ganhas mais 10% (máximo 50%)','Quando quiseres usar o desconto, geras o teu cupão: vale 48 horas e voltas ao ninho'].forEach(t=>add(como,'li',t));
+ add(box,'p','O código é para os amigos. O cupão é o teu desconto.','gv-nota');window.XiriHistorico?.(add(box,'div'));
  add(box,'h4','Onde usas o desconto');const onde=add(box,'div','','gv-onde');[['Começo do Cria','A plataforma para definires a tua comunicação e a tua oferta'],['Jornada para oferecer','Um acesso para dares a alguém'],['Próximo capítulo','Quando sair a continuação']].forEach(([t,s])=>{const k=add(onde,'div');add(k,'b',t);add(k,'span',s);});
  const out=add(box,'p','','cv-cupao');const mostra=k=>out.textContent='O teu cupão: '+k.codigo+' ('+k.percentagem+'%), válido até '+new Date(k.expira).toLocaleString('pt-PT')+'. Cola-o na Hotmart.';
  if(d.cupao_activo)mostra(d.cupao_activo);

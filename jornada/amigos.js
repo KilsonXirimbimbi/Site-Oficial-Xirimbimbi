@@ -45,11 +45,25 @@ async function chat(box,{sb,user,aoLer}){
    topo.append(btn('Ver perfil',()=>{ficha.hidden=!ficha.hidden;},'ch-vibrar'));
    ficha.append(avatar(sb,p),el('h3',p.nome),el('p',p.foto?p.sub:'Este membro não partilha mais informações.'),btn('Desfazer amizade',async()=>{if(!confirm('Remover '+p.nome+' dos teus amigos?'))return;const {error}=await sb.rpc('desfazer_amizade',{p_outro:p.id});if(error)return alert('Não foi possível remover: '+error.message);chat(box,{sb,user,aoLer});}));vista.dataset.p=p.id;p.ficha=ficha;}
   area=el('div','','ch-msgs');const form=el('form','','ch-form'),t=el('input'),ok=el('button','Enviar','xbtn'),aviso=el('p','','ch-erro');t.placeholder='Escreve uma mensagem';t.maxLength=2000;t.autocomplete='off';t.setAttribute('aria-label','Mensagem');ok.type='submit';aviso.hidden=true;form.append(t,ok);
+  const barra=el('div','','ch-midia');
+  const enviarFicheiro=async(file,tipo)=>{aviso.hidden=false;if(file.size>10485760){aviso.textContent='O ficheiro passa de 10 MB.';return;}aviso.textContent='A enviar o ficheiro';
+   const caminho='membros/'+user.id+'/'+crypto.randomUUID()+'.'+(file.type.split('/')[1]||'bin').split(';')[0];
+   const u=await sb.storage.from('anexos').upload(caminho,file,{contentType:file.type});
+   const r=u.error?u:await sb.from('mensagens').insert({para:p.id,texto:tipo==='image'?'Foto':'Áudio',anexo:caminho,anexo_tipo:tipo}).select().single();
+   if(r.error){aviso.textContent='Não foi enviado: '+r.error.message;return;}aviso.hidden=true;p.msgs.push(r.data);p.ultima=r.data;baloes(p);lista();};
+  [['Fotografar',true],['Imagem',false]].forEach(([nome,camara])=>{const l=el('label',nome,'ch-acao'),i=el('input','','sr-file');i.type='file';i.accept='image/*';if(camara)i.capture='environment';i.onchange=()=>{if(i.files[0])enviarFicheiro(i.files[0],'image');i.value='';};l.append(i);barra.append(l);});
+  let mr;const mic=btn('Gravar áudio',async()=>{if(mr?.state==='recording')return mr.stop();
+   const tipo=['audio/mp4','audio/webm'].find(x=>window.MediaRecorder?.isTypeSupported(x));
+   try{if(!tipo)throw 0;const s=await navigator.mediaDevices.getUserMedia({audio:true}),partes=[];mr=new MediaRecorder(s,{mimeType:tipo});mr.ondataavailable=e=>partes.push(e.data);
+    mr.onstop=()=>{clearTimeout(fim);s.getTracks().forEach(x=>x.stop());mic.classList.remove('gravando');mic.textContent='Gravar áudio';if(area.isConnected)enviarFicheiro(new File(partes,'audio',{type:tipo}),'audio');};
+    mr.start();mic.classList.add('gravando');mic.textContent='A gravar. Tocar para enviar';const fim=setTimeout(()=>mr.state==='recording'&&mr.stop(),180000);
+   }catch{aviso.hidden=false;aviso.textContent='Não foi possível gravar. Permite o microfone.';}},'ch-acao');
+  barra.append(mic);
   form.onsubmit=async e=>{e.preventDefault();const texto=t.value.trim();if(!texto)return;ok.disabled=true;ok.textContent='A enviar';aviso.hidden=true;
    const {data,error}=await sb.from('mensagens').insert({para:p.id,texto}).select().single();ok.disabled=false;ok.textContent='Enviar';
    if(error){console.error(error);aviso.hidden=false;aviso.textContent='A mensagem não foi enviada: '+error.message;return;}
    t.value='';p.msgs.push(data);p.ultima=data;baloes(p);lista();t.focus();};
-  vista.append(topo,...(p.ficha?[p.ficha]:[]),area,aviso,form);baloes(p);ler(p).then(lista);lista();}
+  vista.append(topo,...(p.ficha?[p.ficha]:[]),area,aviso,barra,form);baloes(p);ler(p).then(lista);lista();}
  const actualizar=async()=>{if(!document.body.contains(raiz))return clearInterval(timer);
   try{ultimas=await contactos(sb,user);}catch(e){console.error(e);col.textContent='';col.append(el('p','Não foi possível carregar as mensagens: '+e.message,'ch-erro'));return;}
   const p=ultimas.find(x=>x.id===aberto);if(p){baloes(p);await ler(p);}lista();};
