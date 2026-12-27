@@ -64,3 +64,13 @@ html body .wa{position:fixed!important;left:10px!important;right:auto!important;
 .nota-abas [aria-pressed=true]{background:#e0a800;color:#261814}
 .nota-grupo{grid-column:1/-1;margin:12px 0 0}
 .tour-nota p{color:#261814}
+.lupa{width:1em;height:1em;vertical-align:-.12em;margin-left:.25em;fill:none;stroke:#e7bd48;stroke-width:9;stroke-linecap:round}
+.lupa .estrela{fill:#e7bd48;stroke:none}.lupa .brilho{stroke:#fff8e8;stroke-width:4}
+.mestre-festa{position:fixed;inset:0;z-index:120;overflow:hidden;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(circle,#4a2f1d,#120b07 70%);color:#fff8e8}
+.mestre-festa button{border:0;border-radius:999px;padding:14px 26px;font:700 1rem inherit;background:#e0a800;color:#261814;cursor:pointer}
+.lupa.grande{width:min(220px,55vw);height:auto;margin:0;stroke-width:6;filter:drop-shadow(0 0 24px #e7bd4899)}
+.grande .aro,.grande .cabo{stroke-dasharray:1;stroke-dashoffset:1;animation:riscar 1s ease-out forwards}.grande .cabo{animation-delay:.9s}
+.grande .estrela,.grande .brilho{opacity:0;transform-origin:42px 42px;animation:surgir .9s 1.5s cubic-bezier(.2,1.6,.4,1) forwards}
+.mestre-festa i{position:absolute;top:-12px;width:8px;height:14px;background:#e7bd48;animation:cair 3.2s linear forwards;pointer-events:none}
+@keyframes riscar{to{stroke-dashoffset:0}}@keyframes surgir{from{opacity:0;transform:scale(.2) rotate(-90deg)}to{opacity:1;transform:none}}@keyframes cair{to{transform:translateY(105vh) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){.grande *{animation:none!important;stroke-dashoffset:0!important;opacity:1!important}.mestre-festa i{display:none}}

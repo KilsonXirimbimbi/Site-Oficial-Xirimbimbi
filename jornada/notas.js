@@ -1,7 +1,7 @@
 /* Notas privadas do membro: nos mapas, nas referências da Biblioteca e livres. A privacidade é garantida pela base de dados (RLS). */
 (() => {
 'use strict';
-const TIPOS = { mapa: 'Mapa', biblioteca: 'Biblioteca', livre: 'Nota livre' };
+const TIPOS = { mapa: 'Episódio', biblioteca: 'Biblioteca', livre: 'Nota livre' };
 let sb, user, notas = [], erroCarga = false, filtro = { q: '', tipo: '', ref: '' };
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const botao = (txt, cls, fn) => { const b = el('button', cls, txt); b.type = 'button'; b.onclick = fn; return b; };
@@ -118,26 +118,30 @@ function area(c, { aoAbrirOrigem } = {}) {
   const escolha = (rotulo, opcoes, valor) => { const s = el('select'); s.setAttribute('aria-label', rotulo); [['', rotulo], ...opcoes].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; s.append(o); }); s.value = valor; return s; };
   const refs = [...new Map(notas.filter(n => n.ref_id).map(n => [n.tipo + ':' + n.ref_id, TIPOS[n.tipo] + ': ' + (n.ref_nome || 'sem nome')])).entries()];
   if (!refs.some(r => r[0] === filtro.ref)) filtro.ref = '';
-  const tipo = escolha('Todos os tipos', Object.entries(TIPOS), filtro.tipo), ref = escolha('Todos os mapas e referências', refs, filtro.ref);
-  filtros.append(q, tipo, ref); c.append(filtros);
+  const tipo = el('div', 'nota-abas');
+  const GRUPOS = [['mapa', 'Episódios'], ['biblioteca', 'Biblioteca'], ['livre', 'Notas livres']];
+  [['', 'Todas'], ...GRUPOS].forEach(([v, t]) => { const b = botao(`${t} (${notas.filter(n => !v || n.tipo === v).length})`, 'action', () => { filtro.tipo = v; filtro.ref = ''; area(c, { aoAbrirOrigem }); }); b.setAttribute('aria-pressed', filtro.tipo === v); tipo.append(b); });
+  const ref = escolha('Todos os episódios e referências', refs, filtro.ref);
+  filtros.append(q, ref); c.append(tipo, filtros);
   const lista = el('div', 'nota-lista'); c.append(lista);
   const desenhar = () => {
     const t = semAcentos(filtro.q);
     const l = notas.filter(n => (!filtro.tipo || n.tipo === filtro.tipo) && (!filtro.ref || n.tipo + ':' + n.ref_id === filtro.ref) && (!t || semAcentos([n.titulo, n.subtitulo, n.corpo, n.ref_nome].join(' ')).includes(t)));
     lista.textContent = '';
     if (!l.length) { lista.append(el('div', 'empty', notas.length ? 'Nenhuma nota com estes filtros.' : 'Ainda não tens notas. Escreve a primeira aqui, num mapa ou numa referência da Biblioteca.')); return; }
-    l.forEach(n => {
+    let grupo;
+    [...l].sort((a, b) => GRUPOS.findIndex(g => g[0] === a.tipo) - GRUPOS.findIndex(g => g[0] === b.tipo)).forEach(n => {
+      if (!filtro.tipo && grupo !== n.tipo) { grupo = n.tipo; lista.append(el('h2', 'nota-grupo', GRUPOS.find(g => g[0] === n.tipo)?.[1] || 'Outras')); }
       const a = el('article', 'card nota-cartao'), abre = botao('', 'nota-abrir', () => abrir({ nota: n, lista: l, aoFechar: () => area(c, { aoAbrirOrigem }) }));
       abre.append(el('small', '', TIPOS[n.tipo] + (n.ref_nome ? ' · ' + n.ref_nome : '')), el('strong', '', n.titulo.trim() || 'Sem título'));
       if (n.subtitulo.trim()) abre.append(el('em', '', n.subtitulo));
       abre.append(el('span', '', n.corpo.slice(0, 220)), el('time', '', dia(n.actualizado)));
       a.append(abre);
-      if (n.ref_id && aoAbrirOrigem) a.append(botao(n.tipo === 'mapa' ? 'Abrir o mapa' : 'Abrir a referência', 'link', () => aoAbrirOrigem(n)));
+      if (n.ref_id && aoAbrirOrigem) a.append(botao(n.tipo === 'mapa' ? 'Abrir o episódio' : 'Abrir a referência', 'link', () => aoAbrirOrigem(n)));
       lista.append(a);
     });
   };
   q.oninput = () => { filtro.q = q.value; desenhar(); };
-  tipo.onchange = () => { filtro.tipo = tipo.value; desenhar(); };
   ref.onchange = () => { filtro.ref = ref.value; desenhar(); };
   desenhar();
 }
