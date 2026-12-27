@@ -19,7 +19,7 @@
   const DIRS = [['entrada', 'Recebida'], ['saida', 'Enviada'], ['nota', 'Nota']];
   const DELIV = [['entrega', 'Entrega'], ['levantamento', 'Levantamento'], ['digital', 'Digital (Jornada)']];
   const NAV = [
-    { g: 'Hoje', items: [['painel', 'Resumo'], ['visao', 'Visão geral'], ['agenda', 'Agenda']] },
+    { g: 'Hoje', items: [['painel', 'Resumo'], ['visao', 'Visão geral'], ['vendas', 'Vendas e metas'], ['agenda', 'Agenda']] },
     { g: 'A Jornada do Criador', items: [['jornada', 'Visão geral'], ['crm-jornada', 'Leads'], ['acessos', 'Membros e Acessos'], ['convites', 'Convites'], ['mestres', 'Mestres da Jornada'], ['especiais', 'Membros especiais'], ['mensagens', 'Mensagens dos membros'], ['estrutura', 'Capítulos e módulos'], ['biblioteca', 'Biblioteca Criativa'], ['mapa', 'Mapa do Criador'], ['hotmart', 'Compras na Hotmart'], ['enc-jornada', 'Compras em Angola'], ['pb-jornada', 'Playbook da Jornada']] },
     { g: 'Judas Tem Depressão', items: [['crm-livro', 'Leads do livro'], ['enc-livro', 'Pedidos do livro'], ['pb-livro', 'Playbook do livro']] },
     { g: 'Design', items: [['crm-design', 'Leads de design'], ['portfolio', 'Portfólio'], ['pb-design', 'Playbook de design']] },
@@ -175,7 +175,7 @@
     $$('#side [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === (t === 'serie' ? 'estrutura' : t)); });
     const sd = $('#side'); if (sd) sd.classList.remove('open');
     const v = $('#view'); v.innerHTML = '<p class="muted">A carregar…</p>';
-    const fn = { conta: viewConta, visao: () => window.Visao({ sb, $, $$, esc, run })(), painel: viewPainel, contactos: viewContactos, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: viewMapa, diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, crm: () => viewCrm(arg), mensagens: viewMensagens, mestres: viewMestres, envios: () => viewEnvios(arg), whatsapp: () => viewWhatsApp(arg), 'crm-livro': () => viewCrmProduto('Judas Tem Depressão', /livro|book|judas/i), 'crm-jornada': viewLeads, agenda: viewAgenda, integracoes: viewIntegracoes, especiais: () => viewEspeciais(arg), conteudo: () => viewConteudo(arg), playbook: () => viewPlaybook(), 'pb-jornada': () => viewPlaybook(/jornada|s[eé]rie/i, 'da Jornada', 'Jornada do Criador'), 'pb-livro': () => viewPlaybook(/livro|judas/i, 'do livro', 'Livro'), 'pb-design': () => viewPlaybook(/design/i, 'de design', 'Design'), 'pb-criativa': () => viewPlaybook(/criativa/i, 'de direcção criativa', 'Direcção criativa'), 'crm-design': () => viewCrmProduto('Design', /design/i), 'crm-criativa': () => viewCrmProduto('Direcção criativa', /criativa/i), jornada: viewJornada, convites: viewConvites, historico: viewHistorico, seguranca: viewConta }[t];
+    const fn = { conta: viewConta, vendas: () => window.Vendas({ sb, esc, toast }), visao: () => window.Visao({ sb, $, $$, esc, run })(), painel: viewPainel, contactos: viewContactos, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: viewMapa, diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, crm: () => viewCrm(arg), mensagens: viewMensagens, mestres: viewMestres, envios: () => viewEnvios(arg), whatsapp: () => viewWhatsApp(arg), 'crm-livro': () => viewCrmProduto('Judas Tem Depressão', /livro|book|judas/i), 'crm-jornada': viewLeads, agenda: viewAgenda, integracoes: viewIntegracoes, especiais: () => viewEspeciais(arg), conteudo: () => viewConteudo(arg), playbook: () => viewPlaybook(), 'pb-jornada': () => viewPlaybook(/jornada|s[eé]rie/i, 'da Jornada', 'Jornada do Criador'), 'pb-livro': () => viewPlaybook(/livro|judas/i, 'do livro', 'Livro'), 'pb-design': () => viewPlaybook(/design/i, 'de design', 'Design'), 'pb-criativa': () => viewPlaybook(/criativa/i, 'de direcção criativa', 'Direcção criativa'), 'crm-design': () => viewCrmProduto('Design', /design/i), 'crm-criativa': () => viewCrmProduto('Direcção criativa', /criativa/i), jornada: viewJornada, convites: viewConvites, historico: viewHistorico, seguranca: viewConta }[t];
     run(fn);
   }
 
@@ -268,6 +268,17 @@
     openModal(`<h2>Novo contacto</h2><form id="f">${contactFormHtml({})}<button class="btn" type="submit">Guardar</button></form>`);
     $('#f').addEventListener('submit', e => { e.preventDefault(); run(async () => { const n = readContact(e.target); if (!n.name && !n.email && !n.phone) return toast('Preenche pelo menos um: nome, e-mail ou telefone.', true); const r = await q(sb.from('contacts').insert(n).select('id').single()); toast('Contacto criado.'); closeModal(); go('contactos'); openContact(r.id); }); });
   }
+  /* ---------- Mensagens prontas: abrir no WhatsApp com o texto escrito ---------- */
+  const CAT_ESP = 'WhatsApp · Membros especiais';
+  async function waProntas(c, especial) {
+    const antes = $('#modal-body .bar');
+    let fone = digits(c.phone).replace(/^00/, ''); if (/^9\d{8}$/.test(fone)) fone = '244' + fone;
+    if (!antes) return;
+    const caixa = document.createElement('div'); caixa.className = 'panel'; antes.before(caixa);
+    const todas = (await soft(sb.from('playbook').select('*').eq('active', true).order('sort').order('title'))) || [];
+    const lista = todas.filter(r => /^whatsapp/i.test(r.category) && (especial || r.category !== CAT_ESP));
+    await window.XiriWA(caixa, fone, lista, String(c.name || '').trim().split(/\s+/)[0]);
+  }
   async function openContact(id, alvo) {
     const [c, inter, ords, membros, esp] = await Promise.all([
       q(sb.from('contacts').select('*').eq('id', id).single()),
@@ -301,19 +312,20 @@
     const waM = (await soft(sb.from('comunicacoes').select('*').eq('canal', 'whatsapp').order('criado', { ascending: false }).limit(500))) || [];
     const fone = digits(c.phone).slice(-9), conversa = [...inter.filter(i => !(i.channel === 'whatsapp' && i.direction === 'saida')), ...waM.filter(m => m.destino_id === id || (fone && String(m.destino).endsWith(fone))).map(m => ({ created_at: m.criado, channel: 'whatsapp', direction: m.direcao === 'entrada' ? 'entrada' : 'saida', body: [m.anexo_nome, m.texto || m.modelo, m.estado === 'falhou' && 'Falhou: ' + m.erro].filter(Boolean).join(' · ') }))].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
     openModal(`<h2>${esc(c.name || c.email || 'Contacto')}</h2>
-      <div class="panel">${[['E-mail', c.email], ['Telefone', c.phone], ['Entrada', dt(c.created_at)], ['Origem', c.origin], ['Membro especial desde', especial && dt(especial.desde)], ['Consentimento comercial', c.consent_marketing ? 'Registado' : 'Sem registo']].filter(x => x[1]).map(([k, v]) => `<p><b>${k}:</b> ${esc(v)}</p>`).join('')}<label>Estado<select id="est">${opts(CONTACT_ST, c.status)}</select></label></div>
+      <details class="panel"><summary>Dados do contacto</summary>${[['E-mail', c.email], ['Telefone', c.phone], ['Entrada', dt(c.created_at)], ['Origem', c.origin], ['Membro especial desde', especial && dt(especial.desde)], ['Consentimento comercial', c.consent_marketing ? 'Registado' : 'Sem registo']].filter(x => x[1]).map(([k, v]) => `<p><b>${k}:</b> ${esc(v)}</p>`).join('')}<label>Estado<select id="est">${opts(CONTACT_ST, c.status)}</select></label></details>
       <div class="bar"><button type="button" class="btn" id="ab-fu">Fazer follow-up</button><button type="button" class="btn" id="ab-com">Enviar mensagem</button></div>
       <div id="s-fu" hidden><h3>Follow-up</h3><form id="fu" class="panel"><div class="grid2"><label>Data<input type="date" name="dia" required></label><label>Hora<input type="time" name="hora" value="10:00" required></label></div><label>Nota<textarea name="nota" rows="2" maxlength="1000"></textarea></label><button class="btn">Guardar</button> <span id="fu-e" role="status"></span></form></div>
       <div id="s-com" hidden><h3>Mensagem</h3>${conta ? '<p><button type="button" class="btn ghost" id="msg-area">Mensagem na área de membros</button></p>' : ''}<div id="cm-ficha"></div></div>
       ${definicoes}
       ${ords.length ? `<h3>Encomendas</h3>${ords.map(o => `<p>${esc(o.ref)} · ${esc((o.products || {}).name)} · ${kz(o.amount_kz)}</p>`).join('')}` : ''}
-      <h3>Conversa</h3><div class="tl" style="max-height:300px;overflow:auto">${conversa.map(i => `<p style="margin-${i.direction === 'saida' ? 'left' : 'right'}:15%"><small>${dt(i.created_at)} · ${esc(label(CHANNELS, i.channel))}</small><br>${esc(i.body).replace(/\n/g, '<br>')}</p>`).join('') || '<p class="muted">Sem mensagens.</p>'}</div>
+      <h3>Conversa</h3><div class="bar">${['', ...new Set(conversa.map(i => i.channel))].map(k => `<button type="button" class="btn ghost" data-canal="${esc(k)}">${esc(k ? label(CHANNELS, k) : 'Tudo')}</button>`).join('')}</div><div class="conv">${conversa.map(i => `<p data-c="${esc(i.channel)}" class="${i.direction === 'saida' ? 'eu' : ''}">${esc(i.body).replace(/\n/g, '<br>')}<small>${dt(i.created_at)} · ${esc(label(CHANNELS, i.channel))}</small></p>`).join('') || '<p>Sem mensagens.</p>'}</div>
       <details><summary>Editar e gerir</summary><form id="f">${contactFormHtml(c)}<button class="btn" type="submit">Guardar alterações</button></form><p><button type="button" class="btn ghost" id="mestre">${cria ? 'Retirar de Mestre da Jornada' : 'Tornar Mestre da Jornada'}</button>${etiqueta && !cria ? ' <button type="button" class="btn ghost" id="sem-etiqueta">Retirar etiqueta de Mestre</button>' : ''} <button type="button" class="btn ghost" id="especial">${especial ? 'Retirar dos Membros especiais' : 'Adicionar aos Membros especiais'}</button> <button type="button" class="btn ghost" id="neword">Nova encomenda</button></p></details>
       <div class="apagar"><button type="button" class="link-apagar" id="apagar">Apagar registo</button><div id="apagar-c" class="panel warn" hidden>
         <p><b>Apagar o registo de ${esc(c.name || c.email || c.phone || 'esta pessoa')}?</b></p>
         <p class="small">Sai de Leads, Mestres da Jornada e Membros especiais. São apagadas a ficha, a conversa, o histórico de envios e os pedidos sem pagamento. Não se pode desfazer.</p>
         <p class="small">Ficam: a conta e o acesso à Jornada, as indicações e o pedido para não receber mensagens. Se houver vendas pagas, o registo não é apagado.</p>
         <button type="button" class="btn red" id="apagar-sim">Sim, apagar</button> <button type="button" class="btn ghost" id="apagar-nao">Cancelar</button></div></div>`);
+    await waProntas(c, !!especial);
     // Actualiza também a lista que está por trás da ficha.
     const recarregar = async () => { if (['mestres', 'especiais'].includes(tab)) go(tab); await openContact(id); };
     const abrir = async qual => {
@@ -565,7 +577,7 @@
     const form = p => `<form id="f"><div class="grid2"><label>Nome<input name="name" required value="${esc(p.name)}"></label><label>Identificador (slug)<input name="slug" required pattern="[a-z0-9-]+" value="${esc(p.slug)}"></label>
       <label>Tipo<select name="kind"><option value="book"${p.kind === 'book' ? ' selected' : ''}>Livro</option><option value="journey"${p.kind === 'journey' ? ' selected' : ''}>Jornada</option></select></label><label>Prefixo da referência (2 a 5 letras maiúsculas)<input name="prefix" required pattern="[A-Z]{2,5}" value="${esc(p.ref_prefix)}"></label>
       <label>Preço (Kz)<input name="price" type="number" min="0" step="0.01" value="${p.price_kz == null ? '' : p.price_kz}"></label><label>Identificador do produto na Hotmart<input name="hotmart" value="${esc(p.hotmart_product_id)}"></label></div>
-      <label>Link de checkout<input name="checkout" value="${esc(p.checkout_url)}"></label><label><input type="checkbox" name="active" ${p.active !== false ? 'checked' : ''} style="width:auto"> Activo</label><button class="btn" type="submit">Guardar</button></form>`;
+      <label>Link de checkout<input name="checkout" value="${esc(p.checkout_url)}"></label><label>Juntar imagem ou vídeo (entra no texto como link público)<input type="file" data-anexo accept="image/*,video/mp4"></label><label><input type="checkbox" name="active" ${p.active !== false ? 'checked' : ''} style="width:auto"> Activo</label><button class="btn" type="submit">Guardar</button></form>`;
     const save = id => e => { e.preventDefault(); run(async () => { const f = e.target, row = { name: val(f, 'name'), slug: val(f, 'slug'), kind: val(f, 'kind'), ref_prefix: val(f, 'prefix'), price_kz: num(val(f, 'price')), hotmart_product_id: val(f, 'hotmart') || null, checkout_url: val(f, 'checkout') || null, active: val(f, 'active') }; await q(id ? sb.from('products').update(row).eq('id', id) : sb.from('products').insert(row)); toast('Guardado.'); closeModal(); go('produtos'); }); };
     $('#new').addEventListener('click', () => { openModal('<h2>Novo produto</h2>' + form({})); $('#f').addEventListener('submit', save(null)); });
     $$('tr[data-p]').forEach(tr => tr.addEventListener('click', () => { const p = rows.find(x => x.id === tr.dataset.p); openModal('<h2>Editar produto</h2>' + form(p)); $('#f').addEventListener('submit', save(p.id)); }));
@@ -575,10 +587,16 @@
   async function viewPlaybook(re, nomeArea, categoria) {
     const rows = (await q(sb.from('playbook').select('*').order('sort').order('title'))).filter(r => !re || re.test(r.category));
     $('#view').innerHTML = `<h2>Playbook ${nomeArea || 'geral'}</h2><p class="muted small">Respostas e procedimentos que podes copiar e adaptar. Não são enviados automaticamente. Em «Pagamento por referência» usa {ref}, {referencia} e {valor}.</p><div class="bar"><input id="pb-q" type="search" placeholder="Pesquisar respostas"><select id="pb-c"><option value="">Todas as categorias</option>${[...new Set(rows.map(r => r.category))].map(c => `<option>${esc(c)}</option>`).join('')}</select><button class="btn" id="new">Nova resposta</button></div>${rows.map(r => `<div class="panel" data-pb="${r.id}"><div class="row"><b>${esc(r.title)}</b><span class="pill">${esc(r.category)}</span>${r.active ? '' : '<span class="pill cancelado">Inactiva</span>'}</div><div class="msgbox">${esc(r.body)}</div><button class="btn ghost" data-copy="${r.id}">Copiar</button> <button class="btn ghost" data-edit="${r.id}">Editar</button></div>`).join('')}`;
-    const form = r => `<form id="f"><div class="grid2"><label>Título<input name="title" required value="${esc(r.title)}"></label><label>Categoria (produto, serviço ou assunto)<input name="category" required list="pb-cats" value="${esc(r.category)}"><datalist id="pb-cats"><option>Jornada do Criador</option><option>Livro</option><option>Design</option><option>Direcção criativa</option><option>Apoio técnico</option><option>Vendas</option></datalist></label><label>Identificador<input name="slug" required pattern="[a-z0-9-]+" value="${esc(r.slug)}"></label><label>Ordem<input name="sort" type="number" value="${r.sort || 0}"></label></div><label>Texto<textarea name="body" required style="min-height:140px">${esc(r.body)}</textarea></label><label><input type="checkbox" name="active" ${r.active !== false ? 'checked' : ''} style="width:auto"> Activa</label><button class="btn" type="submit">Guardar</button></form>`;
+    const form = r => `<form id="f"><div class="grid2"><label>Título<input name="title" required value="${esc(r.title)}"></label><label>Categoria (produto, serviço ou assunto)<input name="category" required list="pb-cats" value="${esc(r.category)}"><datalist id="pb-cats"><option>WhatsApp</option><option>WhatsApp · Membros especiais</option><option>Jornada do Criador</option><option>Livro</option><option>Design</option><option>Direcção criativa</option><option>Apoio técnico</option><option>Vendas</option></datalist></label><label>Identificador<input name="slug" required pattern="[a-z0-9-]+" value="${esc(r.slug)}"></label><label>Ordem<input name="sort" type="number" value="${r.sort || 0}"></label></div><label>Texto<textarea name="body" required style="min-height:140px">${esc(r.body)}</textarea></label><label><input type="checkbox" name="active" ${r.active !== false ? 'checked' : ''} style="width:auto"> Activa</label><button class="btn" type="submit">Guardar</button></form>`;
     const save = id => e => { e.preventDefault(); run(async () => { const f = e.target, row = { title: val(f, 'title'), category: val(f, 'category'), slug: val(f, 'slug'), sort: Number(val(f, 'sort') || 0), body: el(f, 'body').value, active: val(f, 'active') }; await q(id ? sb.from('playbook').update(row).eq('id', id) : sb.from('playbook').insert(row)); toast('Guardado.'); closeModal(); go('playbook'); }); };
     const produtos = (await q(sb.from('products').select('name'))).map(p => p.name).filter(n => !re || re.test(n));
-    if (categoria && !produtos.length) produtos.push(categoria);
+    if (categoria && categoria !== CAT_ESP && !produtos.length) produtos.push(categoria);
+    // Anexo: sobe para o armazenamento do site e junta o endereço ao fim da mensagem.
+    $('#modal-body').onchange = e => { const inp = e.target.closest('[data-anexo]'); if (!inp || !inp.files[0]) return; run(async () => {
+      const file = inp.files[0], caminho = 'site/' + Date.now() + '.' + file.name.split('.').pop().toLowerCase();
+      toast('A enviar o ficheiro…'); const { error } = await sb.storage.from('site-media').upload(caminho, file); if (error) throw error;
+      const t = el($('#f'), 'body'); t.value = (t.value.trim() + '\n\n' + sb.storage.from('site-media').getPublicUrl(caminho).data.publicUrl).trim(); toast('Link junto ao texto. Falta guardar.');
+    }); };
     const atalhos = document.createElement('div'); atalhos.className = 'panel';
     atalhos.innerHTML = '<p><b>Playbook por produto ou oferta</b></p>';
     produtos.forEach(nome => {
@@ -1020,7 +1038,9 @@
     $('#view').innerHTML = `<h2>Mestres da Jornada</h2><p class="muted small">${pessoas.length} pessoa(s). Compraram a Jornada com o cupão dos Mestres ou foram atribuídas à mão.</p>
       ${config === null ? '<div class="panel warn">Falta correr database/v69.sql no Supabase: a entrada automática ainda não funciona.</div>' : `<p class="small">Entrada automática: <b>${codigo ? 'ligada, cupão ' + esc(codigo) : 'desligada (sem cupão definido)'}</b> · <button type="button" class="link-apagar" id="cfg-cupao">Alterar</button></p>`}
       <details class="panel"><summary>Adicionar Mestre</summary><form id="add"><p class="muted small">Para quem já tem conta e comprou sem o cupão. Não envia nada.</p><label>E-mail da conta<input name="email" type="email" required></label><button class="btn">Adicionar</button></form></details>
+      <div class="panel"><b>Mensagens para Membros especiais</b><p class="muted small">Ao abrir a ficha de um membro especial, aparecem primeiro, com ★. Usa {nome} para o primeiro nome.</p><button type="button" class="btn" id="msg-esp">Criar e editar mensagens</button></div>
       <div id="lm-caixa"></div>`;
+    $('#msg-esp').onclick = () => run(() => viewPlaybook(/^WhatsApp · Membros especiais$/, 'dos Membros especiais', CAT_ESP));
     listaMembros($('#lm-caixa'), pessoas, 'Ainda não há Mestres.');
     if ($('#cfg-cupao')) $('#cfg-cupao').onclick = () => go('cupoes');
     $('#add').onsubmit = e => { e.preventDefault(); run(async () => { await q(sb.rpc('admin_add_cria', { p_email: val(e.target, 'email') })); toast('Adicionado.'); await viewMestres(); }); };
@@ -1265,13 +1285,16 @@
     f.elements.c_email.checked = canal !== 'whatsapp'; f.elements.c_whatsapp.checked = canal === 'whatsapp';
     const lista = () => { $('[data-n]', caixa).textContent = gente.length + ' destinatário(s)'; $('[data-g]', caixa).innerHTML = gente.map(c => `<p>${esc([c.name, c.email, c.phone].filter(Boolean).join(' · '))}${c.consent_marketing ? '' : ' <small class="muted">· sem consentimento para campanhas</small>'} <button type="button" class="btn ghost" data-x="${esc(c.id)}">Retirar</button></p>`).join(''); $$('[data-x]', caixa).forEach(b => b.onclick = () => { gente = gente.filter(c => String(c.id) !== b.dataset.x); lista(); }); };
     lista();
+    const wa = document.createElement('div'); wa.className = 'panel'; caixa.prepend(wa);
+    const pb = ((await soft(sb.from('playbook').select('*').eq('active', true).order('sort'))) || []).filter(r => /^whatsapp/i.test(r.category));
+    await window.XiriWA(wa, gente.length === 1 ? gente[0].phone || '' : '', pb);
     const cups = ((await soft(sb.from('cupoes').select('*').order('slot'))) || []).filter(k => k.activo && k.codigo && (!k.ate || k.ate >= new Date(Date.now() + 36e5).toISOString().slice(0, 10)));
     const cup = $('[data-cup]', f); cup.insertAdjacentHTML('beforeend', cups.map((k, n) => `<option value="${n}">${esc(k.nome)}: ${k.percentagem}%</option>`).join(''));
     if (!cups.length) $('[data-cup-aviso]', f).textContent = 'Não há cupão activo. Cria-o na Hotmart e activa-o em "Membros especiais", "Cupões".';
     let bloco = '';
     cup.onchange = () => { const k = cups[cup.value], t = f.elements.texto; let v = bloco ? t.value.replace(bloco, '') : t.value; bloco = k ? `Tens ${k.percentagem}% de desconto. Código: ${k.codigo}${k.link ? '\nComprar: ' + k.link : ''}${k.ate ? '\nVálido até ' + k.ate.split('-').reverse().join('/') + '.' : ''}\n\n` : ''; const i = v.indexOf('Com toda a satisfação'); t.value = i < 0 ? v + '\n\n' + bloco : v.slice(0, i) + bloco + v.slice(i); };
-    rec.hidden = !(window.MediaRecorder && MediaRecorder.isTypeSupported('audio/mp4'));
-    let mr; rec.onclick = () => run(async () => { if (mr?.state === 'recording') return mr.stop(); const s = await navigator.mediaDevices.getUserMedia({ audio: true }), partes = []; mr = new MediaRecorder(s, { mimeType: 'audio/mp4' }); mr.ondataavailable = e => partes.push(e.data); mr.onstop = () => { s.getTracks().forEach(t => t.stop()); gravado = new File(partes, 'audio.m4a', { type: 'audio/mp4' }); rec.textContent = 'Gravar de novo'; $('[data-r]', f).textContent = 'Áudio gravado.'; }; mr.start(); rec.textContent = 'Parar'; });
+    rec.hidden = !window.XiriTipoAudio();
+    let mr; rec.onclick = () => run(async () => { if (mr?.state === 'recording') return mr.stop(); const s = await navigator.mediaDevices.getUserMedia({ audio: true }), partes = []; mr = new MediaRecorder(s, { mimeType: window.XiriTipoAudio() }); mr.ondataavailable = e => partes.push(e.data); mr.onstop = () => { s.getTracks().forEach(t => t.stop()); const tp = window.XiriTipoAudio(); gravado = new File(partes, 'audio.' + (tp === 'audio/mp4' ? 'm4a' : 'webm'), { type: tp }); rec.classList.remove('gravando'); rec.textContent = 'Gravar de novo'; $('[data-r]', f).textContent = 'Áudio gravado.'; }; mr.start(); rec.classList.add('gravando'); rec.textContent = 'Parar'; });
     $('[data-ag]', f).onclick = () => run(async () => marcarVarios(await pessoasContacto(gente.map(c => c.id))));
     f.onsubmit = e => { e.preventDefault(); run(async () => {
       const canais = ['email', 'whatsapp'].filter(n => f.elements['c_' + n].checked), anexo = gravado || file.files[0] || null, texto = val(f, 'texto'), modelo = val(f, 'modelo');
@@ -1438,3 +1461,6 @@
     if (s.classList.contains('open') ? dx < 0 : dx > 0 && x < 40) t.click();
   }, { passive: true });
 })();
+
+// Filtro da conversa na ficha.
+document.addEventListener('click', e => { const b = e.target.closest('[data-canal]'); if (!b) return; document.querySelectorAll('#modal-body .conv p').forEach(p => p.hidden = !!b.dataset.canal && p.dataset.c !== b.dataset.canal); });
