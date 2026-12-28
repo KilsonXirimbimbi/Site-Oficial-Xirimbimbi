@@ -229,3 +229,5 @@ a.btn-wa,.btn.btn-wa{background:#1f7a46;color:#fff;border:0}
 .link-ficha{background:none;border:0;padding:0;color:var(--yellow);font:inherit;text-decoration:underline;cursor:pointer;text-align:left}
 .layout main .panel.note{display:block}
 .cards .card small{display:block;margin-top:2px}
+
+.ficha-fundo{position:sticky;bottom:0;z-index:2;background:#261814;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));margin:14px 0 0}.ficha-fundo>.btn-wa{flex-basis:100%}

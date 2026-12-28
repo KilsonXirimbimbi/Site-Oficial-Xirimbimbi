@@ -73,3 +73,32 @@ body.mapa-cheio .wa,body.mapa-cheio .shell>.top{display:none!important}
 .av-chave:checked{background:#e7bd48}.av-chave:checked::after{translate:21px 0}
 .av-chave:disabled{opacity:.45;cursor:default}
 .av-estado{font-size:.82rem;color:#c9b8a4;margin:8px 0}
+
+/* Anterior e próximo capítulo */
+.shell .ep-passo{display:flex;align-items:center;gap:14px;min-height:96px;min-width:0;border-radius:999px!important;border-color:rgba(231,189,72,.55);background:linear-gradient(90deg,#38251f 55%,rgba(56,37,31,.8)),var(--capa,none) center/cover,#38251f;transition:transform .2s,border-color .2s}
+.shell .ep-passo.seg{flex-direction:row-reverse;text-align:right;background:linear-gradient(270deg,#38251f 55%,rgba(56,37,31,.8)),var(--capa,none) center/cover,#38251f}
+.ep-passo>span{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.ep-seta{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#e7bd48;color:#38251f}
+.ep-seta svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.shell .ep-passo:hover,.shell .ep-passo:focus-visible{border-color:#e7bd48;transform:translateY(-2px)}
+@media(max-width:600px){.ep-passos{grid-template-columns:1fr}.ep-passos>span{display:none}}
+.entra-direita{animation:entraD .35s ease-out}.entra-esquerda{animation:entraE .35s ease-out}
+@keyframes entraD{from{opacity:0;transform:translateX(40px)}}@keyframes entraE{from{opacity:0;transform:translateX(-40px)}}
+@media(prefers-reduced-motion:reduce){.entra-direita,.entra-esquerda{animation:none}}
+.com-novo,.com-topo{display:flex;gap:8px;margin:10px 0;align-items:flex-end}.com-topo[hidden]{display:none}
+.com textarea,.com input,.com select{flex:1;min-width:0;background:#38251f;color:#fff;border:1px solid #76502a;border-radius:18px;padding:12px 14px;font:inherit;font-size:16px}
+.com-um{padding:12px 0;border-top:1px solid rgba(231,189,72,.25)}.com-um .com-um{margin-left:22px}.com-um p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.com-ac{display:flex;flex-wrap:wrap;gap:4px}.com-b,.com-aviso{background:none;border:0;color:#e7bd48;font:inherit;font-size:.85rem;padding:8px 10px 8px 0;cursor:pointer}
+
+/* Mapa na horizontal no telemóvel e janelas com entrada suave */
+@media(orientation:portrait) and (max-width:700px){.ep-mapa.cheio{position:fixed!important;inset:auto!important;top:0!important;left:100vw!important;width:100vh!important;width:100dvh!important;height:100vw!important;max-height:none!important;transform-origin:0 0;transform:rotate(90deg)}}
+.ep-mapa.cheio{animation:surgir .3s ease-out}
+dialog[open]{animation:subir .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes surgir{from{opacity:0}}@keyframes subir{from{opacity:0;transform:translateY(24px) scale(.97)}}
+@media(prefers-reduced-motion:reduce){dialog[open],.ep-mapa.cheio{animation:none}}
+
+.com-nome{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.com-perfil{width:min(420px,92vw);padding:0 0 16px;border:1px solid #e7bd48;border-radius:12px;background:#2b1a12;color:#fff;text-align:center}.com-perfil::backdrop{background:#000a}
+.com-capa{height:130px;background:#4a2e1f center/cover}.com-foto{width:88px;height:88px;margin:-44px auto 0;border-radius:50%;border:3px solid #e7bd48;background:#2b1a12 center/cover;display:grid;place-items:center;font-size:2rem}.com-dados{padding:0 16px 8px}
+.ep-editar{display:grid;gap:10px;margin:12px 0}.ep-editar textarea{display:block;width:100%;box-sizing:border-box;font:inherit;padding:8px;border-radius:6px}
+.com-rede{display:block;color:#e7bd48;margin:6px 0}

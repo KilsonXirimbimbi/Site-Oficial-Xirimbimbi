@@ -83,7 +83,7 @@ function ver(c, { sb, chapters, id, abrirLogo, hot, texto, extras, voltar, irPar
   if (!ch) { c.append(el('div', 'empty', 'Este episódio já não está disponível.'), botao('Voltar', 'action', voltar)); return; }
   const cab = el('header', 'ep-cab'), t = el('div');
   t.append(el('small', '', 'Episódio ' + String(i + 1).padStart(2, '0')), el('h1', '', ch.title));
-  cab.append(botao('‹ Episódios', 'ep-voltar', voltar), t);
+  cab.append(botao('‹ Episódios', 'ep-voltar', voltar), t, botao('Partilhar', 'ep-voltar', () => window.XiriPartilhar('Episódio', ch.title, '')));
   const grelha = el('div', 'ep-grelha'), col = el('div', 'ep-col'), lado = el('aside', 'ep-lado');
 
   const video = el('div', 'ep-video'), n = leitor(ch.preview_url, ch.title, ch.cover_url);
@@ -92,6 +92,20 @@ function ver(c, { sb, chapters, id, abrirLogo, hot, texto, extras, voltar, irPar
   col.append(video);
   if (hot) { const a = el('a', 'action primary ep-integra', 'Ver o episódio na íntegra'); a.href = hot; a.target = '_blank'; a.rel = 'noopener noreferrer'; col.append(a); }
 
+  if (window.XiriComentarios) col.append(window.XiriComentarios(String(ch.id), ch.title));
+  // Edição no próprio sítio, só para a administração (a base de dados volta a confirmar).
+  sb.auth.getSession().then(async ({ data }) => {
+    const uid = data.session?.user.id; if (!uid || !(await sb.from('admins').select('user_id').eq('user_id', uid).limit(1)).data?.length) return;
+    const editar = botao('Editar capítulo', 'ep-voltar', () => {
+      editar.disabled = true; const f = el('div', 'ep-editar'), campo = (rotulo, valor, linhas) => { const l = el('label', '', rotulo), t = el('textarea'); t.rows = linhas; t.value = valor || ''; l.append(t); f.append(l); return t; };
+      const t = campo('Título', ch.title, 1), r = campo('Resumo', ch.summary, 2), b = campo('Texto', ch.body, 10);
+      const guardar = botao('Guardar', 'action primary', async () => { if (!t.value.trim()) return; guardar.disabled = true;
+        const x = await sb.from('journey_chapters').update({ title: t.value.trim(), summary: r.value.trim() || null, body: b.value.trim() || null }).eq('id', ch.id).select('id');
+        if (x.error || !x.data.length) { guardar.disabled = false; return void (guardar.textContent = 'Falhou. Tentar de novo'); } location.reload(); });
+      f.append(guardar, botao('Cancelar', 'ep-voltar', () => { f.remove(); editar.disabled = false; })); cab.after(f); t.focus();
+    });
+    cab.append(editar);
+  });
   col.append(el('h2', 'ep-titulo', 'Mapa do Criador'));
   const lugar = el('div', 'ep-mapa sem'); col.append(lugar);
   caixaDoMapa(sb, ch, abrirLogo).then(k => { if (!lugar.isConnected) return; lugar.replaceWith(k); caixaMapa = k; });
@@ -101,7 +115,19 @@ function ver(c, { sb, chapters, id, abrirLogo, hot, texto, extras, voltar, irPar
   grelha.append(col, lado);
   if (sobre.textContent.trim() || sobre.querySelector('img')) grelha.append(sobre);
   const passos = el('nav', 'ep-passos'); passos.setAttribute('aria-label', 'Outros episódios');
-  [[i - 1, 'Anterior'], [i + 1, 'Seguinte']].forEach(([k, rotulo]) => { const x = chapters[k]; if (!x) return passos.append(el('span')); const b = botao('', 'ep-passo', () => irPara(x.id)); b.append(el('small', '', rotulo), el('b', '', x.title)); passos.append(b); });
+  const seta = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d < 0 ? 'M19 12H5M11 6l-6 6 6 6' : 'M5 12h14M13 6l6 6-6 6'}"/></svg>`;
+  const mudar = d => { const x = chapters[i + d]; if (!x) return; irPara(x.id); requestAnimationFrame(() => c.querySelector('.ep-grelha')?.classList.add(d > 0 ? 'entra-direita' : 'entra-esquerda')); };
+  [[-1, 'Capítulo anterior'], [1, 'Próximo capítulo']].forEach(([d, rotulo]) => { const x = chapters[i + d]; if (!x) return passos.append(el('span'));
+    const b = botao('', 'ep-passo ' + (d < 0 ? 'ant' : 'seg'), () => mudar(d)), disco = el('i', 'ep-seta'), txt = el('span');
+    disco.innerHTML = seta(d); txt.append(el('small', '', rotulo), el('b', '', x.title)); b.append(disco, txt);
+    if (/^https:\/\//.test(x.cover_url || '')) b.style.setProperty('--capa', `url("${x.cover_url.replace(/"/g, '%22')}")`);
+    passos.append(b); });
+  // Deslizar no ecrã muda de capítulo (fora do vídeo, do mapa e das notas).
+  let ini = null;
+  [cab, grelha].forEach(z => {
+    z.addEventListener('touchstart', e => { ini = e.touches.length === 1 && !e.target.closest('textarea,input,.ep-mapa,.ep-video,.ep-lado,.com') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+    z.addEventListener('touchend', e => { if (!ini) return; const dx = e.changedTouches[0].clientX - ini[0], dy = e.changedTouches[0].clientY - ini[1]; ini = null; if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) mudar(dx < 0 ? 1 : -1); }, { passive: true });
+  });
   c.append(cab, grelha, passos);
 }
 addEventListener('keydown', e => { if (e.key === 'Escape') fechar(); });

@@ -1,5 +1,5 @@
 -- 01. SÓ LÊ, não altera nada. Corre primeiro.
-with esperadas(t) as (values ('admins'),('profiles'),('journey_entitlements'),('products'),('contacts'),('interactions'),('orders'),('dedications'),('playbook'),('journey_chapters'),('library_items'),('webhook_events'),('audit_log'),('journey_modules'),('journey_map_elements'),('journey_map_relations'),('library_favorites'),('financial_transactions')),
+with esperadas(t) as (values ('admins'),('profiles'),('journey_entitlements'),('products'),('contacts'),('interactions'),('orders'),('dedications'),('playbook'),('journey_chapters'),('library_items'),('webhook_events'),('audit_log'),('journey_modules'),('library_favorites'),('financial_transactions')),
 n as (select (select count(*) from esperadas e where to_regclass('public.'||e.t) is not null) as tabelas)
 select 1 as n, 'Tabelas criadas (devem ser 18)' as o_que, (select tabelas from n)::text as resultado
 union all select 2, 'Tabelas SEM protecao RLS (deve ser 0)', (select count(*) from pg_class c where c.relnamespace='public'::regnamespace and c.relkind='r' and not c.relrowsecurity)::text

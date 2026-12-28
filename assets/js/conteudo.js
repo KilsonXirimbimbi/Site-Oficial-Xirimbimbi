@@ -2,8 +2,8 @@
 if(c.SUPABASE_URL){h.classList.add('cv-wait');const st=document.createElement('style');st.textContent='.cv-wait body main,.cv-wait body .hero{visibility:hidden}';h.appendChild(st);}
 const mostrar=()=>h.classList.remove('cv-wait');setTimeout(mostrar,2500);
 const pronto=new Promise(ok=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',ok):ok());
-const r=new URLSearchParams(location.search).get('ref');
-try{if(r&&/^[a-f0-9]{10}$/.test(r))localStorage.setItem('ref',r)}catch{}
+const q=new URLSearchParams(location.search),convite=q.get('convite'),r=/^[A-Za-z0-9]{4}$/.test(convite||'')?convite.toUpperCase():q.get('ref');
+try{if(r&&/^([a-f0-9]{10}|[A-Z0-9]{4})$/.test(r))localStorage.setItem('ref',r)}catch{}
 document.addEventListener('click',e=>{const a=e.target.closest('a[href*="hotmart"]');let k;try{k=localStorage.getItem('ref')}catch{}
 if(a&&k){const u=new URL(a.href);u.searchParams.set('sck',k);a.href=u}},true);
 if(!c.SUPABASE_URL)return;

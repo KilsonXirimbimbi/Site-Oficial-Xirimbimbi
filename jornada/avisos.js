@@ -18,8 +18,6 @@ async function ver() {
   try {
     const { data } = await sb.from('avisos_convite').select('id,fase,texto').eq('visto', false).order('id');
     for (const a of data || []) { await festa(Math.max(1, a.fase), '', a.texto); await sb.from('avisos_convite').update({ visto: true }).eq('id', a.id); }
-    const chave = 'festa-mestre:' + u.id;
-    if (!localStorage.getItem(chave) && (await sb.rpc('sou_cria')).data) { await festa('mestre', 'Mestre da Jornada', 'És um dos Mestres da Jornada.'); localStorage.setItem(chave, '1'); }
   } catch (e) { console.log('avisos:', e.message); } finally { ocupado = false; }
 }
 fetch('/api/avisos-push', { method: 'POST' }).catch(() => {});

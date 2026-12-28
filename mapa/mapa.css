@@ -85,3 +85,6 @@ body.adm nav{display:none}.adm header{display:none}
 body.emb #caps,body.emb #parede button:not(.mini){display:none}
 body.previa header,body.previa nav,body.previa aside,body.previa .rotulo{display:none!important}
 body.emb:not(.previa) header{right:120px}
+
+.janela-nota{position:fixed;z-index:12;width:min(300px,calc(100vw - 16px));padding:14px;background:var(--painel);color:var(--claro);border:1px solid var(--ouro);border-radius:12px;box-shadow:0 8px 30px #0008}
+.janela-nota textarea{display:block;width:100%;box-sizing:border-box;min-height:110px;margin-top:6px;background:var(--fundo);color:var(--claro);border:1px solid #fff3;border-radius:6px;padding:8px;font:inherit}.janela-nota p{margin:6px 0}

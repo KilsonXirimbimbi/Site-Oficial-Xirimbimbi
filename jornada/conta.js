@@ -90,10 +90,10 @@ async function notificacoes(box,{sb,user}){
    await ver();
   }catch(e){console.error(e);await ver();estado.textContent='Não foi possível: '+e.message;}};
  await ver().catch(()=>{estado.textContent='Não foi possível ler o estado dos avisos.';});
- const {data,error}=await sb.from('notificacao_prefs').select('mensagens,convites').eq('user_id',user.id).maybeSingle();
+ const {data,error}=await sb.from('notificacao_prefs').select('mensagens,convites,comentarios,gostos').eq('user_id',user.id).maybeSingle();
  if(error){box.append(el('p','A escolha por tipo de aviso ainda não está disponível.','av-estado'));return;}
- const prefs={mensagens:data?.mensagens!==false,convites:data?.convites!==false};
- [['mensagens','Mensagens e actividade','Mensagens, amigos e novidades da comunidade.'],['convites','Convites e recompensas','Quando alguém compra com o teu código.']].forEach(([k,t,n])=>{const i=linha(t,n);i.checked=prefs[k];
+ const prefs={mensagens:data?.mensagens!==false,convites:data?.convites!==false,comentarios:data?.comentarios!==false,gostos:data?.gostos!==false};
+ [['mensagens','Mensagens e actividade','Mensagens, amigos e novidades da comunidade.'],['convites','Convites e recompensas','Quando alguém compra com o teu código.'],['comentarios','Comentários e respostas','Respostas aos teus comentários.'],['gostos','Gostos','Quando gostam do que escreveste.']].forEach(([k,t,n])=>{const i=linha(t,n);i.checked=prefs[k];
   i.onchange=async()=>{prefs[k]=i.checked;i.disabled=true;const r=await sb.from('notificacao_prefs').upsert({user_id:user.id,...prefs,actualizado:new Date().toISOString()});i.disabled=false;if(r.error){i.checked=prefs[k]=!i.checked;estado.textContent='A escolha não foi guardada.';}};});
  box.append(el('p','Os alertas de segurança (entrada num aparelho novo) seguem sempre por e-mail.','av-estado'));
 }

@@ -161,7 +161,7 @@ function painel(tipo, ref, nome, verTodas) {
   titulo.oninput = corpo.oninput = mudou;
   titulo.onblur = corpo.onblur = () => { guardar(); };
   titulo.onkeydown = corpo.onkeydown = e => e.stopPropagation();
-  pe.append(botao('Ver todas as notas', '', async () => { await guardar(); verTodas(); }), apagar);
+  pe.append(botao('Partilhar', '', () => window.XiriPartilhar('Nota', titulo.value, corpo.value)), botao('Ver todas as notas', '', async () => { await guardar(); verTodas(); }), apagar);
   d.append(cab, abas, folha, pe);
   if (erroCarga) { estado.textContent = 'Não foi possível carregar as notas anteriores.'; }
   mostrar(minhas()[0]?.id || null);
