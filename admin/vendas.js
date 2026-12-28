@@ -42,7 +42,7 @@ window.Vendas = async ({ sb, esc, toast }) => {
   const opc = (o, s) => Object.entries(o).map(([k, v]) => `<option value="${k}"${k === s ? ' selected' : ''}>${v}</option>`).join('');
   const moedasO = Object.fromEntries(moedas.map(m => [m, m]));
   view.innerHTML = `<div class="vd"><h2>Vendas</h2>
-  <div class="bar vd-nao"><select data-t>${opc(nomes, tipo)}</select><input type="date" data-r value="${ref}"><select data-m>${opc(moedasO, moeda)}</select><button class="btn" data-pdf>Baixar relatório geral</button></div>
+  <div class="bar vd-nao"><select data-t>${opc(nomes, tipo)}</select><input type="date" data-r value="${ref}"><select data-m>${opc(moedasO, moeda)}</select></div>
   <p><b>Relatório ${nomes[tipo].toLowerCase()}</b>, ${a.toLocaleDateString('pt-PT')} a ${b.toLocaleDateString('pt-PT')}, valores em ${moeda}</p>
   <p class="vd-j ${cor}">${juizo}</p>
   <div class="vd-k">${[['Total vendido', fmt(total)], ['Período anterior', fmt(antes)], ['Variação', antes ? Math.round((total / antes - 1) * 100) + '%' : 'sem base'], ['Unidades', unid(act)], ['Média por venda', fmt(act.length ? total / act.length : 0)], ['Meta', temMeta ? `${fmt(meta)} (${Math.round(total / meta * 100)}%)` : 'por definir']].map(([k, v]) => `<div><small>${k}</small><strong>${v}</strong></div>`).join('')}</div>
@@ -60,7 +60,7 @@ window.Vendas = async ({ sb, esc, toast }) => {
   q('[data-t]').onchange = e => { tipo = e.target.value; de(); };
   q('[data-r]').onchange = e => { if (e.target.value) { ref = e.target.value; de(); } };
   q('[data-m]').onchange = e => { moeda = e.target.value; de(); };
-  q('[data-pdf]').onclick = () => { const t = document.title; document.title = `vendas-${tipo}-${iso(a)}-${moeda}`; window.print(); document.title = t; };
+  view.dataset.rel = `vendas-${tipo}-${iso(a)}-${moeda}`;
   const fim = ({ error }) => error ? toast(error.message, true) : de();
   q('[data-v]').onsubmit = async e => { e.preventDefault(); fim(await sb.from('vendas_manuais').insert(Object.fromEntries(new FormData(e.target)))); };
   q('[data-g]').onsubmit = async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); fim(await sb.from('metas').upsert({ ...d, mes: d.mes + '-01', moeda })); };

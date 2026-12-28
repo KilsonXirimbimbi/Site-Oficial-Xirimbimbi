@@ -23,11 +23,10 @@ function botaoAvisos() {
 }
 // [alvo, texto, avança ao tocar no alvo]
 const PASSOS = [
-  ['.chapter-card .tile-open', 'Começa aqui. Toca no capítulo para o abrir.', true],
-  ['.jan-mapa', 'Este é o mapa do capítulo. Toca nele para o ver em ecrã inteiro.', true],
-  ['.ecra-x', 'Explora o mapa com calma. Quando acabares, toca em Fechar.', true],
-  ['.jan .nota-barra', 'Aproveita: escreve aqui o que o capítulo te fez pensar. As notas são privadas.', false],
-  ['.jan [data-x]', 'Fecha o capítulo para continuar.', true],
+  ['.chapter-card .tile-open', 'Começa aqui. Toca no episódio para o abrir.', true],
+  ['.ep-video', 'O vídeo do episódio fica aqui em cima.', false],
+  ['.ep-mapa', 'Por baixo está o Mapa do Criador. Toca nele quando quiseres vê-lo em ecrã inteiro.', false],
+  ['.ep-notas', 'E aqui escreves o que o episódio te fez pensar. As notas são privadas.', false],
   ['#member-toggle', 'Agora abre o menu.', true],
   ['#member-menu [data-section="notas"]', 'Em Minhas notas encontras o que escreveste, separado por episódios e Biblioteca. A Biblioteca e a Ajuda também estão neste menu.', false],
   ['#member-toggle', 'Abre o menu outra vez.', true],
@@ -53,14 +52,11 @@ function visita(marcar) {
   const toque = e => { if (PASSOS[i]?.[2] && e.target.closest(PASSOS[i][0])) seguir(); };
   const passo = () => {
     // Se a pessoa sair do caminho, a visita acompanha.
-    if (i >= 1 && i <= 4 && !document.querySelector('.jan')) i = i === 4 ? 5 : 0;
-    if (i === 1 && !document.querySelector('.jan-mapa')) i = 3;
-    if (i === 2 && !document.querySelector('.ecra')) i = 3;
-    if (i === 3 && !document.querySelector('.jan .nota-barra')) i = 4;
-    if (i === 6 && document.getElementById('member-menu')?.hidden !== false) i = 5;
+    if (i >= 1 && i <= 3 && !document.querySelector('.ep-grelha')) i = 4;
+    if (i === 5 && document.getElementById('member-menu')?.hidden !== false) i = 4;
     // Nos passos do capítulo, escolhe o elemento do capítulo que está à vista.
     const el = [...document.querySelectorAll(PASSOS[i][0])].find(x => { const r = x.getBoundingClientRect(); return r.width && r.left >= -5 && r.left < innerWidth - 20; });
-    const esconder = !el || document.querySelector('.nota-fundo');
+    const esconder = !el || document.querySelector('.nota-fundo,.ep-mapa.cheio');
     anel.hidden = nota.hidden = !!esconder; if (esconder) return;
     if (desenhado !== i) {
       desenhado = i; el.scrollIntoView({ block: 'nearest' });

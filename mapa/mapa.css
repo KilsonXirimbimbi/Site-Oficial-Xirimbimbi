@@ -44,3 +44,44 @@ textarea{width:100%;min-height:110px;background:var(--fundo);color:var(--claro);
 aside label{display:block;margin:10px 0}aside input,aside select{display:block;width:100%;background:var(--fundo);color:var(--claro);border:1px solid #fff3;border-radius:6px;padding:8px;font:inherit}aside input[type=color]{height:40px}aside button{margin-bottom:6px}.aviso{color:var(--ouro)}
 [hidden]{display:none!important}
 @media(min-width:601px){body:has(aside:not([hidden])) nav{right:352px}}
+/* editor visual */
+.barra{position:fixed;z-index:6;right:12px;top:calc(12px + env(safe-area-inset-top,0px));display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px}
+button.forte{background:var(--ouro);color:var(--fundo)}button.perigo{border-color:var(--fio)}
+.estado{font-size:12px;padding:0 6px;text-shadow:0 1px 4px #000}
+.flut{position:fixed;z-index:10;display:flex;flex-wrap:wrap;gap:4px;max-width:min(420px,calc(100vw - 16px));padding:6px;background:var(--fundo);border:1px solid var(--ouro);border-radius:10px;box-shadow:0 10px 24px #0008}
+button.cor{min-width:40px;width:40px;padding:0;border:2px solid #fff8}
+.dica{position:fixed;z-index:10;left:50%;translate:-50% 0;bottom:70px;background:var(--ouro);color:var(--fundo);padding:8px 14px;border-radius:8px;font-weight:600;width:max-content;max-width:90vw}
+button.puxador{position:absolute;z-index:6;width:26px;min-width:26px;height:26px;padding:0;border-radius:50%;translate:-50% -50%;background:var(--ouro);border:3px solid var(--fundo);cursor:grab;touch-action:none}
+button.puxador.ligar{background:var(--fio);border-color:var(--claro);width:30px;height:30px;cursor:crosshair}
+button.puxador.medir{border-radius:4px;cursor:nwse-resize}
+.elastico{stroke:var(--ouro);stroke-dasharray:8 6}.fio.escolhido{stroke-width:6}
+.adm .peca.foto:not(:has(img)) svg{outline:3px dashed var(--fundo);outline-offset:-6px;cursor:copy}
+.vazio{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(320px,86%);text-align:center;font:26px/1.2 Caveat,cursive;pointer-events:none}
+label.marca{display:flex;gap:8px;align-items:center}aside label.marca input{width:auto}
+
+@media(min-width:601px){body:has(aside:not([hidden])) .barra{right:352px;left:340px}}
+button.puxador{scale:var(--inv,1)}.adm #repor,.adm #lista{display:none}
+
+/* editor: barra de cima, doca de baixo e escrita directa */
+.barra{background:#2a1800e6;border:1px solid #ffffff22;border-radius:12px;padding:6px}
+button:disabled{opacity:.45;cursor:default}
+.doca{position:fixed;z-index:6;left:50%;translate:-50% 0;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:6px;max-width:calc(100vw - 16px);overflow-x:auto;overscroll-behavior:contain;padding:8px;background:#2a1800f2;border:1px solid var(--ouro);border-radius:16px;scrollbar-width:none}
+.doca button{flex:none;height:48px;padding:0 16px;border-radius:10px;font-size:14px}
+.zooms{position:fixed;z-index:6;right:10px;bottom:calc(92px + env(safe-area-inset-bottom,0px));display:grid;gap:6px;justify-items:end}
+body.adm nav{display:none}.adm header{display:none}
+.adm .dica{bottom:90px}
+.peca [contenteditable]{outline:2px solid var(--ouro);outline-offset:2px;background:#fff;-webkit-user-select:text;user-select:text;cursor:text;min-height:1.2em;white-space:pre-wrap;touch-action:auto}
+.peca.a-escrever{z-index:7;rotate:0deg!important}
+.adm .peca.sel p:empty::before{content:"Tocar para escrever";opacity:.55}
+.embebido header{display:none}
+@media(max-width:700px){.barra{left:8px;right:8px;justify-content:center}.barra button{height:36px;padding:0 9px}.estado{width:100%;text-align:center}header{top:12px}.zooms button{height:36px}}
+@media(min-width:601px){body:has(aside:not([hidden])) .doca{left:calc((100% - 340px)/2);max-width:calc(100vw - 356px)}body:has(aside:not([hidden])) .zooms{right:350px}}
+@media(max-width:600px){body:has(aside:not([hidden])) .doca,body:has(aside:not([hidden])) .zooms{display:none}}
+.doca{width:max-content}
+@media(max-width:700px){.doca{left:8px;right:8px;translate:none;width:auto;max-width:none;display:grid;grid-template-columns:repeat(4,1fr);overflow:visible;gap:5px;padding:6px}.doca button{height:42px;padding:0 4px;font-size:12px}
+.doca button:last-child{grid-column:span 2}.zooms{bottom:calc(116px + env(safe-area-inset-bottom,0px))}.barra{gap:4px;padding:5px}.estado{order:9}}
+
+/* dentro do ecrã do episódio */
+body.emb #caps,body.emb #parede button:not(.mini){display:none}
+body.previa header,body.previa nav,body.previa aside,body.previa .rotulo{display:none!important}
+body.emb:not(.previa) header{right:120px}

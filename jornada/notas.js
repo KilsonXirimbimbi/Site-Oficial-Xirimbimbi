@@ -106,6 +106,68 @@ function barra(tipo, ref, nome, aoFechar, verTodas) {
   return d;
 }
 
+/* ---------- Notas ao lado do episódio: escreve-se logo, sem abrir janelas ---------- */
+function painel(tipo, ref, nome, verTodas) {
+  ref = String(ref);
+  const d = el('section', 'ep-notas'); d.setAttribute('aria-label', 'As tuas notas');
+  const cab = el('div', 'ep-notas-cab'), estado = el('span', 'ep-estado', 'Só tu vês'); estado.setAttribute('role', 'status'); cab.append(el('h2', '', 'As tuas notas'), estado);
+  const abas = el('div', 'ep-abas'), folha = el('div', 'ep-folha'), pe = el('div', 'ep-notas-pe');
+  const titulo = el('input'), corpo = el('textarea'); titulo.maxLength = 160; titulo.placeholder = 'Título'; titulo.setAttribute('aria-label', 'Título da nota'); corpo.maxLength = 40000; corpo.placeholder = 'Começa a escrever…'; corpo.setAttribute('aria-label', 'Nota');
+  folha.append(titulo, corpo);
+  const minhas = () => notas.filter(n => n.tipo === tipo && n.ref_id === ref);
+  let id = null, sujo = false, espera = null, fila = Promise.resolve(true);
+  const chave = () => 'nota-rascunho:' + user.id + ':' + (id || tipo + ':' + ref);
+  const rascunho = (k, v) => { try { v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); } catch {} };
+  const desenharAbas = () => {
+    abas.textContent = '';
+    minhas().forEach(n => { const b = botao(n.titulo.trim() || n.corpo.trim().slice(0, 24) || 'Sem título', '', () => mostrar(n.id)); b.setAttribute('aria-pressed', n.id === id); abas.append(b); });
+    const nova = botao('+ Nova', '', () => mostrar(null)); nova.setAttribute('aria-pressed', !id); abas.append(nova);
+    apagar.hidden = !id;
+  };
+  // As gravações seguem em fila; cada uma leva o texto e a nota que estavam no ecrã nesse momento.
+  const guardar = () => {
+    clearTimeout(espera);
+    if (!sujo) return fila;
+    const v = { titulo: titulo.value, corpo: corpo.value }, alvo = { id }, k = chave(); sujo = false;
+    fila = fila.then(async () => {
+      const actual = alvo.id || (id && k.endsWith(tipo + ':' + ref) ? id : null);
+      if (!actual && !v.titulo.trim() && !v.corpo.trim()) return true;
+      estado.textContent = 'A guardar…';
+      const dados = { ...v, actualizado: new Date().toISOString() };
+      let r;
+      try { r = actual ? await sb.from('notas').update(dados).eq('id', actual).select().single() : await sb.from('notas').insert({ ...dados, subtitulo: '', tipo, ref_id: ref, ref_nome: nome }).select().single(); } catch (e) { r = { error: e }; }
+      if (r.error || !r.data) { rascunho(k, v); estado.textContent = 'Não guardado. O texto fica neste dispositivo.'; return false; }
+      rascunho(k, null); notas = notas.filter(n => n.id !== r.data.id); notas.push(r.data); ordenar();
+      if (!alvo.id && titulo.value === v.titulo && corpo.value.startsWith(v.corpo)) id = r.data.id;
+      estado.textContent = 'Guardado'; desenharAbas(); return true;
+    });
+    return fila;
+  };
+  const mostrar = async novo => {
+    await guardar(); id = novo;
+    const n = notas.find(x => x.id === id); titulo.value = n?.titulo || ''; corpo.value = n?.corpo || '';
+    estado.textContent = 'Só tu vês';
+    try { const r = JSON.parse(localStorage.getItem(chave()) || 'null'); if (r) { titulo.value = r.titulo; corpo.value = r.corpo; sujo = true; estado.textContent = 'Rascunho recuperado'; guardar(); } } catch {}
+    desenharAbas();
+  };
+  const apagar = botao('Apagar esta nota', '', async () => {
+    if (!id || !confirm('Apagar esta nota? Não se pode desfazer.')) return;
+    clearTimeout(espera); sujo = false; await fila;
+    const { error } = await sb.from('notas').delete().eq('id', id);
+    if (error) { estado.textContent = 'Não foi possível apagar.'; return; }
+    rascunho(chave(), null); notas = notas.filter(n => n.id !== id); id = null; mostrar(minhas()[0]?.id || null);
+  });
+  const mudou = () => { sujo = true; rascunho(chave(), { titulo: titulo.value, corpo: corpo.value }); estado.textContent = 'Por guardar'; clearTimeout(espera); espera = setTimeout(guardar, 900); };
+  titulo.oninput = corpo.oninput = mudou;
+  titulo.onblur = corpo.onblur = () => { guardar(); };
+  titulo.onkeydown = corpo.onkeydown = e => e.stopPropagation();
+  pe.append(botao('Ver todas as notas', '', async () => { await guardar(); verTodas(); }), apagar);
+  d.append(cab, abas, folha, pe);
+  if (erroCarga) { estado.textContent = 'Não foi possível carregar as notas anteriores.'; }
+  mostrar(minhas()[0]?.id || null);
+  return d;
+}
+
 /* ---------- Minhas notas ---------- */
 function area(c, { aoAbrirOrigem } = {}) {
   c.textContent = '';
@@ -145,5 +207,5 @@ function area(c, { aoAbrirOrigem } = {}) {
   ref.onchange = () => { filtro.ref = ref.value; desenhar(); };
   desenhar();
 }
-window.XiriNotas = { carregar, abrir, barra, area, contar };
+window.XiriNotas = { carregar, abrir, barra, area, contar, painel };
 })();

@@ -54,12 +54,12 @@ async function chat(box,{sb,user,aoLer}){
    const u=await sb.storage.from('anexos').upload(caminho,file,{contentType:file.type});
    const r=u.error?u:await sb.from('mensagens').insert({para:p.id,texto:tipo==='image'?'Foto':'Áudio',anexo:caminho,anexo_tipo:tipo}).select().single();
    if(r.error){aviso.textContent='Não foi enviado: '+r.error.message;return;}aviso.hidden=true;fetch('/api/avisos-push',{method:'POST'}).catch(()=>{});p.msgs.push(r.data);p.ultima=r.data;baloes(p);lista();};
-  [['📷 Câmara',true],['🖼 Imagem',false]].forEach(([nome,camara])=>{const l=el('label',nome,'ch-acao'),i=el('input','','sr-file');i.type='file';i.accept='image/*';if(camara)i.capture='environment';i.onchange=()=>{if(i.files[0])enviarFicheiro(i.files[0],'image');i.value='';};l.append(i);barra.append(l);});
-  let mr;const mic=btn('🎤 Áudio',async()=>{if(mr?.state==='recording')return mr.stop();
+  [['Câmara',true],['Imagem',false]].forEach(([nome,camara])=>{const l=el('label',nome,'ch-acao'),i=el('input','','sr-file');i.type='file';i.accept='image/*';if(camara)i.capture='environment';i.onchange=()=>{if(i.files[0])enviarFicheiro(i.files[0],'image');i.value='';};l.append(i);barra.append(l);});
+  let mr;const mic=btn('Gravar áudio',async()=>{if(mr?.state==='recording')return mr.stop();
    const tipo=['audio/mp4','audio/webm'].find(x=>window.MediaRecorder?.isTypeSupported(x));
    try{if(!tipo)throw 0;const s=await navigator.mediaDevices.getUserMedia({audio:true}),partes=[];mr=new MediaRecorder(s,{mimeType:tipo});mr.ondataavailable=e=>partes.push(e.data);
-    mr.onstop=()=>{clearTimeout(fim);s.getTracks().forEach(x=>x.stop());mic.classList.remove('gravando');mic.textContent='🎤 Áudio';if(area.isConnected)enviarFicheiro(new File(partes,'audio',{type:tipo}),'audio');};
-    mr.start();mic.classList.add('gravando');mic.textContent='● A gravar, toca para enviar';const fim=setTimeout(()=>mr.state==='recording'&&mr.stop(),180000);
+    mr.onstop=()=>{clearTimeout(fim);s.getTracks().forEach(x=>x.stop());mic.classList.remove('gravando');mic.textContent='Gravar áudio';if(area.isConnected)enviarFicheiro(new File(partes,'audio',{type:tipo}),'audio');};
+    mr.start();mic.classList.add('gravando');mic.textContent='A gravar, toca para enviar';const fim=setTimeout(()=>mr.state==='recording'&&mr.stop(),180000);
    }catch{aviso.hidden=false;aviso.textContent='Não foi possível gravar. Permite o microfone.';}},'ch-acao');
   barra.append(mic);
   form.onsubmit=async e=>{e.preventDefault();const texto=t.value.trim();if(!texto)return;ok.disabled=true;ok.textContent='A enviar';aviso.hidden=true;

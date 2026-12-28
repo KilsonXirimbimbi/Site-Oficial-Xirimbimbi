@@ -2,6 +2,7 @@
 // painel (conceder acesso), recuperação de palavra-passe e compras da Hotmart.
 // O e-mail é sempre enviado pelo Resend (nunca pelo SMTP do Supabase Auth).
 import { cfg, rest, svcHeaders } from './supabase.js';
+import { emailHtml } from './marca.js';
 
 export const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 export const redirectUrl = env => (env.SITE_URL || 'https://xirimbimbi.com').replace(/\/+$/, '') + '/jornada/';
@@ -34,7 +35,7 @@ export async function generateLink(env, { type, email, name }) {
   });
   const data = await readJson(r);
   if (!r.ok || !data || !data.action_link) return { ok: false, status: r.status, detail: (data && (data.msg || data.message || data.error_description)) || '' };
-  return { ok: true, link: data.action_link, user: data.user || null, name: data.user_metadata?.display_name || data.user_metadata?.full_name || '' };
+  return { ok: true, code: data.email_otp || '', link: data.action_link, user: data.user || null, name: data.user_metadata?.display_name || data.user_metadata?.full_name || '' };
 }
 
 // LINK_VALIDADE tem de ser igual ao "Email OTP Expiration" do Supabase (predefinido: 3600 s).
@@ -55,7 +56,7 @@ async function isFirstAccess(env, email) {
   } catch { return false; }
 }
 
-export async function sendAccessEmail(env, { email, actionLink, name, kind }) {
+export async function sendAccessEmail(env, { email, actionLink, code, name, kind }) {
   const key = env.RESEND_API_KEY || '';
   if (!key) throw new Error('resend_not_configured');
   const raw = env.RESEND_FROM_EMAIL || 'no-reply@xirimbimbi.com';
@@ -66,7 +67,9 @@ export async function sendAccessEmail(env, { email, actionLink, name, kind }) {
   const prazo = env.LINK_VALIDADE || '1 hora';
   const html = `<!doctype html><html lang="pt"><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat&display=swap" rel="stylesheet"></head><body style="margin:0;background:#2a1700;color:#f7f4ef;font-family:Montserrat,Arial,sans-serif;padding:32px"><div style="max-width:560px;margin:auto;background:#38251f;padding:32px;border-radius:12px"><img src="https://xirimbimbi.com/assets/images/assinatura-branca.png" alt="Xirimbimbi" width="200" style="display:block;max-width:100%;height:auto;margin-bottom:24px"><p style="letter-spacing:4px;font-size:12px;margin:0 0 18px">XIRIMBIMBI</p><h1 style="font-size:26px;margin:0 0 18px">A Jornada do Criador</h1><p>${hello}</p><p>${t.intro()}</p><p style="margin:30px 0"><a href="${esc(actionLink)}" style="background:#e7bd48;color:#261914;text-decoration:none;padding:15px 24px;font-weight:bold;border-radius:999px;display:inline-block">${t.button}</a></p><p style="font-size:13px;opacity:.8">${esc(t.after(prazo))}</p></div></body></html>`;
   const text = `${name ? 'Olá, ' + name + '.' : 'Olá, cria!'}\n\n${t.intro()}\n\n${t.button}: ${actionLink}\n\n${t.after(prazo)}\nXirimbimbi`;
-  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [email], subject: t.subject, html, text }) });
+  // Com código, o e-mail não leva ligação nenhuma.
+  const corpo = code ? emailHtml(`${name ? 'Olá, ' + name + '.' : 'Olá, cria!'}\n\nO teu código para criar uma nova palavra-passe é:\n\n${code}\n\nDura ${prazo} e só funciona uma vez. Se não foste tu a pedir, ignora este e-mail.`) : html;
+  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [email], subject: code ? 'O teu código Xirimbimbi' : t.subject, html: corpo, text: code ? `O teu código: ${code}\nDura ${prazo} e só funciona uma vez.` : text }) });
   const data = await readJson(r);
   if (!r.ok) throw new Error('resend_' + r.status + ':' + String((data && (data.message || data.name)) || 'send_failed').slice(0, 160));
   return data;

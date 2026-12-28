@@ -46,7 +46,7 @@ function convites(box,d,{sb,aoMudar,temCodigo}){
  FASES.forEach(([nome,svg],i)=>{const li=add(trilho,'li','',i<n?'feito':i===n?'agora':'');li.innerHTML=`<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">${svg}</svg>`;add(li,'b',nome);add(li,'span',i?i+(i>1?' amigos':' amigo'):'início');add(li,'em',i*10+'%');});
  add(box,'p',n<5?'Falta 1 amigo para passares a "'+FASES[n+1][0]+'" e teres '+(pct+10)+'% de desconto.':'Chegaste ao topo: 50% de desconto.','gv-prox');
  const linha=add(box,'div','','cv-codigo');add(linha,'strong',d.pin);
- const texto='O meu código para A Jornada do Criador é '+d.pin+'. Escreve-o quando criares a tua palavra-passe: https://xirimbimbi.com/jornada/';
+ const ligacao=location.origin+'/jornada-do-criador/?convite='+encodeURIComponent(d.pin),texto='Vem fazer A Jornada do Criador comigo. O meu código é '+d.pin+': '+ligacao;
  const copiar=async b=>{try{await navigator.clipboard.writeText(d.pin);b.textContent='Copiado';}catch{}};
  const c=add(linha,'button','Copiar','xbtn');c.type='button';c.onclick=()=>copiar(c);
  const p=add(linha,'button','Partilhar','xbtn');p.type='button';p.onclick=()=>navigator.share?navigator.share({text:texto}).catch(()=>{}):copiar(p);
@@ -65,5 +65,37 @@ function convites(box,d,{sb,aoMudar,temCodigo}){
  const info=add(box,'details','','gv-info');add(info,'summary','O que é o Começo do Cria?');add(info,'p','Mapeia os teus interesses, o que sabes, o que já fazes, concorrentes e clientes, para definir como comunicar e o que vender. Serve para quem começa e para quem já tem negócio.');
  const w=add(info,'button','Pedir acesso ao Começo do Cria','xbtn');w.type='button';w.onclick=async()=>{const {error}=await sb.from('espera_cria').upsert({user_id:d.user_id});w.textContent=error?'Não foi possível. Tenta de novo.':'Estás na lista de espera';};
 }
-window.XiriConta={ajustar,convites,FASES};
+// Avisos: o estado mostrado é o real deste aparelho; a permissão só é pedida quando a pessoa toca no botão.
+async function notificacoes(box,{sb,user}){
+ box.textContent='';
+ const linha=(titulo,nota)=>{const l=el('label','','av-linha'),t=el('span'),i=el('input','','av-chave');t.append(el('b',titulo),el('small',nota));i.type='checkbox';i.setAttribute('role','switch');l.append(t,i);box.append(l);return i;};
+ const estado=el('p','','av-estado');estado.setAttribute('role','status');
+ const aparelho=linha('Avisos neste aparelho','Chegam mesmo com o site fechado.');box.append(estado);
+ const suporta='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+ const registo=async()=>navigator.serviceWorker.getRegistration('/jornada/sw-push.js');
+ const pede=async corpo=>{const token=(await sb.auth.getSession()).data.session?.access_token;const r=await fetch('/api/push/membro',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(corpo)});const j=await r.json();if(!r.ok||j.erro)throw new Error(j.erro||'Sem resposta do servidor.');return j;};
+ const ver=async()=>{
+  if(!suporta){aparelho.disabled=true;aparelho.checked=false;estado.textContent=/iPhone|iPad/.test(navigator.userAgent)?'No iPhone, primeiro adiciona o site ao ecrã principal (Partilhar, Adicionar ao ecrã principal) e abre pelo ícone.':'Este navegador não suporta avisos.';return;}
+  if(Notification.permission==='denied'){aparelho.disabled=true;aparelho.checked=false;estado.textContent='Os avisos estão bloqueados. Permite-os nas definições do navegador e volta aqui.';return;}
+  const reg=await registo(),s=reg&&await reg.pushManager.getSubscription();aparelho.disabled=false;aparelho.checked=Notification.permission==='granted'&&!!s;estado.textContent=aparelho.checked?'Ligados neste aparelho.':'Desligados neste aparelho.';};
+ aparelho.onchange=async()=>{const ligar=aparelho.checked;aparelho.disabled=true;estado.textContent=ligar?'A ligar…':'A desligar…';
+  try{
+   if(ligar){
+    if(await Notification.requestPermission()!=='granted')return await ver();
+    const reg=await navigator.serviceWorker.register('/jornada/sw-push.js');for(let i=0;!reg.active&&i<50;i++)await new Promise(ok=>setTimeout(ok,100));
+    const {chave}=await pede({});
+    const s=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(chave.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))});
+    await pede({sub:s.toJSON()});
+   }else{const reg=await registo(),s=reg&&await reg.pushManager.getSubscription();if(s){await pede({sair:s.endpoint});await s.unsubscribe();}}
+   await ver();
+  }catch(e){console.error(e);await ver();estado.textContent='Não foi possível: '+e.message;}};
+ await ver().catch(()=>{estado.textContent='Não foi possível ler o estado dos avisos.';});
+ const {data,error}=await sb.from('notificacao_prefs').select('mensagens,convites').eq('user_id',user.id).maybeSingle();
+ if(error){box.append(el('p','A escolha por tipo de aviso ainda não está disponível.','av-estado'));return;}
+ const prefs={mensagens:data?.mensagens!==false,convites:data?.convites!==false};
+ [['mensagens','Mensagens e actividade','Mensagens, amigos e novidades da comunidade.'],['convites','Convites e recompensas','Quando alguém compra com o teu código.']].forEach(([k,t,n])=>{const i=linha(t,n);i.checked=prefs[k];
+  i.onchange=async()=>{prefs[k]=i.checked;i.disabled=true;const r=await sb.from('notificacao_prefs').upsert({user_id:user.id,...prefs,actualizado:new Date().toISOString()});i.disabled=false;if(r.error){i.checked=prefs[k]=!i.checked;estado.textContent='A escolha não foi guardada.';}};});
+ box.append(el('p','Os alertas de segurança (entrada num aparelho novo) seguem sempre por e-mail.','av-estado'));
+}
+window.XiriConta={ajustar,convites,notificacoes,FASES};
 })();

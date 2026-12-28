@@ -1,1 +1,1 @@
-{"name":"A Jornada do Criador","short_name":"Jornada","start_url":"/jornada/","scope":"/jornada/","display":"standalone","background_color":"#2a1800","theme_color":"#2a1800","icons":[{"src":"/apple-touch-icon.png","sizes":"180x180","type":"image/png"}]}
+{"name":"A Jornada do Criador","short_name":"Jornada","start_url":"/jornada/","scope":"/","display":"standalone","background_color":"#2a1800","theme_color":"#2a1800","icons":[{"src":"/apple-touch-icon.png","sizes":"180x180","type":"image/png"}]}

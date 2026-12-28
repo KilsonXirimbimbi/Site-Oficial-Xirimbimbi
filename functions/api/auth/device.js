@@ -1,0 +1,35 @@
+// Regista o dispositivo de quem iniciou sessão e avisa por e-mail quando é novo.
+import { json, cfg, rest, svcHeaders } from '../../_lib/supabase.js';
+import { sameOrigin, rateLimit } from '../../_lib/security.js';
+import { email as enviar } from '../../_lib/envio.js';
+
+export async function onRequestPost({ request, env }) {
+  if (!sameOrigin(request, env)) return json({ ok: false }, 403);
+  const c = cfg(env), token = request.headers.get('authorization') || '';
+  const u = await fetch(`${c.url}/auth/v1/user`, { headers: { ...svcHeaders(c.service), Authorization: token } });
+  if (!token || !u.ok) return json({ ok: false }, 401);
+  const user = await u.json();
+  if (!(await rateLimit(env, 'device:' + user.id, 20, 3600)).ok) return json({ ok: false }, 429);
+  let body; try { body = await request.json(); } catch { return json({ ok: false }, 400); }
+  const id = String(body.device || '');
+  if (!/^[0-9a-f-]{36}$/.test(id)) return json({ ok: false }, 400);
+  const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(user.id + id)))].map(b => b.toString(16).padStart(2, '0')).join('');
+
+  const lista = await rest(env, 'security_devices', { query: `?user_id=eq.${user.id}&select=device_hash&limit=200` });
+  if (!lista.ok) return json({ ok: false, error: 'sql_em_falta' }, 503);
+  const novo = !lista.data.some(d => d.device_hash === hash);
+  const ua = request.headers.get('user-agent') || '';
+  const sistema = /iPhone|iPad/.test(ua) ? 'iPhone ou iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : 'Outro sistema';
+  const nav = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'navegador';
+  const linha = { user_id: user.id, device_hash: hash, label: `${nav} em ${sistema}`, country: request.cf?.country || null, city: request.cf?.city || null, last_seen: new Date().toISOString() };
+  const g = await rest(env, 'security_devices', { method: 'POST', query: '?on_conflict=user_id,device_hash', prefer: 'resolution=merge-duplicates,return=minimal', body: linha });
+  if (!g.ok) return json({ ok: false }, 500);
+
+  // No primeiro registo de cada conta não há aviso: não há com que comparar.
+  if (novo && lista.data.length && user.email) {
+    const onde = [linha.city, linha.country].filter(Boolean).join(', ') || 'local desconhecido';
+    const quando = new Date().toLocaleString('pt-PT', { timeZone: 'Africa/Luanda' });
+    await enviar(env, user.email, 'Entrada num dispositivo novo', `A tua conta foi aberta num dispositivo novo.\n\n${linha.label}\n${onde}\n${quando} (hora de Luanda)\n\nSe foste tu, não precisas de fazer nada. Se não foste, entra em xirimbimbi.com/jornada e escolhe "Pedir novo acesso": crias outra palavra-passe e as outras sessões são terminadas.`);
+  }
+  return json({ ok: true });
+}

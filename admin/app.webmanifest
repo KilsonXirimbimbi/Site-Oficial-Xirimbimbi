@@ -1,1 +1,1 @@
-{"name":"Painel Xirimbimbi","short_name":"Painel","start_url":"/admin/","scope":"/admin/","display":"standalone","icons":[{"src":"/apple-touch-icon.png","sizes":"180x180","type":"image/png"}]}
+{"name":"Painel Xirimbimbi","short_name":"Painel","start_url":"/admin/","scope":"/","display":"standalone","icons":[{"src":"/apple-touch-icon.png","sizes":"180x180","type":"image/png"}]}

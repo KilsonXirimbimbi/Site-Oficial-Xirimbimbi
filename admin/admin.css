@@ -206,5 +206,26 @@ input[type=checkbox]{width:20px!important;height:20px!important;min-height:0!imp
 .vd section{overflow-x:auto}
 @media print{@page{size:A4;margin:12mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body,.layout,.layout main{background:#fff!important;color:#2a1800!important;display:block!important;padding:0!important;margin:0!important}
-.layout>:not(main),.vd-nao,#toast{display:none!important}.layout main h2,.layout main h3,.layout main th{color:#2a1800!important;background:none}
+.layout>.side,.vd-nao,#toast{display:none!important}.layout .col{display:block!important}.layout main h2,.layout main h3,.layout main th{color:#2a1800!important;background:none}
 .vd section{overflow:visible}.vd::before{content:"Xirimbimbi";display:block;font:400 28px 'Bebas Neue',sans-serif;border-bottom:5px solid #e7bd48}}
+.mapas{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}.mapas a{display:grid;gap:6px;color:inherit;text-decoration:none;margin:0}.mapas a:hover,.mapas a:focus-visible{border-color:var(--yellow)}.mapas img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}
+
+/* coluna do conteúdo: o menu fica sempre à esquerda */
+.col{min-width:0}.col>.rel{margin:0 22px;padding:18px 0 40px;justify-content:flex-end;border-top:1px solid var(--line)}
+.mapas button{display:grid;gap:6px;text-align:left;color:inherit;font:inherit;cursor:pointer;align-content:start}
+.mapa-area{display:flex;flex-direction:column;height:calc(100dvh - 118px);min-height:460px}
+.mapa-topo{display:flex;gap:12px;align-items:center;margin-bottom:10px}.mapa-topo b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mapa-area iframe{flex:1;width:100%;border:1px solid var(--line);border-radius:14px;background:#5a3b22}
+.col:has(.mapa-area)>.rel{display:none}
+.layout:has(.mapa-area) main{padding:12px}
+
+/* mensagem e ficha */
+.ficha-acoes{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.ficha-acoes>*{flex:1 1 120px;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;min-height:48px}
+.ficha-acoes>.btn-wa{flex-basis:100%}
+a.btn-wa,.btn.btn-wa{background:#1f7a46;color:#fff;border:0}
+.comp-wa{display:grid;gap:8px}.comp-wa a.btn-wa{display:block;text-align:center;text-decoration:none;padding:14px;font-size:15px}.comp-wa a small{display:block;opacity:.85;font-weight:500}.comp-wa a.feito{opacity:.6}
+.comp-mais{border-top:1px solid var(--line);padding-top:8px}.comp-mais summary,.comp [data-d] summary{cursor:pointer;font-weight:700;min-height:32px}
+.btn.mini{min-height:36px!important;padding:6px 16px;margin-top:8px}
+.link-ficha{background:none;border:0;padding:0;color:var(--yellow);font:inherit;text-decoration:underline;cursor:pointer;text-align:left}
+.layout main .panel.note{display:block}
+.cards .card small{display:block;margin-top:2px}

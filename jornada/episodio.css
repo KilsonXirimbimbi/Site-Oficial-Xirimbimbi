@@ -1,0 +1,75 @@
+/* Episódio: estética de iPhone com as cores da casa. */
+.tile-previa{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:#1c1000;animation:chega .5s both}
+.tile-previa iframe{position:absolute;top:0;left:50%;width:223%;height:100%;translate:-50% 0;border:0}
+.tile-previa video{width:100%;height:100%;object-fit:cover}
+.tile-open .tile-text{position:relative;z-index:1}
+.tile-previa~.tile-text{background:linear-gradient(transparent,#1c1000e6)}
+
+.shell .ep-cab{display:grid;justify-items:start;gap:6px;margin-bottom:16px}
+.ep-cab small{color:#e7bd48;font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.content .ep-cab h1{margin:2px 0 0;font-size:clamp(2.2rem,7vw,3.4rem);color:#f7f4ef;line-height:1}
+.shell .ep-voltar{background:none;border:0;padding:6px 0;color:#e7bd48;font:600 .95rem Montserrat,system-ui,sans-serif;cursor:pointer}
+.ep-grelha{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
+.ep-col{display:grid;gap:14px;min-width:0}
+.ep-video{aspect-ratio:16/9;border-radius:22px;overflow:hidden;background:#1c1000 center/cover;box-shadow:0 18px 40px #0c070080}
+.ep-video iframe,.ep-video video{display:block;width:100%;height:100%;border:0}
+.ep-video.sem,.ep-mapa.sem{display:grid;place-content:center;text-align:center}
+.ep-video.sem{box-shadow:inset 0 0 0 100vmax #1c1000c0}
+.ep-vazio{margin:0;padding:18px;color:#d0c0b1}
+.shell .action.ep-integra{justify-self:start;text-decoration:none;padding:13px 22px}
+.content h2.ep-titulo{margin:10px 0 0;font-size:1.6rem}
+.ep-mapa{position:relative;aspect-ratio:4/3;border-radius:22px;overflow:hidden;background:#5a3b22;box-shadow:0 18px 40px #0c070080}
+.ep-mapa.sem{background:#38251f;aspect-ratio:auto;min-height:150px}
+.ep-mapa iframe{display:block;width:100%;height:100%;border:0;pointer-events:none}
+.shell .ep-abrir{position:absolute;inset:0;width:100%;border:0;border-radius:0!important;background:linear-gradient(transparent 60%,#1c1000b0);cursor:zoom-in;display:flex;align-items:flex-end;justify-content:center;padding:14px}
+.ep-abrir span{background:#e7bd48;color:#2a1800;font:700 .9rem Montserrat,system-ui,sans-serif;padding:11px 20px;border-radius:999px}
+.ep-fechar{display:none}
+.ep-mapa.cheio{position:fixed;inset:0;z-index:120;aspect-ratio:auto;border-radius:0;height:100dvh}
+.ep-mapa.cheio iframe{pointer-events:auto}
+.ep-mapa.cheio .ep-abrir{display:none}
+.shell .ep-mapa.cheio .ep-fechar{display:block;position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px));background:#e7bd48;color:#2a1800;border:0;border-radius:999px;padding:11px 20px;font:700 .9rem Montserrat,system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 20px #0008}
+body.mapa-cheio{overflow:hidden}
+body.mapa-cheio .wa,body.mapa-cheio .shell>.top{display:none!important}
+.ep-sobre{color:#eee5d8}.ep-sobre img{max-width:100%;border-radius:16px}
+.ep-passos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:26px}
+.shell .ep-passo{display:grid;gap:4px;text-align:left;padding:14px 16px;border:1px solid #76502a;border-radius:18px!important;background:#38251f;color:#f7f4ef;cursor:pointer;font:inherit}
+.ep-passo:last-child{text-align:right}.ep-passo small{color:#e7bd48}
+
+/* Notas do episódio */
+.ep-notas{background:#38251f;border:1px solid #e7bd4833;border-radius:22px;padding:16px;display:grid;gap:10px}
+.ep-notas-cab{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.content .ep-notas-cab h2{margin:0;font-size:1.7rem}
+.ep-estado{font-size:.75rem;color:#c9b8a4}
+.ep-abas{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.shell .ep-abas button{flex:none;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid #76502a;background:none;color:#eee5d8;border-radius:999px;padding:7px 14px;font:500 .82rem Montserrat,system-ui,sans-serif;cursor:pointer}
+.shell .ep-abas button[aria-pressed=true]{background:#e7bd48;border-color:#e7bd48;color:#2a1800;font-weight:700}
+.ep-folha{background:#2a1800;border-radius:16px;padding:14px 16px;display:grid;gap:6px}
+.ep-folha input,.ep-folha textarea{width:100%;background:none;border:0;outline:0;color:#f7f4ef;font-family:inherit;padding:2px 0}
+.ep-folha input{font-size:1.15rem;font-weight:700;color:#e7bd48}
+.ep-folha textarea{font-size:16px;line-height:28px;min-height:252px;resize:vertical;background:repeating-linear-gradient(transparent 0 27px,#76502a55 27px 28px);background-attachment:local}
+.ep-folha:focus-within{box-shadow:0 0 0 2px #e7bd48}
+.ep-notas-pe{display:flex;justify-content:space-between;gap:10px;font-size:.82rem}
+.shell .ep-notas-pe button{background:none;border:0;padding:4px 0;color:#e7bd48;text-decoration:underline;cursor:pointer;font:inherit}
+@media(min-width:900px){
+ .ep-grelha{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr)}
+ .ep-col,.ep-sobre{grid-column:1}
+ .ep-lado{grid-column:2;grid-row:1/span 2;position:sticky;top:90px}
+ .ep-folha textarea{min-height:420px}
+}
+
+/* Festa quando alguém usa o teu código (avisos.js). */
+.festa{position:fixed;inset:0;z-index:140;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 35%,#5a3b22,#2a1800 70%);animation:chega .5s both}
+.festa-ave{width:132px;height:132px;color:#e7bd48;animation:voa 1.8s ease-in-out infinite}.festa-ave svg{width:100%;height:100%}
+.festa h2{margin:0;font:400 2.6rem/1 'Bebas Neue',Impact,sans-serif;color:#e7bd48}.festa p{margin:0;max-width:32ch;color:#f7f4ef}
+.festa button{min-width:200px;border:1px solid #e7bd48;border-radius:999px;background:none;color:#f7f4ef;padding:12px 22px;font:700 .95rem Montserrat,system-ui,sans-serif;cursor:pointer}
+.festa button:last-child{background:#e7bd48;color:#2a1800}
+@keyframes voa{50%{translate:0 -14px}}
+
+/* Minha conta: notificações */
+.av-linha{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid #76502a66;cursor:pointer}
+.av-linha span{display:grid;gap:2px}.av-linha small{color:#c9b8a4}
+.shell .av-chave{appearance:none;flex:none;width:52px;height:31px;border-radius:999px;background:#76502a;position:relative;margin:0;cursor:pointer;transition:background .2s}
+.av-chave::after{content:"";position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;background:#f7f4ef;transition:translate .2s}
+.av-chave:checked{background:#e7bd48}.av-chave:checked::after{translate:21px 0}
+.av-chave:disabled{opacity:.45;cursor:default}
+.av-estado{font-size:.82rem;color:#c9b8a4;margin:8px 0}
