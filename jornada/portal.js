@@ -165,7 +165,7 @@ function chapterView(id){
  const ver=`${svg(PLAY)}Assistir capítulo na íntegra`;
  const foto=hot?`<a class="media-card" href="${hot}" target="_blank" rel="noopener">${capa}<span class="over top">${ver}</span></a>`:capa?`<div class="media-card">${capa}</div>`:'';
  const topo=video?`<div class="media-video">${hot?`<a class="over-link" href="${hot}" target="_blank" rel="noopener">${ver}</a>`:''}${video}</div>${capa?foto.replace(/<span class="over top">.*?<\/span>/s,''):''}`:foto;
- const carta=`<a class="media-card" href="${mapa}" target="_blank" rel="noopener">${img(ch.map_image_url,'Mapa de '+ch.title,'tile-img')}<span class="over">${svg(MAPA)}Abrir mapa</span></a>`;
+ const carta=`<a class="media-card" href="/mapa/?c=${encodeURIComponent(ch.id)}">${img(ch.map_image_url,'Mapa de '+ch.title,'tile-img')}<span class="over">${svg(MAPA)}Abrir mapa</span></a>`;
  document.getElementById('content').innerHTML=`<p><a class="link" href="#" id="backfilm">Voltar</a></p><div class="eyebrow">Capítulo ${chapters.indexOf(ch)+1}</div><h1>${esc(ch.title)}</h1><div class="media-stack">${topo}${carta}</div>${ch.summary?`<p class="lead">${esc(ch.summary)}</p>`:''}<div class="prose">${para(ch.body)}</div>${linkList(ch.materials)?`<h3>Materiais</h3>${linkList(ch.materials)}`:''}${linkList(ch.links)?`<h3>Ligações</h3>${linkList(ch.links)}`:''}${ms.map(m=>`<article class="card module">${img(m.image_url,m.title,'module-img')}<h3>${esc(m.title)}</h3><div class="prose">${para(m.body)}</div></article>`).join('')}`;
  document.getElementById('backfilm').onclick=e=>{e.preventDefault();section='inicio';render();};
 }
@@ -303,7 +303,7 @@ async function action(a){
  if(a==='biblioteca')libCat=null;
  if(a==='mapa'||a==='biblioteca'){section=a;activeChapter=null;render();return;}
  if(a.startsWith('chapter:')){janela(a.slice(8),'info');return;}
- if(a.startsWith('mapchapter:')){janela(a.slice(11),'mapa');return;}
+ if(a.startsWith('mapchapter:')){location.href='/mapa/?c='+encodeURIComponent(a.slice(11));return;}
  if(a.startsWith('favorite:'))await favoritar(a.slice(9));
 }
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[role=button][data-action]')){e.preventDefault();e.target.click();}});
