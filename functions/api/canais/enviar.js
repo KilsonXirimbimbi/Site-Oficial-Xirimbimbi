@@ -1,6 +1,7 @@
 // Envia UMA mensagem a UM destinatário por UM canal e regista o resultado.
 import { json, config, db, exigirAdmin, tokenGoogle, numeroWa } from './_comum.js';
 import { email } from '../../_lib/envio.js';
+import { emailHtml } from '../../_lib/marca.js';
 
 const LIMITES = { 'image/jpeg': 5, 'image/png': 5, 'video/mp4': 16, 'video/3gpp': 16, 'audio/aac': 16, 'audio/mp4': 16, 'audio/mpeg': 16, 'audio/amr': 16, 'audio/ogg': 16, 'application/pdf': 100 };
 const MB = 1048576, LIMITE_EMAIL = 18 * MB;
@@ -11,7 +12,10 @@ const cab = s => String(s).replace(/[\r\n"]/g, ' ');
 
 export function mime({ de, para, assunto, texto, ficheiro }) {
   const topo = `${de ? 'From: ' + cab(de) + '\r\n' : ''}To: ${cab(para)}\r\nSubject: =?UTF-8?B?${b64(utf(cab(assunto)))}?=\r\nMIME-Version: 1.0\r\n`;
-  const corpo = `Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${linhas(b64(utf(texto)))}`;
+  // Texto simples e versão com a identidade visual.
+  const alt = 'alt' + crypto.randomUUID().replace(/-/g, '');
+  const parte = (tipo, t) => `--${alt}\r\nContent-Type: ${tipo}; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${linhas(b64(utf(t)))}\r\n`;
+  const corpo = `Content-Type: multipart/alternative; boundary="${alt}"\r\n\r\n${parte('text/plain', texto || '')}${parte('text/html', emailHtml(texto || '', undefined, assunto))}--${alt}--`;
   if (!ficheiro) return topo + corpo;
   const l = 'xiri' + crypto.randomUUID().replace(/-/g, '');
   return `${topo}Content-Type: multipart/mixed; boundary="${l}"\r\n\r\n--${l}\r\n${corpo}\r\n--${l}\r\nContent-Type: ${cab(ficheiro.tipo)}\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename*=UTF-8''${encodeURIComponent(ficheiro.nome)}\r\n\r\n${linhas(b64(ficheiro.bytes))}\r\n--${l}--`;

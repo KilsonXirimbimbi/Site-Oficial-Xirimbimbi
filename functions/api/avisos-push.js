@@ -9,6 +9,8 @@ async function quer(env, user, campo) {
 export async function enviarPendentes(env) {
   const r = await db(env, '/rest/v1/avisos_convite?push=is.false', { method: 'PATCH', prefer: 'return=representation', body: { push: true } });
   for (const a of (r.ok && r.j) || []) if (await quer(env, a.user_id, 'convites')) await enviarPush(env, { titulo: 'Usaram o teu código', corpo: a.texto, url: '/jornada/' }, a.user_id);
+  const k = await db(env, '/rest/v1/comentario_avisos?push=is.false', { method: 'PATCH', prefer: 'return=representation', body: { push: true } });
+  for (const a of (k.ok && k.j) || []) await enviarPush(env, { titulo: 'Comentários', corpo: a.texto, url: '/jornada/' }, a.user_id);
   const n = await db(env, '/rest/v1/xiri_notificacoes?push=is.false', { method: 'PATCH', prefer: 'return=representation', body: { push: true } });
   const adm = await db(env, '/rest/v1/admins?select=user_id');
   const admins = new Set(((adm.ok && adm.j) || []).map(a => a.user_id));

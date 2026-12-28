@@ -31,7 +31,7 @@ window.Visao = function ({ sb, $, $$, esc, run }) {
     const porDia = {}; A.v.forEach(x => { const k = dur > 92 * DIA ? chave(x.t).slice(0, 7) : chave(x.t); porDia[k] = (porDia[k] || 0) + 1; });
     const nome = id => prods.find(p => p.id === id)?.name || 'Sem produto identificado';
     const porProd = {}; A.v.forEach(x => porProd[nome(x.p)] = (porProd[nome(x.p)] || 0) + 1);
-    const notas = [];
+    const notas = ['Aqui não entram as vendas registadas à mão. O total completo está no separador Vendas.'];
     if (A.n + B.n < 5) notas.push('Ainda há poucas vendas para tirar conclusões.');
     else notas.push(A.n >= B.n ? `As vendas passaram de ${B.n} para ${A.n}.` : `As vendas caíram de ${B.n} para ${A.n}: vale rever o follow-up.`);
     if (!prod && A.leads > B.leads && A.n <= B.n) notas.push('Entraram mais contactos, mas as vendas não acompanharam.');

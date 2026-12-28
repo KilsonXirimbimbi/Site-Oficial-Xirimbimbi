@@ -53,7 +53,31 @@ async function tratar({ request, env }) {
 
     // o produto tem de estar ligado no painel (Produtos > identificador Hotmart)
     await rest(env, 'rpc/lead_upsert', { method: 'POST', body: { p_email: email, p_name: String(buyer.name || ''), p_origin: 'hotmart-jornada' } }).catch(() => {});
+    // Temporadas 2 em diante: o acesso fica ligado ao e-mail da compra.
+    const temp = await rest(env, 'temporadas', { query: `?select=numero&hotmart_product_id=eq.${encodeURIComponent(productId)}&limit=1` });
+    if (temp.ok && temp.data && temp.data.length) {
+      if (!transaction || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { await mark('dados_incompletos', 'email/transacao'); return json({ ok: true }); }
+      const anula = event in REVOKE;
+      // Um reembolso prevalece: a aprovação nunca reactiva uma linha que já existe.
+      const r = await rest(env, 'temporada_acessos', { method: 'POST', query: '?on_conflict=transacao,temporada',
+        prefer: `resolution=${anula ? 'merge' : 'ignore'}-duplicates,return=minimal`,
+        body: { temporada: temp.data[0].numero, email, transacao: transaction, status: anula ? REVOKE[event] : 'active' } });
+      if (!r.ok) throw new Error('temporada_falhou');
+      await mark('processado', event);
+      return json({ ok: true });
+    }
     const prod = await rest(env, 'products', { query: `?select=id,kind&hotmart_product_id=eq.${encodeURIComponent(productId)}&limit=1` });
+    // Livro vendido na Hotmart: regista a venda; o reembolso retira-a.
+    if (prod.ok && prod.data?.[0]?.kind === 'book' && transaction) {
+      const ref = 'hotmart-' + transaction, price = (data.purchase && data.purchase.price) || {};
+      const r = event in REVOKE
+        ? await rest(env, 'financial_transactions', { method: 'DELETE', query: `?provider=eq.hotmart&external_reference=eq.${encodeURIComponent(ref)}` })
+        : await rest(env, 'financial_transactions', { method: 'POST', prefer: 'resolution=ignore-duplicates,return=minimal', query: '?on_conflict=provider,external_reference,transaction_type',
+          body: { provider: 'hotmart', external_reference: ref, product_id: prod.data[0].id, transaction_type: 'sale', amount: Number(price.value || 0), currency: String(price.currency_value || 'USD'), occurred_at: new Date().toISOString() } });
+      if (!r.ok) throw new Error('venda_livro_falhou');
+      await mark('processado', event);
+      return json({ ok: true });
+    }
     if (!prod.ok || !prod.data || !prod.data.length || prod.data[0].kind !== 'journey') {
       await mark('produto_sem_ligacao', productId);
       return json({ ok: true });
