@@ -1,26 +1,6 @@
-/* Visita guiada da primeira entrada e botão dos avisos. */
+/* Visita guiada da primeira entrada. */
 (() => {
 'use strict';
-function botaoAvisos() {
-  const av = document.createElement('button'); av.type = 'button'; av.className = 'action';
-  const diz = (t, x) => av.textContent = t + '. ' + x;
-  av.textContent = 'Activar avisos';
-  av.onclick = async () => {
-    try {
-      if (!('serviceWorker' in navigator) || !('PushManager' in window)) return diz('Instala primeiro', 'No iPhone: Partilhar, Adicionar ao ecrã principal, e abre pelo ícone.');
-      if (await Notification.requestPermission() !== 'granted') return diz('Avisos recusados', 'Activa-os nas definições do navegador.');
-      const token = (await window.XiriSB.auth.getSession()).data.session?.access_token;
-      const pede = async corpo => { const r = await fetch('/api/push/membro', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(corpo) }); const j = await r.json(); if (!r.ok) throw new Error(j.erro); return j; };
-      const reg = await navigator.serviceWorker.register('/jornada/sw-push.js');
-      for (let i = 0; !reg.active && i < 50; i++) await new Promise(ok => setTimeout(ok, 100));
-      const { chave } = await pede({});
-      const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(chave.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) });
-      await pede({ sub: sub.toJSON() });
-      diz('Avisos ligados, meu cria', 'Neste aparelho.');
-    } catch (e) { diz('Não ficou ligado', e.message); }
-  };
-  return av;
-}
 // [alvo, texto, avança ao tocar no alvo]
 const PASSOS = [
   ['.chapter-card .tile-open', 'Começa aqui. Toca no episódio para o abrir.', true],
@@ -76,7 +56,6 @@ function visita(marcar) {
 }
 let visto = false;
 window.XiriGuia = async function (c) {
-  if ('Notification' in window ? Notification.permission !== 'granted' : true) { const d = document.createElement('div'); d.className = 'avisos'; d.append(botaoAvisos()); c.append(d); }
   const sb = window.XiriSB;
   await window.XiriMestre?.(sb, c);
   if (visto || activo) return;

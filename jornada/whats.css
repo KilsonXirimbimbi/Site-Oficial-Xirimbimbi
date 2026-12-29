@@ -1,0 +1,18 @@
+/* Conversa ao estilo WhatsApp, nas cores do site. */
+.ch-topo{display:flex!important;align-items:center;gap:8px;flex-wrap:nowrap!important;padding:8px 10px!important}
+.ch-topo .ch-quem{display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer}.ch-quem b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-topo .ch-voltar,.ch-topo .ch-icone{flex:none;background:none!important;border:0!important;color:#f7f4ef;min-width:36px!important;min-height:36px!important;width:36px;padding:0!important;font-size:1.6rem;display:grid;place-items:center}
+.ch-icone svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8}.ch-icone.foi{color:#e7bd48}
+.ch-msgs{display:flex;flex-direction:column;gap:3px;background:radial-gradient(#ffffff0a 1px,transparent 1.5px) 0 0/18px 18px,#21140f}
+.ch-dia{align-self:center;background:#38251f;color:#d9cfc7;border-radius:8px;padding:3px 10px;margin:8px 0;font-size:.75rem}
+.ch-msgs .balao{max-width:82%;padding:6px 10px!important;border-radius:12px 12px 12px 3px!important;margin:0}.ch-msgs .balao.meu{align-self:flex-end;border-radius:12px 12px 3px 12px!important}
+.ch-msgs .balao p{margin:0}.ch-msgs .balao small{display:flex;justify-content:flex-end;align-items:center;gap:4px;font-size:.68rem;margin:2px 0 0}
+.ch-certo svg{width:16px;height:11px;fill:none;stroke:currentColor;stroke-width:1.6;display:block;opacity:.55}.ch-certo.lida svg{stroke:#c83c32;opacity:1;stroke-width:2.2}
+
+.ch-desenho svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;display:block}
+.ch-perfil:not([hidden]){display:flex;flex-direction:column;gap:8px;align-items:center;padding:12px}
+
+.ch-mic{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;margin-left:auto}.ch-mic.gravando{background:#c83c32!important;color:#fff;border-radius:50%;transform:scale(1.35)}
+.ch-abas{display:flex;gap:8px;padding:8px}.ch-aba{position:relative;flex:1;background:#38251f;color:#f7f4ef;border:0;border-radius:999px;padding:9px;display:grid;place-items:center}.ch-aba.on{background:#e7bd48;color:#261814}.ch-aba em{position:absolute;right:14px;top:4px}
+.ch-aba svg,.conversas-abrir svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}.conversas-abrir{display:flex;align-items:center;gap:10px}
+.ch-nota{display:block;width:100%;text-align:left;background:#38251f;color:#f7f4ef;border:0;border-radius:12px;padding:12px;margin:4px 0;font:inherit}.ch-nota.nova{border-left:4px solid #e7bd48}

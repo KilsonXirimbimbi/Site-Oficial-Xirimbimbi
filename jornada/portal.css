@@ -291,3 +291,129 @@ body.nota-aberta{overflow:hidden}
 .nota-fundo .action{border-radius:999px}
 @media(max-width:700px){.nota-filtros{grid-template-columns:1fr}.nota-fundo{padding:0;height:100dvh;bottom:auto}.nota-folha{border:0;border-radius:0;padding:0 18px calc(28px + env(safe-area-inset-bottom))}}
 .shell .nota-barra button.link,.shell .nota-cartao button.link,.nota-pe button.link{background:none;border:0;padding:4px 0;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit;font-size:.9rem}
+
+/* Limpeza de design */
+.com-i,.ch-acao{display:inline-flex;align-items:center;gap:5px;min-width:40px;min-height:40px;justify-content:center;background:none;border:0;color:inherit;cursor:pointer;font:inherit;font-size:.8rem}
+.com-i svg,.ch-acao svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.com-i.on{color:#e7bd48}.com-i.on svg{fill:currentColor}
+.com-um{position:relative;padding-left:46px}.com-um .com-um{margin-left:0;border:0;padding-bottom:0}
+.com-av{position:absolute;left:0;top:12px;width:34px;height:34px;border-radius:50%;background:#e7bd48 center/cover;color:#2a1800;display:grid;place-items:center;font-weight:800;cursor:pointer}
+.com-novo textarea{flex:1;min-width:0;border-radius:22px!important;padding:11px 16px}
+.com-dados{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.com-dados>h3,.com-dados>p,.com-dados>.com-rede{flex-basis:100%;margin:2px 0}
+.com-perfil>.action{margin-top:8px}
+.chat .ch-midia{display:flex;gap:4px;padding:4px 10px;background:#3a241f}.ch-priv{margin-left:auto}
+.chat .ch-sec{margin:0;padding:12px 14px 6px}.chat .ch-pessoa{border-radius:0!important}
+.chat .ch-codigo{display:flex;gap:8px;padding:10px}.chat .ch-codigo input{flex:1;min-width:0}
+.pv-abrir{display:none}
+.com-dados>.com-rede{flex-basis:auto;display:grid;place-items:center;width:46px;height:46px;border:1px solid #e7bd48;border-radius:50%}
+.com-rede svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mc-nav{display:flex;margin:14px 0;border-bottom:1px solid #76502a}
+.mc-nav button{flex:1;background:none;border:0;border-bottom:3px solid transparent;color:inherit;font:inherit;padding:12px;cursor:pointer}
+.mc-nav button.on{border-color:#e7bd48;color:#e7bd48}
+.balao-cit{margin:0 0 6px;padding:4px 8px;border-left:3px solid currentColor;opacity:.75;font-size:.85rem}
+.ch-resp{background:none;border:0;color:inherit;opacity:.6;cursor:pointer;padding:6px 8px 0 0}
+.ch-faixa{display:flex;gap:8px;align-items:center;padding:6px 14px;background:#3a241f;border-left:3px solid #e7bd48;font-size:.85rem}.ch-faixa[hidden]{display:none}.ch-faixa span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chat .balao{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
+.balao-reac{display:inline-flex;gap:4px;margin-top:4px;padding:2px 8px;border-radius:12px;background:#261814;color:#e7bd48}.balao-reac svg,.ch-reagir svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+.ch-menu{width:min(300px,86vw);padding:8px;border:1px solid #76502a;border-radius:16px;background:#2b1a12;color:#fff}.ch-menu::backdrop{background:#0009}
+.ch-reagir{display:flex;justify-content:space-around;padding:4px 0 8px;border-bottom:1px solid #fff2}.ch-reagir button{background:none;border:0;color:#fff;padding:10px;border-radius:50%;cursor:pointer}.ch-reagir button.on{background:#e7bd48;color:#2a1800}.ch-reagir svg{width:26px;height:26px}
+.ch-item{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:13px 10px;cursor:pointer}
+.com-videos{flex-basis:100%}.vd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.vd-um{position:relative;aspect-ratio:9/16}
+.vd-play,.vd iframe{width:100%;height:100%;border:0;border-radius:10px;background:#4a2e1f center/cover;color:#fff;font-size:1.1rem;cursor:pointer}
+.vd-x{position:absolute;top:4px;right:4px;border:0;border-radius:50%;width:30px;height:30px;background:#000a;color:#fff;cursor:pointer}
+.vd-novo{display:flex;gap:8px}.vd-novo input{flex:1;min-width:0}
+.selos{flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.selo{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid #e7bd48;border-radius:20px;background:none;color:#e7bd48;font:inherit;font-size:.8rem}.selo svg{width:18px;height:18px;fill:currentColor}
+.fd-top{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px}.fd-top .selo{flex:none;cursor:pointer}.fd{display:grid;gap:18px;max-width:420px}.fd-um .vd-play,.fd-um iframe{display:block;width:100%;aspect-ratio:9/16;border:0;border-radius:12px;margin-top:8px}
+.vd-novo{flex-wrap:wrap}
+.ch-procura{margin:6px 10px;width:auto;border-radius:30px;padding:8px 14px}
+.eu-acoes{display:flex;gap:14px;justify-content:center;margin:14px 0}.eu-acoes button,.com-editar{width:56px;height:56px;border-radius:50%;border:1px solid #e7bd48;background:none;color:#e7bd48;display:grid;place-items:center;cursor:pointer}
+.eu-acoes button.on{background:#e7bd48;color:#2a1800}.eu-acoes svg,.com-editar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}.eu-editar[hidden]{display:none}
+.cv-codigo{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cv-codigo>strong{flex:1 1 100%}.cv-codigo>button{flex:1 1 0;min-width:0}
+.chat .ch-codigo{align-items:center;flex-wrap:wrap}.chat .ch-codigo input{background:#261814;color:#f4eee5;border:1px solid #76502a;border-radius:999px;padding:0 16px;min-height:44px}
+
+/* Topo em Bebas Neue; assinatura só no rodapé. */
+.shell .top .brand{font:400 1.7rem/1 'Bebas Neue',Impact,sans-serif;letter-spacing:.1em}
+.m-foot::before{content:"";width:92px;height:56px;background:url(../assets/images/logo-branco.svg) center/contain no-repeat}
+@media(max-width:380px){.shell .top .brand{font-size:1.35rem}.shell .icon-btn{width:42px;height:42px}}
+.fd-publicar{margin:0 0 14px}.fd-novo{max-width:560px;margin-bottom:16px}
+
+.seg{border:1px solid #e7bd4866;border-radius:14px;padding:16px;margin:0 0 14px}.seg h3{margin:0 0 6px;font:400 1.5rem 'Bebas Neue',Impact,sans-serif;color:#e7bd48}
+.seg ul{list-style:none;margin:0;padding:0}.seg li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #76502a55}
+.seg li small,.seg-aviso small{display:block;opacity:.75}.seg li em{font-style:normal;color:#e7bd48;font-size:.8rem;white-space:nowrap}.seg .xbtn{white-space:nowrap}
+.seg-aviso{display:flex;flex-wrap:wrap;align-items:center;gap:10px;border:1px solid #e7bd48;border-left:6px solid #a94f3d;border-radius:14px;padding:14px;margin-bottom:14px;background:#38251f}.seg-aviso span{flex:1 1 220px}
+.seg-dlg{width:min(380px,calc(100vw - 32px));background:#38251f;color:#f5eee8;border:1px solid #76502a;border-radius:18px;padding:20px}.seg-dlg::backdrop{background:#000a}.seg-dlg h3{margin:0;font:400 1.8rem 'Bebas Neue',Impact,sans-serif;color:#e7bd48}.seg-dlg .action{display:block;width:100%;margin-top:10px}.seg-dlg .link{margin-top:12px}
+
+.ep-perfil{width:min(440px,calc(100vw - 24px));max-height:92dvh;padding:0;border:1px solid #76502a;border-radius:20px;background:#38251f;color:#f5eee8}.ep-perfil::backdrop{background:#000b}
+.ep-perfil form{display:grid;gap:12px;padding:16px}.ep-perfil header{display:flex;justify-content:space-between;align-items:center}.ep-perfil h3{margin:0;font:400 1.8rem 'Bebas Neue',Impact,sans-serif;color:#e7bd48}
+.ep-perfil header button{width:40px;height:40px;border:0;background:none;color:inherit;font-size:1.6rem;cursor:pointer}
+.ep-capa{position:relative;height:120px;border-radius:14px;background:#2a1800 center/cover;margin-bottom:36px}.ep-perfil svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+.ep-muda{position:absolute;right:8px;top:8px;display:flex;gap:6px;align-items:center;padding:7px 12px;border-radius:99px;background:#000a;font-size:.8rem;cursor:pointer}
+.ep-foto{position:absolute;left:14px;bottom:-34px;width:78px;height:78px;cursor:pointer}.ep-foto img,.ep-foto b{width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid #38251f;display:grid;place-items:center;background:#e7bd48;color:#2a1800;font:400 2rem 'Bebas Neue',Impact,sans-serif;box-sizing:border-box}
+.ep-foto i{position:absolute;right:-2px;bottom:-2px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#2a1800;border:1px solid #e7bd48;color:#e7bd48}
+.ep-nome{font:400 1.6rem 'Bebas Neue',Impact,sans-serif;letter-spacing:.03em}.ep-perfil .field{margin:0}.ep-perfil .partilha-amigos{margin:0}.ep-mais summary{cursor:pointer;padding:8px 0}
+.fd{grid-template-columns:minmax(0,1fr)}.fd-um .vd-play,.fd-um iframe{height:auto}.fd-um .vd-play.largo,.fd-um iframe.largo{aspect-ratio:16/9}
+.fd-novo .vd-novo{flex-direction:column}.fd-novo .vd-novo input{flex:none;width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid #76502a;background:#241a17;color:#f5eee8;font:inherit}
+.shell .seg-dlg .link,.shell .ep-perfil .link,.seg-dlg .link,.ep-perfil .link{background:none!important;border:0;color:#e7bd48;text-decoration:underline;cursor:pointer;padding:8px}
+
+/* Um só ecrã de entrada: mensagem em cima, esqueleto da página por baixo */
+.wait{place-content:start stretch;width:min(900px,100%);margin:0 auto}
+.molde{display:grid;gap:14px;width:100%}
+.molde i{display:block;border-radius:14px;background:#8a6a4a40;animation:sk .7s ease-in-out infinite alternate}
+.molde i:nth-child(1){height:min(52vh,380px)}
+.molde i:nth-child(2){height:88px;background:#e7bd4833}
+.molde i:nth-child(n+3){height:180px}
+.wait[data-forma=form] .molde{width:min(420px,100%);margin:0 auto}
+.wait[data-forma=form] .molde i{height:52px}
+.shell .conversas-abrir{display:flex;align-items:center;gap:10px;text-align:left;border-radius:14px;padding:18px;background:#38251f}
+.shell .conversas-abrir svg{width:22px;height:22px}
+
+dialog.aceder{width:min(360px,90vw);border:1px solid #76502a;border-radius:18px;background:#38251f;color:#f7f4ef;padding:22px}
+dialog.aceder::backdrop{background:#000a}
+dialog.aceder .xbtn,dialog.aceder button{display:block;width:100%;box-sizing:border-box;text-align:center;margin-top:10px;padding:13px;border-radius:12px;text-decoration:none}
+dialog.aceder .xbtn{background:#e7bd48;color:#2a1800;font-weight:700;border:0}
+dialog.aceder button{background:none;border:0;color:#e7bd48}
+.shell button.action.conversas-abrir{width:100%;box-sizing:border-box}.shell .season-head:has([data-aceder]){flex-wrap:wrap}
+
+.barra-baixo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;width:min(440px,calc(100vw - 20px));display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:6px;border:1px solid #76502a;border-radius:999px;background:#38251f}
+.shell .barra-baixo button{position:relative;display:grid;justify-items:center;gap:3px;border:0;background:none;color:#eee5d8;padding:6px 0;font-size:.68rem;border-radius:999px}
+.shell .barra-baixo button.active{color:#e7bd48}
+.barra-baixo svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+.shell .barra-baixo #mais{width:52px;height:52px;justify-self:center;place-content:center;background:#e7bd48;color:#2a1800;font-size:1.7rem}
+.barra-baixo .bola{position:absolute;top:0;right:14px}
+.shell{padding-bottom:92px}
+.shell:has(.em-conversa) .barra-baixo{display:none}
+.shell .member-menu a{display:flex;align-items:center;gap:14px;padding:13px 14px;color:#eee5d8;text-decoration:none}
+.sino-bola{position:absolute;top:2px;right:2px;min-width:16px;border-radius:9px;background:#c0261c;color:#fff;font:700 .65rem/16px sans-serif;font-style:normal;text-align:center}
+.sino-bola[hidden]{display:none}#sino{position:relative}
+
+dialog.leque{position:fixed;inset:auto 0 calc(84px + env(safe-area-inset-bottom));margin:0 auto;border:0;padding:0;background:none;overflow:visible}
+dialog.leque[open]{display:grid;justify-items:center;gap:10px}
+dialog.leque::backdrop{background:#0007}
+dialog.leque button{border:0;border-radius:999px;background:#e7bd48;color:#2a1800;font-weight:700;padding:13px 24px;transform-origin:50% 200%;animation:nasce .25s ease-out both}
+dialog.leque button:nth-child(2){animation-delay:.04s}
+dialog.leque button:nth-child(1){animation-delay:.08s}
+@keyframes nasce{from{opacity:0;transform:translateY(40px) scale(.2)}}
+.aviso-topo{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:60;width:min(420px,calc(100vw - 24px));box-sizing:border-box;padding:16px;border-radius:14px;border:1px solid #e7bd48;background:#38251f;color:#f7f4ef;text-align:center}
+dialog.leque[open]{width:min(280px,calc(100vw - 32px));justify-items:stretch;padding:12px;border:1px solid #76502a;border-radius:20px;background:#38251f;transform-origin:50% 100%;animation:nasce .2s ease-out}
+dialog.leque button{border-radius:12px;width:100%;animation:none}
+
+/* Rodapé sempre no fundo, mesmo nas páginas curtas */
+.shell{display:flex;flex-direction:column;min-height:100svh;box-sizing:border-box}
+.shell>.layout{flex:1 0 auto;width:100%}
+.shell .nota-abas{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;scrollbar-width:none}
+.shell .nota-abas>.action{flex:none;width:auto;margin:0;border-radius:999px;white-space:nowrap}
+.shell .m-foot{gap:8px;padding-top:18px;text-align:center}
+.shell .m-foot:empty{display:none}
+.m-foot a{color:#e7bd48}
+.liga{border:0;background:none;padding:0 0 12px;color:#e7bd48;text-decoration:underline}
+.shell .m-foot::before{display:none}
+/* Perfil (29/12): separadores com traço direito; vista do perfil mais compacta. */
+.shell .mc-nav button{border-radius:0!important}
+.com-perfil .com-dados>h3{font:400 2rem/1.1 'Bebas Neue',Impact,sans-serif;letter-spacing:.03em;margin:8px 0 2px}
+.com-perfil .com-dados>p{margin:0;font-size:.85rem;color:#d0c0b1}
+.com-perfil .com-videos:empty{display:none}
+.com-perfil .com-editar{width:46px;height:46px;margin-top:6px}
+.com-perfil>.action{display:block;margin:4px auto 0;border:0;background:none;color:#e7bd48}
+/* Alvos de toque com pelo menos 36px. */
+.shell .cancel-line .link,.shell .yt-com-topo,.shell .yc-nome{min-height:36px}
+.shell .nt-partilhar,.shell .content aside button{min-height:36px}

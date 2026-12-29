@@ -91,7 +91,9 @@
     pessoas = r.data.filter(p => p.user_id !== eu); E = await kv();
     sb.channel('caixa:' + eu).on('broadcast', { event: 'm' }, receber).subscribe(); setInterval(pendentes, 20000); pendentes();
     raiz = el('dialog', 'pv'); const abrir = bt('Conversas', async () => { pessoas = ((await sb.from('chaves_publicas').select('user_id,nome')).data || []).filter(p => p.user_id !== eu); com = null; abrir.textContent = 'Conversas'; desenhar(); raiz.showModal(); }, 'pv-abrir');
-    document.body.append(raiz, abrir);
+    document.body.append(raiz);
+    window.XiriConversas = abrir.onclick; // abre-se a partir de Minha conta
   }
   iniciar();
 })();
+document.addEventListener('click', e => { if (e.target.closest('.conversas-abrir')) window.XiriConversas?.(); });

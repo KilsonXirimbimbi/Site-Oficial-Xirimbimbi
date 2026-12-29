@@ -81,9 +81,6 @@ function ver(c, { sb, chapters, id, abrirLogo, hot, texto, extras, voltar, irPar
   fecharAgora(); caixaMapa = null; previas(el('div'));
   c.textContent = '';
   if (!ch) { c.append(el('div', 'empty', 'Este episódio já não está disponível.'), botao('Voltar', 'action', voltar)); return; }
-  const cab = el('header', 'ep-cab'), t = el('div');
-  t.append(el('small', '', 'Episódio ' + String(i + 1).padStart(2, '0')), el('h1', '', ch.title));
-  cab.append(botao('‹ Episódios', 'ep-voltar', voltar), t, botao('Partilhar', 'ep-voltar', () => window.XiriPartilhar('Episódio', ch.title, '')));
   const grelha = el('div', 'ep-grelha'), col = el('div', 'ep-col'), lado = el('aside', 'ep-lado');
 
   const video = el('div', 'ep-video'), n = leitor(ch.preview_url, ch.title, ch.cover_url);
@@ -92,20 +89,28 @@ function ver(c, { sb, chapters, id, abrirLogo, hot, texto, extras, voltar, irPar
   col.append(video);
   if (hot) { const a = el('a', 'action primary ep-integra', 'Ver o episódio na íntegra'); a.href = hot; a.target = '_blank'; a.rel = 'noopener noreferrer'; col.append(a); }
 
-  if (window.XiriComentarios) col.append(window.XiriComentarios(String(ch.id), ch.title));
-  // Edição no próprio sítio, só para a administração (a base de dados volta a confirmar).
-  sb.auth.getSession().then(async ({ data }) => {
-    const uid = data.session?.user.id; if (!uid || !(await sb.from('admins').select('user_id').eq('user_id', uid).limit(1)).data?.length) return;
-    const editar = botao('Editar capítulo', 'ep-voltar', () => {
-      editar.disabled = true; const f = el('div', 'ep-editar'), campo = (rotulo, valor, linhas) => { const l = el('label', '', rotulo), t = el('textarea'); t.rows = linhas; t.value = valor || ''; l.append(t); f.append(l); return t; };
-      const t = campo('Título', ch.title, 1), r = campo('Resumo', ch.summary, 2), b = campo('Texto', ch.body, 10);
-      const guardar = botao('Guardar', 'action primary', async () => { if (!t.value.trim()) return; guardar.disabled = true;
-        const x = await sb.from('journey_chapters').update({ title: t.value.trim(), summary: r.value.trim() || null, body: b.value.trim() || null }).eq('id', ch.id).select('id');
-        if (x.error || !x.data.length) { guardar.disabled = false; return void (guardar.textContent = 'Falhou. Tentar de novo'); } location.reload(); });
-      f.append(guardar, botao('Cancelar', 'ep-voltar', () => { f.remove(); editar.disabled = false; })); cab.after(f); t.focus();
-    });
-    cab.append(editar);
-  });
+  // Como no YouTube: título, descrição recolhida, gostos e partilha; comentários num cartão que abre ao tocar.
+  const ico = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, DEDO = 'M7 10v11H3V10zM7 10l4-7c2 0 3 1 2.5 3L13 9h6c1.5 0 2.3 1.3 2 2.7l-1.6 7c-.3 1.4-1.2 2.3-2.7 2.3H7';
+  const info = el('div', 'yt-info'), barra = el('div', 'yt-barra');
+  info.append(el('h2', 'yt-titulo', ch.title), el('small', 'yt-ep', 'Episódio ' + String(i + 1).padStart(2, '0')));
+  const gosto = botao('', 'yt-b', () => reagir(1)), nao = botao('', 'yt-b', () => reagir(-1)), envia = botao('', 'yt-b', () => window.XiriPartilhar('Episódio', ch.title, ch.summary || ''));
+  gosto.setAttribute('aria-label', 'Gosto'); nao.setAttribute('aria-label', 'Não gosto'); envia.setAttribute('aria-label', 'Partilhar');
+  nao.innerHTML = `<span class="yt-baixo">${ico(DEDO)}</span>`; envia.innerHTML = ico('M14 4l8 8-8 8v-5C8 15 5 17 2 20c1-7 5-10 12-11z');
+  let meu = 0, total = 0;
+  const pintar = () => { gosto.innerHTML = ico(DEDO) + `<b>${total}</b>`; gosto.setAttribute('aria-pressed', meu === 1); nao.setAttribute('aria-pressed', meu === -1); };
+  const ler = async () => { const r = await sb.rpc('capitulo_reaccoes', { p_cap: String(ch.id) }); if (r.error || !r.data?.[0]) return; total = Number(r.data[0].gostos); meu = r.data[0].meu; pintar(); };
+  const reagir = async v => { const r = await sb.rpc('capitulo_reagir', { p_cap: String(ch.id), p_valor: meu === v ? 0 : v }); if (!r.error) await ler(); };
+  pintar(); ler(); barra.append(gosto, nao, envia); info.append(barra); col.append(info);
+  if (window.XiriComentarios) {
+    const cartao = el('div', 'yt-com'), topo = el('button', 'yt-com-topo'), corpo = window.XiriComentarios(String(ch.id), ch.title);
+    topo.type = 'button'; topo.append(el('b', '', 'Comentários'), el('span'));
+    const contar = n => { topo.firstChild.textContent = 'Comentários (' + n + ')'; };
+    corpo.addEventListener('total', e => contar(e.detail)); corpo.hidden = true;
+    topo.onclick = () => { corpo.hidden = !corpo.hidden; cartao.classList.toggle('aberto', !corpo.hidden); };
+    cartao.append(topo, corpo); col.append(cartao);
+    sb.from('comentarios').select('nome,texto', { count: 'exact' }).eq('capitulo', String(ch.id)).order('criado', { ascending: false }).limit(1)
+      .then(r => { if (r.error) return; contar(r.count || 0); topo.lastChild.textContent = r.count ? r.data[0].nome + ': ' + r.data[0].texto : ''; });
+  }
   col.append(el('h2', 'ep-titulo', 'Mapa do Criador'));
   const lugar = el('div', 'ep-mapa sem'); col.append(lugar);
   caixaDoMapa(sb, ch, abrirLogo).then(k => { if (!lugar.isConnected) return; lugar.replaceWith(k); caixaMapa = k; });
@@ -113,22 +118,21 @@ function ver(c, { sb, chapters, id, abrirLogo, hot, texto, extras, voltar, irPar
   const sobre = el('div', 'ep-sobre'); sobre.innerHTML = texto(ch) + extras(ch); 
   if (window.XiriNotas) lado.append(window.XiriNotas.painel('mapa', ch.id, ch.title, verNotas));
   grelha.append(col, lado);
-  if (sobre.textContent.trim() || sobre.querySelector('img')) grelha.append(sobre);
+  if (sobre.textContent.trim() || sobre.querySelector('img')) { const d = el('details', 'ep-desc'); d.append(el('summary', '', 'Descrição'), sobre); (col.querySelector('.yt-ep') || video).after(d); }
   const passos = el('nav', 'ep-passos'); passos.setAttribute('aria-label', 'Outros episódios');
   const seta = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d < 0 ? 'M19 12H5M11 6l-6 6 6 6' : 'M5 12h14M13 6l6 6-6 6'}"/></svg>`;
   const mudar = d => { const x = chapters[i + d]; if (!x) return; irPara(x.id); requestAnimationFrame(() => c.querySelector('.ep-grelha')?.classList.add(d > 0 ? 'entra-direita' : 'entra-esquerda')); };
   [[-1, 'Capítulo anterior'], [1, 'Próximo capítulo']].forEach(([d, rotulo]) => { const x = chapters[i + d]; if (!x) return passos.append(el('span'));
-    const b = botao('', 'ep-passo ' + (d < 0 ? 'ant' : 'seg'), () => mudar(d)), disco = el('i', 'ep-seta'), txt = el('span');
-    disco.innerHTML = seta(d); txt.append(el('small', '', rotulo), el('b', '', x.title)); b.append(disco, txt);
-    if (/^https:\/\//.test(x.cover_url || '')) b.style.setProperty('--capa', `url("${x.cover_url.replace(/"/g, '%22')}")`);
+    const b = botao('', 'ep-passo ' + (d < 0 ? 'ant' : 'seg'), () => mudar(d)), disco = el('i', 'ep-seta');
+    disco.innerHTML = seta(d); b.setAttribute('aria-label', rotulo + ': ' + x.title); b.title = x.title; b.append(disco);
     passos.append(b); });
   // Deslizar no ecrã muda de capítulo (fora do vídeo, do mapa e das notas).
   let ini = null;
-  [cab, grelha].forEach(z => {
+  [grelha].forEach(z => {
     z.addEventListener('touchstart', e => { ini = e.touches.length === 1 && !e.target.closest('textarea,input,.ep-mapa,.ep-video,.ep-lado,.com') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
     z.addEventListener('touchend', e => { if (!ini) return; const dx = e.changedTouches[0].clientX - ini[0], dy = e.changedTouches[0].clientY - ini[1]; ini = null; if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) mudar(dx < 0 ? 1 : -1); }, { passive: true });
   });
-  c.append(cab, grelha, passos);
+  c.append(grelha, passos);
 }
 addEventListener('keydown', e => { if (e.key === 'Escape') fechar(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) parar(); });

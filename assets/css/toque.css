@@ -1,4 +1,4 @@
 /* As mesmas respostas ao toque do painel, em todo o site. */
 button,.btn,a.action{transition:transform .15s,filter .15s}button:hover,.btn:hover{filter:brightness(1.12)}button:active,.btn:active,a.action:active{transform:translate(2px,2px)}
-button:active svg,a:active svg{animation:toque-pulo .35s}@keyframes toque-pulo{40%{transform:scale(1.35) rotate(-8deg)}}
+button:active svg,a:active svg{animation:toque-pulo .35s}@keyframes toque-pulo{40%{transform:scale(1.25)}}
 @media(prefers-reduced-motion:reduce){button,.btn,a,button svg,a svg,.ep-seta{animation:none!important;transition:none!important}}

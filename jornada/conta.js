@@ -50,7 +50,7 @@ function convites(box,d,{sb,aoMudar,temCodigo}){
  const copiar=async b=>{try{await navigator.clipboard.writeText(d.pin);b.textContent='Copiado';}catch{}};
  const c=add(linha,'button','Copiar','xbtn');c.type='button';c.onclick=()=>copiar(c);
  const p=add(linha,'button','Partilhar','xbtn');p.type='button';p.onclick=()=>navigator.share?navigator.share({text:texto}).catch(()=>{}):copiar(p);
- const como=add(box,'ol','','gv-como');['Envia o teu código (4 letras e números) a um amigo','O amigo compra a Jornada e escreve o teu código','Recebes um aviso, sobes uma fase e ganhas mais 10% (máximo 50%)','Quando quiseres usar o desconto, geras o teu cupão: vale 48 horas e voltas ao ninho'].forEach(t=>add(como,'li',t));
+ const comoD=add(box,'details','','gv-info');add(comoD,'summary','Como funciona');const como=add(comoD,'ol','','gv-como');['Envia o teu código (4 letras e números) a um amigo','O amigo compra a Jornada e escreve o teu código','Recebes um aviso, sobes uma fase e ganhas mais 10% (máximo 50%)','Quando quiseres usar o desconto, geras o teu cupão: vale 48 horas e voltas ao ninho'].forEach(t=>add(como,'li',t));
  add(box,'p','O código é para os amigos. O cupão é o teu desconto.','gv-nota');window.XiriHistorico?.(add(box,'div'));
  const cf=add(box,'div','','ch-codigo'),ci=add(cf,'input'),cb=add(cf,'button','Ligar','xbtn'),cm=add(cf,'small');ci.placeholder='Código de um amigo';cb.type='button';
  cb.onclick=async()=>{const {data,error}=await window.XiriSB.rpc('usar_codigo_amigo',{p_codigo:ci.value});cm.textContent=error?'Não foi possível ligar.':data==='ok'?'Ligado. Já são amigos.':data;};

@@ -19,7 +19,7 @@ const img=(u,alt,cls)=>safeUrl(u)?`<img class="${cls||''}" src="${safeUrl(u)}" a
 const empty=(s)=>`<div class="empty">${esc(s)}</div>`;
 const tile=(action,pill,title,text)=>`<article class="card clickable" data-action="${action}" role="button" tabindex="0"><span class="pill">${esc(pill)}</span><h3>${esc(title)}</h3><p>${esc(text)}</p></article>`;
 const linkList=(arr)=>{const items=(Array.isArray(arr)?arr:[]).map(x=>typeof x==='string'?{title:x,url:x}:{title:x&&(x.title||x.label||x.name),url:x&&(x.url||x.href)}).filter(x=>safeUrl(x.url));return items.length?`<ul class="links">${items.map(x=>`<li><a class="link" href="${safeUrl(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title||x.url)}</a></li>`).join('')}</ul>`:'';};
-const loading=msg=>{app.innerHTML=`<main class="wait" aria-busy="true"><div class="wait-mark" aria-hidden="true"><i></i><i></i><i></i></div><p role="status">${esc(msg)}</p></main>`;};
+const loading=msg=>{const forma=/fechar|guardar|proteger/i.test(msg)?'form':'inicio';app.innerHTML=`<main class="wait" data-forma="${forma}" aria-busy="true"><p role="status">${esc(msg)}</p><div class="molde" aria-hidden="true"><i></i><i></i><i></i><i></i></div></main>`;};
 const btn=(label,action,cls='')=>`<button class="action ${cls}" data-action="${action}">${esc(label)}</button>`;
 function authView(message=''){
  const angola=cfg.WHATSAPP_NUMBER?'https://wa.me/'+String(cfg.WHATSAPP_NUMBER).replace(/\D/g,'')+'?text='+encodeURIComponent(cfg.WHATSAPP_MESSAGE_JORNADA||'Olá! Quero comprar a Jornada do Criador em Angola.'):'#';
@@ -38,37 +38,79 @@ function expiredView(message=''){
  document.getElementById('again').onsubmit=async e=>{e.preventDefault();const email=String(new FormData(e.target).get('email')||'').trim(),b=e.target.querySelector('button');b.disabled=true;b.textContent='A enviar o código…';await pedirCodigo(email);};
 }
 // Recuperação com código de utilização única (o Supabase guarda-o e valida-o).
+// Travão a robôs: antes de pedir o código, o aparelho resolve uma pequena conta (cerca de um segundo).
+async function prova(email){const t=Date.now(),enc=new TextEncoder();for(let n=0;;n++){const h=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(`${email.toLowerCase()}|${t}|${n}`)));if(!h[0]&&h[1]<4)return `${t}.${n}`;}}
 async function pedirCodigo(email,aviso=''){
- let r,j={};try{r=await fetch('/api/auth/recover',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});j=await r.json();}catch(e){console.error(e);}
+ let r,j={};try{r=await fetch('/api/auth/recover',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,prova:await prova(email)})});j=await r.json();}catch(e){console.error(e);}
  if(!r?.ok||!j.ok)return authView(j.error==='demasiados_pedidos'?'Fizeste muitos pedidos seguidos. Espera 15 minutos.':'Não foi possível enviar o código. Tenta dentro de instantes.');
  codigoView(email,aviso);
 }
 function codigoView(email,aviso='',tentativas=0){
- app.innerHTML=`<main class="auth"><div class="auth-box"><h1>Escreve o código</h1><div class="panel-box"><p>Se o e-mail estiver registado, o código vai a caminho. Vê também o spam.</p>${aviso?`<div class="notice" role="status">${esc(aviso)}</div>`:''}<form id="codigo"><label class="field"><span>Código</span><input name="c" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required></label><button class="action primary" type="submit">Confirmar</button></form><p><button class="link" type="button" id="outro">Enviar outro código</button> <button class="link" type="button" id="voltar">Voltar</button></p></div></div></main>`;
+ app.innerHTML=`<main class="auth"><div class="auth-box"><h1>Escreve o código</h1><div class="panel-box"><p id="relogio" style="font-size:2rem;text-align:center;margin:0" role="timer">6:00</p><p>Se o e-mail estiver registado, o código vai a caminho. Vê também o spam.</p>${aviso?`<div class="notice" role="status">${esc(aviso)}</div>`:''}<form id="codigo"><label class="field"><span>Código</span><input name="c" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required></label><button class="action primary" type="submit">Confirmar</button></form><p><button class="link" type="button" id="outro">Enviar outro código</button> <button class="link" type="button" id="voltar">Voltar</button></p></div></div></main>`;
  app.querySelector('#voltar').onclick=()=>authView();
- app.querySelector('#outro').onclick=()=>pedirCodigo(email,'Pedimos um código novo. O anterior deixa de funcionar.');
- app.querySelector('#codigo').onsubmit=async e=>{e.preventDefault();const token=e.target.c.value.trim();e.target.querySelector('button').disabled=true;
+ contar(email);
+ app.querySelector('#outro').onclick=()=>(prazoCodigo.ate=0,pedirCodigo(email,'Pedimos um código novo. O anterior deixa de funcionar.'));
+ app.querySelector('#codigo').onsubmit=async e=>{e.preventDefault();if(prazoCodigo.ate<Date.now())return;const token=e.target.c.value.trim();e.target.querySelector('button').disabled=true;
   const {data,error}=await sb.auth.verifyOtp({email,token,type:'recovery'});
   if(error)return tentativas>=4?authView('Demasiadas tentativas. Pede um código novo.'):codigoView(email,'Código errado ou expirado.',tentativas+1);
   needsPassword=true;await sb.rpc('libertar_sessao',{p_todas:true});user=data.user;setPasswordView();};
 }
-// Dispositivos: regista este e avisa por e-mail se for novo. Uma falha aqui nunca impede a entrada.
-let dispositivoFeito='';
-async function registarDispositivo(){
- if(dispositivoFeito===user.id)return;dispositivoFeito=user.id;
- try{let d=localStorage.getItem('xiri-dispositivo');if(!d){d=crypto.randomUUID();localStorage.setItem('xiri-dispositivo',d);}
-  const {data:{session}}=await sb.auth.getSession();
-  await fetch('/api/auth/device',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({device:d})});}catch(e){console.error(e);}
+// O código só se pode escrever durante 6 minutos; um novo pedido ou um engano não recomeça a contagem.
+let prazoCodigo={email:'',ate:0};
+function contar(email){
+ if(prazoCodigo.email!==email||prazoCodigo.ate<Date.now())prazoCodigo={email,ate:Date.now()+360000};
+ const passo=()=>{const el=app.querySelector('#relogio');if(!el)return;const s=Math.max(0,Math.round((prazoCodigo.ate-Date.now())/1000));
+  el.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  if(!s){app.querySelectorAll('#codigo input,#codigo button').forEach(x=>x.disabled=true);el.textContent='Expirou. Pede outro código.';return;}
+  setTimeout(passo,1000);};passo();
 }
-async function actividade(depois){
- const {data,error}=await sb.from('security_devices').select('label,city,country,last_seen').order('last_seen',{ascending:false}).limit(10);
- if(error||!data?.length||!depois.isConnected)return;
- const d=document.createElement('div');d.innerHTML=`<h3>Actividade de segurança</h3><ul class="rules">${data.map(x=>`<li>${esc(x.label)}, ${esc([x.city,x.country].filter(Boolean).join(', ')||'local desconhecido')}, ${esc(new Date(x.last_seen).toLocaleString('pt-PT'))}</li>`).join('')}</ul><button class="action" type="button">Não reconheço uma entrada</button>`;
- d.querySelector('button').onclick=async()=>{if(!confirm('Vamos terminar todas as sessões e enviar-te um código para criares outra palavra-passe. Continuar?'))return;const email=user.email;loading('A proteger a tua conta…');await sb.rpc('libertar_sessao',{p_todas:true});await sb.auth.signOut({scope:'global'});await pedirCodigo(email);};
- depois.after(d);
+// Dispositivos: regista este e avisa por e-mail se for novo. Uma falha aqui nunca impede a entrada.
+let dispositivoFeito='',registo=Promise.resolve();
+const idAparelho=()=>{let d=localStorage.getItem('xiri-dispositivo');if(!d){d=crypto.randomUUID();localStorage.setItem('xiri-dispositivo',d);}return d;};
+async function esteHash(){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(user.id+idAparelho()));return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('');}
+function registarDispositivo(){
+ if(dispositivoFeito===user.id)return registo;dispositivoFeito=user.id;
+ return registo=(async()=>{try{const {data:{session}}=await sb.auth.getSession();
+  await fetch('/api/auth/device',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({device:idAparelho()})});}catch(e){console.error(e);}})();
+}
+async function aparelhos(){const {data,error}=await sb.from('security_devices').select('device_hash,label,city,country,first_seen,last_seen').order('last_seen',{ascending:false}).limit(10);if(error)throw error;return data||[];}
+const onde=x=>[x.city,x.country].filter(Boolean).join(', ')||'local desconhecido';
+const quando=v=>new Date(v).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const vistos=()=>{try{return JSON.parse(localStorage.getItem('xiri-vistos')||'[]');}catch{return [];}};
+const marcarVisto=h=>{try{localStorage.setItem('xiri-vistos',JSON.stringify([...vistos(),h].slice(-30)));}catch{}};
+async function protegerConta(){const email=user.email;loading('A proteger a tua conta…');await sb.rpc('libertar_sessao',{p_todas:true});await sb.auth.signOut({scope:'global'});await pedirCodigo(email,'Escreve o código para criares outra palavra-passe.');}
+async function avisarEquipa(hash){try{const {data:{session}}=await sb.auth.getSession();const r=await fetch('/api/auth/alerta',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({device_hash:hash})});return r.ok;}catch{return false;}}
+function naoFuiEu(x){
+ const d=document.createElement('dialog');d.className='seg-dlg';
+ d.innerHTML=`<h3>Não foste tu?</h3><p>${esc(x.label)}, ${esc(onde(x))}, ${esc(quando(x.last_seen))}</p><button type="button" class="action primary" data-m>Mudar a palavra-passe</button><button type="button" class="action" data-a>Avisar a equipa</button><button type="button" class="link" data-f>Fechar</button><p class="notice" role="status" hidden></p>`;
+ const n=d.querySelector('.notice'),diz=t=>{n.hidden=false;n.textContent=t;};
+ d.querySelector('[data-f]').onclick=()=>d.close();d.onclose=()=>d.remove();
+ d.querySelector('[data-a]').onclick=async e=>{e.target.disabled=true;diz('A avisar…');const ok=await avisarEquipa(x.device_hash);e.target.disabled=ok;diz(ok?'A equipa foi avisada. Muda também a palavra-passe.':'Não foi possível avisar. Escreve-nos em Ajuda.');};
+ d.querySelector('[data-m]').onclick=async e=>{e.target.disabled=true;diz('A avisar a equipa…');await avisarEquipa(x.device_hash);d.close();await protegerConta();};
+ document.body.append(d);d.showModal();
+}
+// Onde e em que aparelho a conta foi aberta. O sistema não sabe quem era a pessoa.
+async function actividade(box){
+ let lista,meu;try{await registo;meu=await esteHash();lista=await aparelhos();}catch{lista=null;}
+ if(!box.isConnected)return;
+ if(!lista){box.innerHTML='<div class="seg"><h3>Onde a tua conta foi aberta</h3><p>Ainda não está disponível.</p></div>';return;}
+ box.innerHTML=`<div class="seg"><h3>Onde a tua conta foi aberta</h3><ul>${lista.map((x,i)=>`<li><span><b>${esc(x.label)}</b><small>${esc(onde(x))} · ${esc(quando(x.last_seen))}</small></span>${x.device_hash===meu?'<em>Este aparelho</em>':`<button type="button" class="xbtn" data-i="${i}">Não fui eu</button>`}</li>`).join('')||'<li>Sem registos.</li>'}</ul></div>`;
+ box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>naoFuiEu(lista[+b.dataset.i]));
+}
+// Na página inicial: entradas em aparelhos que apareceram depois deste.
+async function alertaEntrada(c){
+ try{await registo;const meu=await esteHash(),lista=await aparelhos(),eu=lista.find(x=>x.device_hash===meu);if(!eu)return;
+  const limite=Date.now()-14*864e5,x=lista.find(y=>y.device_hash!==meu&&y.first_seen>eu.first_seen&&Date.parse(y.first_seen)>limite&&!vistos().includes(y.device_hash));
+  if(!x||!c.isConnected||c.querySelector('.seg-aviso'))return;
+  const d=document.createElement('div');d.className='seg-aviso';d.setAttribute('role','alert');
+  d.innerHTML=`<span><b>Entrada num aparelho novo</b><small>${esc(x.label)} · ${esc(onde(x))} · ${esc(quando(x.first_seen))}</small></span><button type="button" class="xbtn" data-s>Fui eu</button><button type="button" class="action primary" data-n>Não fui eu</button>`;
+  d.querySelector('[data-s]').onclick=()=>{marcarVisto(x.device_hash);d.remove();};
+  d.querySelector('[data-n]').onclick=()=>naoFuiEu(x);
+  c.prepend(d);
+ }catch(e){console.error(e);}
 }
 // Um só dispositivo: enquanto a conta estiver aberta num, os outros não entram (ver SQL sessao-unica.sql).
-const OCUPADA='Esta sessão foi fechada porque a tua conta está aberta noutro dispositivo.';
+const OCUPADA='Esta sessão foi fechada porque a tua conta está aberta noutro dispositivo. Se não foste tu, usa «Pedir novo acesso» e muda a palavra-passe.';
 async function sessaoUnica(){try{const u=await sb.auth.getUser();if(!(u.error&&(u.error.code==='session_not_found'||u.error.status===403))){const {data,error}=await sb.rpc('ocupar_sessao');if(error){console.error('ocupar_sessao',error.message);return true;}if(data!==false)return true;}}catch{return true;}avisarEFechar();return false;}
 let emCodigo=false,aFechar=false;
 async function entrarComCodigo(email){await window.XiriCodigo(sb,email,app);emCodigo=false;await sb.rpc('libertar_sessao',{p_todas:true});}
@@ -118,7 +160,7 @@ async function bootSession(){
  if(displayName&&user.email&&displayName.toLowerCase()===user.email.split('@')[0].toLowerCase())displayName='';
  await loadData();await loadAvatar();const m=new URLSearchParams(location.search).get('mapa');if(m&&chapters.some(x=>String(x.id)===m)){section='episodio';activeChapter=m;abrirMapaLogo=true;}const ir=new URLSearchParams(location.search).get('ir');if(['biblioteca','mensagens','ajuda'].includes(ir))section=ir;render();
 }
-const NAV_ICONS={notas:'<path d="M5 3h10l4 4v14H5z"/><path d="M9 10h6M9 14h6M9 18h3"/>',mensagens:'<path d="M4 5h16v11H10l-6 4z"/><path d="M8 9h8M8 12.5h5"/>',inicio:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',temporadas:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',biblioteca:'<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l4-1 1 16-4 .5z"/>',favoritos:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>',conta:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',ajuda:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1.1 1.1-1.9 1.5-1.9 3.3M12 17.5v.1"/>'};
+const NAV_ICONS={feed:'<rect x="4" y="3" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="7" rx="2"/>',notas:'<path d="M5 3h10l4 4v14H5z"/><path d="M9 10h6M9 14h6M9 18h3"/>',mensagens:'<path d="M4 5h16v11H10l-6 4z"/><path d="M8 9h8M8 12.5h5"/>',inicio:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',sino:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>',rever:'<path d="M5 12a7 7 0 1 0 2-5M5 4v4h4"/>',site:'<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/>',proximas:'<path d="M5 6l7 6-7 6zM13 6l7 6-7 6z"/>',temporadas:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',biblioteca:'<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l4-1 1 16-4 .5z"/>',favoritos:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>',conta:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',ajuda:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1.1 1.1-1.9 1.5-1.9 3.3M12 17.5v.1"/>'};
 const navIcon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICONS[k]}</svg>`;
 let menuOpen=false;
 function setMenu(open){menuOpen=open;const m=document.getElementById('member-menu'),t=document.getElementById('member-toggle');if(!m||!t)return;m.hidden=!open;t.setAttribute('aria-expanded',String(open));}
@@ -128,11 +170,12 @@ addEventListener('popstate',e=>{if(window.XiriEpisodio?.voltouAtras())return;con
 function render(){
  menuOpen=false;
  const chaveNav=section+'|'+(libCat||'')+'|'+(activeChapter||'');if(chaveNav!==marca){history[marca===null?'replaceState':'pushState']({s:section,l:libCat,c:activeChapter},'');marca=chaveNav;}
- const items=[['temporadas','Temporadas'],['mensagens','Mensagens e amigos'],['biblioteca','Biblioteca'],['notas','Minhas notas'],['favoritos','Favoritos'],['conta','Minha conta'],['ajuda','Ajuda'],['rever','Rever a visita']];
+ const items=[['proximas','Aceder a novas temporadas'],['favoritos','Favoritos'],['ajuda','Ajuda'],['rever','Rever a visita']];
  const current=section==='inicio'||section==='episodio'?'temporadas':section;
- app.innerHTML=`<div class="shell"><header class="top"><div class="brand">XIRIMBIMBI</div><nav class="top-nav" aria-label="Navegação"><button class="icon-btn${section==='inicio'?' active':''}" data-section="inicio" aria-label="Início">${navIcon('inicio')}</button><button class="icon-btn msg-btn${section==='mensagens'?' active':''}" data-section="mensagens" aria-label="Mensagens e amigos">${navIcon('mensagens')}<em class="bola" hidden></em></button><button class="icon-btn" id="member-toggle" aria-label="Menu" aria-expanded="false" aria-controls="member-menu"><span class="burger" aria-hidden="true"></span></button></nav><div class="member-menu" id="member-menu" hidden>${items.map(([k,t])=>`<button data-section="${k}" class="${current===k?'active':''}">${navIcon(k)}<span>${t}</span>${k==='mensagens'?'<em class="bola" hidden></em>':''}</button>`).join('')}<small>${esc(user.email||'')}</small>${btn('Sair','logout')}</div></header>${previewMode?'<div class="preview-bar" role="status">Pré-visualização do administrador: vês o que o participante vê (só o conteúdo publicado). <a href="../admin/">Voltar ao painel</a></div>':''}<div class="layout"><main class="content" id="content"></main></div><footer class="m-foot"><nav><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-7 8 7v9h-5v-6H9v6H4z"/></svg>Página inicial</a><button id="foot-terms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>Termos e serviços</button><button data-section="ajuda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Reclamações</button></nav><small>© Xirimbimbi. Todos os direitos reservados.<br>NIF 006855723LA043</small></footer></div>`;
- document.getElementById('foot-terms').onclick=e=>{e.stopPropagation();document.querySelector('body > button[data-terms-open]')?.click();};
- document.getElementById('member-toggle').onclick=()=>setMenu(!menuOpen);
+ app.innerHTML=`<div class="shell"><header class="top"><div class="brand">XIRIMBIMBI</div><nav class="top-nav" aria-label="Navegação"><button class="icon-btn${section==='conta'?' active':''}" data-section="conta" aria-label="Minha conta">${navIcon('conta')}</button><button class="icon-btn msg-btn" id="sino" aria-label="Notificações">${navIcon('sino')}<em class="sino-bola" hidden></em></button><button class="icon-btn${section==='inicio'?' active':''}" data-section="inicio" aria-label="Início">${navIcon('inicio')}</button><button class="icon-btn" id="member-toggle" aria-label="Menu" aria-expanded="false" aria-controls="member-menu"><span class="burger" aria-hidden="true"></span></button></nav><div class="member-menu" id="member-menu" hidden>${items.map(([k,t])=>`<button data-section="${k}" class="${current===k?'active':''}">${navIcon(k)}<span>${t}</span>${k==='mensagens'?'<em class="bola" hidden></em>':''}</button>`).join('')}<a href="../">${navIcon('site')}<span>Site</span></a><small>${esc(user.email||'')}</small>${btn('Sair','logout')}</div></header><nav class="barra-baixo" aria-label="Atalhos">${[['biblioteca','Biblioteca'],['feed','Feed'],['mais','Adicionar'],['mensagens','Mensagens'],['notas','Notas']].map(([k,t])=>k==='mais'?`<button type="button" id="mais" aria-label="Adicionar">+</button>`:`<button data-section="${k}" class="${current===k?'active':''}">${navIcon(k)}<span>${t}</span>${k==='mensagens'?'<em class="bola" hidden></em>':''}</button>`).join('')}</nav>${previewMode?'<div class="preview-bar" role="status">Pré-visualização do administrador: vês o que o participante vê (só o conteúdo publicado). <a href="../admin/">Voltar ao painel</a></div>':''}<div class="layout"><main class="content" id="content"></main></div><footer class="m-foot"></footer></div>`;
+ 
+ sb.from('admins').select('user_id').eq('user_id',user.id).limit(1).then(({data})=>{const f=app.querySelector('.m-foot');if(data?.length&&f&&!f.querySelector('a'))f.insertAdjacentHTML('beforeend','<a href="../admin/">Admin</a>');});
+  document.getElementById('member-toggle').onclick=()=>setMenu(!menuOpen);
  document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{if(b.dataset.section==='rever'){section='inicio';activeChapter=null;render();window.scrollTo(0,0);window.XiriRever();return;}section=b.dataset.section==='temporadas'?'inicio':b.dataset.section;activeChapter=null;libCat=null;render();window.scrollTo(0,0);});
  const c=document.getElementById('content');
  // A entrada suave só acontece quando se muda de página, não a cada actualização.
@@ -140,17 +183,48 @@ function render(){
  if(section!=='inicio')window.XiriEpisodio.previas(document.createElement('div'));
  if(section!=='episodio')document.body.classList.remove('mapa-cheio');
  if(section==='episodio')episodeView(c);
- else if(section==='inicio'){home(c);window.XiriEpisodio.previas(c);window.XiriGuia?.(c,s=>{section=s;activeChapter=null;render();window.scrollTo(0,0);});}
+ else if(section==='inicio'){home(c);window.XiriEpisodio.previas(c);alertaEntrada(c);window.XiriGuia?.(c,s=>{section=s;activeChapter=null;render();window.scrollTo(0,0);});setTimeout(()=>window.XiriNovidades?.(s=>{section=s;render();window.scrollTo(0,0);}),1500);}
  else if(section==='mapa')mapView(c);
  else if(section==='notas')window.XiriNotas.area(c,{aoAbrirOrigem:abrirOrigem});
  else if(section==='biblioteca'||section==='favoritos')libraryView(c,section==='favoritos');
- else if(section==='conta')account(c);
+ else if(section==='proximas')proximas(c);
+  else if(section==='conta')account(c);
+ else if(section==='feed')window.XiriFeed(c);
  else if(section==='ajuda')supportView(c);
  else if(section==='mensagens')messagesView(c);
  if(section!=='mensagens')window.XiriSocial?.parar();
  contador();
 }
-async function contador(){if(!user||!window.XiriSocial)return;const n=await window.XiriSocial.naoLidas(sb,user);document.querySelectorAll('.shell .bola').forEach(b=>{b.hidden=!n;b.textContent=n>9?'9+':n;});}
+// Pergunta por onde aceder: Angola (WhatsApp) ou Hotmart.
+ function escolher(n,link){
+  const num=String(cfg.WHATSAPP_NUMBER||'').replace(/\D/g,''),d=document.createElement('dialog');d.className='aceder';
+  d.innerHTML=`<h2>Temporada ${Number(n)}</h2><p>Onde queres aceder?</p>${num?`<a class="xbtn" target="_blank" rel="noopener" href="https://wa.me/${num}?text=${encodeURIComponent('Olá! Quero aceder à Temporada '+Number(n)+' em Angola.')}">Aceder em Angola</a>`:''}<a class="xbtn" target="_blank" rel="noopener" href="${safeUrl(link)}">Aceder na Hotmart</a>`;
+  d.onclick=e=>{if(e.target===d||e.target.closest('a,button'))d.close();};d.onclose=()=>d.remove();document.body.append(d);d.showModal();
+ }
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-aceder]');if(b)escolher(b.dataset.aceder,b.dataset.link);});
+ // Sem ecrã próprio: há temporada nova, pergunta onde comprar; não há, avisa e fica onde está.
+ function aviso(txt){
+  document.querySelector('.aviso-topo')?.remove();
+  const d=document.createElement('div');d.className='aviso-topo';d.setAttribute('role','status');d.textContent=txt;document.body.append(d);
+  setTimeout(()=>document.addEventListener('click',()=>d.remove(),{once:true}),0);
+ }
+ async function novas(){
+  const {data,error}=await sb.rpc('temporadas_loja');
+  const t=(data||[]).find(x=>safeUrl(x.link));
+  if(t)escolher(t.numero,t.link);
+  else aviso(error?'Não foi possível ver as temporadas agora. Tenta mais tarde.':'Já tens todas as temporadas disponíveis.');
+ }
+ document.addEventListener('click',e=>{if(!e.target.closest('[data-section="proximas"]'))return;e.stopPropagation();setMenu(false);novas();},true);
+ // "+": criar a partir de qualquer ecrã.
+ function adicionar(){
+  const d=document.createElement('dialog');d.className='leque';d.setAttribute('aria-label','Adicionar');
+  d.innerHTML='<button type="button" data-novo="nota">Nota</button><button type="button" data-novo="video">Vídeo no Feed</button>';
+  d.onclick=e=>{const b=e.target.closest('button');if(!b&&e.target!==d)return;d.close();const n=b?.dataset.novo;if(n==='nota')window.XiriNotas.abrir({});else if(n){document.querySelector(`.barra-baixo [data-section="${n==='video'?'feed':n}"]`).click();if(n==='video')setTimeout(()=>document.querySelector('.fd-publicar, #content .action.primary')?.click(),100);}};
+  d.onclose=()=>d.remove();document.body.append(d);d.showModal();
+ }
+ document.addEventListener('click',e=>{if(e.target.closest('#mais'))adicionar();else if(e.target.closest('#sino')){window.XiriAba='avisos';section='mensagens';activeChapter=null;render();window.scrollTo(0,0);}});
+ async function sino(){if(!user)return;const {data}=await sb.from('xiri_notificacoes').select('id').eq('lida',false).limit(10);const n=(data||[]).length;document.querySelectorAll('.sino-bola').forEach(b=>{b.hidden=!n;b.textContent=n>9?'9+':n;});}
+ async function contador(){sino();if(!user||!window.XiriSocial)return;const n=await window.XiriSocial.naoLidas(sb,user);document.querySelectorAll('.shell .bola').forEach(b=>{b.hidden=!n;b.textContent=n>9?'9+':n;});}
 setInterval(()=>{if(user&&!document.hidden)contador();},20000);
 window.XiriAbrirMensagens=()=>{section='mensagens';activeChapter=null;render();window.scrollTo(0,0);};
 // Da nota para o sítio onde foi escrita.
@@ -160,12 +234,13 @@ function abrirOrigem(n){
  section='biblioteca';libCat=item.category||'outras';render();document.querySelector(`[data-ref="${CSS.escape(n.ref_id)}"]`)?.scrollIntoView({block:'center'});
 }
 const verNotas=()=>{section='notas';activeChapter=null;render();window.scrollTo(0,0);};
-function messagesView(c){c.innerHTML='<div class="eyebrow">A tua rede</div><h1>Mensagens e amigos</h1><div id="chat-box">A carregar…</div>';window.XiriSocial.chat(c.querySelector('#chat-box'),{sb,user,aoLer:contador});}
+function messagesView(c){c.innerHTML=`<h1>${window.XiriAba==='avisos'?'Notificações':'Mensagens e amigos'}</h1><div id="chat-box">A carregar…</div>`;window.XiriSocial.chat(c.querySelector('#chat-box'),{sb,user,aoLer:contador});}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false);});
 document.addEventListener('click',e=>{if(menuOpen&&!e.target.closest('#member-menu,#member-toggle'))setMenu(false);});
 
-function supportView(c){
- c.innerHTML=`<div class="eyebrow">Apoio e acompanhamento</div><h1>Precisas de reportar alguma coisa?</h1><p>Conta-me o que aconteceu. Podes anexar uma imagem para ajudar a explicar o problema. A mensagem chega directamente à equipa e fica registada nesta área.</p><form id="support-form" class="card" style="max-width:760px"><label class="field"><span>Assunto</span><input name="subject" maxlength="140" required placeholder="Ex.: Não consigo abrir um módulo"></label><label class="field"><span>Mensagem</span><textarea name="message" minlength="10" maxlength="5000" rows="6" required placeholder="Explica o que aconteceu…"></textarea></label><label class="field"><span>Imagem (opcional, JPG, PNG ou WebP até 5 MB)</span><input name="attachment" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="action primary" type="submit">Enviar pedido</button><p class="notice" id="support-status" role="status" hidden></p></form><h2 style="margin-top:2rem">Os teus pedidos</h2><div id="support-history">A carregar…</div>`;
+document.addEventListener('click',e=>{if(!e.target.closest('#ver-termos'))return;e.stopPropagation();document.querySelector('body > button[data-terms-open]')?.click();},true);
+ function supportView(c){
+ c.innerHTML=`<div class="eyebrow">Apoio e acompanhamento</div><h1>Precisas de reportar alguma coisa?</h1><button type="button" id="ver-termos" class="liga">Termos e serviços</button><p>Conta-me o que aconteceu. Podes anexar uma imagem para ajudar a explicar o problema.</p><form id="support-form" class="card" style="max-width:760px"><label class="field"><span>Assunto</span><input name="subject" maxlength="140" required placeholder="Ex.: Não consigo abrir um módulo"></label><label class="field"><span>Mensagem</span><textarea name="message" minlength="10" maxlength="5000" rows="6" required placeholder="Explica o que aconteceu…"></textarea></label><label class="field"><span>Imagem (opcional, JPG, PNG ou WebP até 5 MB)</span><input name="attachment" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="action primary" type="submit">Enviar pedido</button><p class="notice" id="support-status" role="status" hidden></p></form><h2 style="margin-top:2rem">Os teus pedidos</h2><div id="support-history">A carregar…</div>`;
  if(supportSubject){c.querySelector('#support-form [name=subject]').value=supportSubject;supportSubject='';}
  const form=c.querySelector('#support-form'),status=c.querySelector('#support-status'),history=c.querySelector('#support-history');
  sb.from('journey_support_requests').select('id,subject,status,created_at,resposta').order('created_at',{ascending:false}).then(({data,error})=>{history.innerHTML=error?empty('Não foi possível carregar os pedidos.'):data?.length?data.map(x=>`<article class="card"><div class="row"><b>${esc(x.subject)}</b><span class="pill">${esc(x.status.replace('_',' '))}</span></div>${x.resposta?`<p>${esc(x.resposta)}</p>`:''}<small>${new Date(x.created_at).toLocaleString('pt-PT')}</small></article>`).join(''):empty('Ainda não enviaste nenhum pedido.');});
@@ -223,21 +298,90 @@ function libraryView(c,onlyFav){
  document.getElementById('search').oninput=comNotas;comNotas();
 }
 const ORIGEM={hotmart:'Hotmart',angola_order:'Compra em Angola',manual:'Acesso dado pela equipa'};
-const fold=(title,hint,body)=>`<details class="opt" name="conta"><summary><span><strong>${title}</strong><small>${hint}</small></span><i class="chev" aria-hidden="true"></i></summary><div class="opt-body">${body}</div></details>`;
+const fold=(title,hint,body)=>`<details class="opt" name="conta"><summary><span><strong>${title}</strong></span><i class="chev" aria-hidden="true"></i></summary><div class="opt-body">${body}</div></details>`;
+let contaTab=0,aEditar=false;
+window.XiriEditarPerfil=()=>{document.querySelectorAll('dialog.com-perfil').forEach(d=>d.close());section='conta';contaTab=0;aEditar=true;render();window.scrollTo(0,0);};
+// Um só sítio para ver, partilhar e editar o perfil.
+function umPerfil(c){
+  const barra=document.createElement('div');barra.className='eu-acoes';
+ const bt=(rot,d,f)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',rot);b.title=rot;b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>';b.onclick=()=>f(b);barra.append(b);};
+ bt('Ver o meu perfil','M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6',()=>{if(!window.XiriPerfil)window.XiriComentarios('0','');window.XiriPerfil(user.id);});
+ bt('Partilhar o meu distintivo','M14 5l7 7-7 7v-4C8 15 5 17 3 20c1-7 5-10 11-11z',async()=>{const {data}=await sb.rpc('meu_desconto');if(!data?.pin)return alert('Ainda não é possível partilhar.');const url=location.origin+'/distintivo/?c='+encodeURIComponent(data.pin),text='Estou arrasando na Jornada do Criador.';if(navigator.share)navigator.share({text,url}).catch(()=>{});else{await navigator.clipboard?.writeText(url);alert('Ligação copiada.');}});
+ bt('Editar o perfil','M4 20h4L19 9l-4-4L4 16zM13 7l4 4',editarPerfil);
+ c.querySelector('header.me').after(barra);
+ if(aEditar){aEditar=false;editarPerfil();}
+}
+const reduzir=async(file,max)=>{const i=await createImageBitmap(file,{imageOrientation:'from-image'}),t=document.createElement('canvas'),k=Math.min(1,max/i.width);t.width=i.width*k;t.height=i.height*k;t.getContext('2d').drawImage(i,0,0,t.width,t.height);return new Promise((ok,no)=>t.toBlob(b=>b?ok(b):no(new Error('imagem')),'image/jpeg',.82));};
+// Folha única: foto, capa, nome e redes, com pré-visualização e um só botão Guardar.
+function editarPerfil(){
+ document.querySelector('dialog.ep-perfil')?.remove();
+ const nome=displayName||user.user_metadata?.full_name||'';
+ const d=document.createElement('dialog');d.className='ep-perfil';
+ const cam='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>';
+ d.innerHTML=`<form><header><h3>Editar perfil</h3><button type="button" data-x aria-label="Fechar">×</button></header>
+  <div class="ep-capa"><label class="ep-muda" title="Trocar capa">${cam}<span>Capa</span><input type="file" accept="image/*" name="capa" class="sr-file"></label>
+   <label class="ep-foto" title="Trocar fotografia">${avatar&&avatarDe===user.id?`<img src="${avatar}" alt="">`:`<b>${esc((nome||user.email||'C').charAt(0).toUpperCase())}</b>`}<i>${cam}</i><input type="file" accept="image/*" name="foto" class="sr-file"></label></div>
+  <strong class="ep-nome">${esc(nome||'Cria')}</strong>
+  <label class="field"><span>Nome</span><input name="nome" maxlength="40" value="${esc(nome)}" autocomplete="nickname"></label>
+  <label class="field"><span>Rede social 1</span><input name="a" type="url" placeholder="https://" disabled></label>
+  <label class="field"><span>Rede social 2</span><input name="b" type="url" placeholder="https://" disabled></label>
+  <label class="partilha-amigos"><input type="checkbox" name="amigos" disabled><span>Os meus amigos podem ver a minha foto e o meu progresso</span></label>
+  <button class="action primary" type="submit">Guardar</button><p class="notice" role="status" hidden></p>
+  <details class="ep-mais"><summary>Os meus vídeos</summary><div data-videos></div></details>
+  ${avatar?'<button type="button" class="link" data-semfoto>Remover a fotografia</button>':''}<button type="button" class="link" data-email>Mudar o e-mail</button></form>`;
+ document.body.append(d);
+ const f=d.querySelector('form'),el=f.elements,n=f.querySelector('.notice'),diz=t=>{n.hidden=false;n.textContent=t;};
+ let foto=null,capa=null,redes=null,amigosAntes=null;const urls=[];
+ const prever=b=>{const u=URL.createObjectURL(b);urls.push(u);return u;};
+ const fechar=()=>d.close();d.onclose=()=>{urls.forEach(URL.revokeObjectURL);d.remove();};
+ d.querySelector('[data-x]').onclick=fechar;
+ const sem=d.querySelector('[data-semfoto]');if(sem)sem.onclick=async()=>{if(!confirm('Remover a tua fotografia?'))return;const {error}=await sb.storage.from('avatars').remove([user.id+'/foto.jpg']);if(error)return diz('Não foi possível remover a foto.');URL.revokeObjectURL(avatar);avatar='';fechar();render();};
+ d.querySelector('[data-email]').onclick=()=>{fechar();supportSubject='Mudar o e-mail da minha conta';section='ajuda';render();window.scrollTo(0,0);};
+ d.querySelector('.ep-mais').ontoggle=e=>{const v=d.querySelector('[data-videos]');if(e.target.open&&!v.firstChild)window.XiriVideos(v,user.id,true);};
+ el.nome.oninput=()=>{d.querySelector('.ep-nome').textContent=el.nome.value.trim()||'Cria';};
+ sb.storage.from('avatars').download(user.id+'/capa.jpg').then(({data})=>{if(data&&!capa&&d.isConnected)d.querySelector('.ep-capa').style.backgroundImage=`url(${prever(data)})`;}).catch(()=>{});
+ sb.from('perfis_redes').select('ligacoes').eq('user_id',user.id).maybeSingle().then(({data,error})=>{if(error)return;redes=data?.ligacoes||[];el.a.value=redes[0]||'';el.b.value=redes[1]||'';el.a.disabled=el.b.disabled=false;});
+ sb.from('social').select('partilha').eq('user_id',user.id).maybeSingle().then(({data,error})=>{if(error)return;amigosAntes=!!data?.partilha;el.amigos.checked=amigosAntes;el.amigos.disabled=false;});
+ el.capa.onchange=async()=>{try{capa=await reduzir(el.capa.files[0],1200);d.querySelector('.ep-capa').style.backgroundImage=`url(${prever(capa)})`;}catch{diz('Não foi possível abrir a imagem.');}};
+ el.foto.onchange=async()=>{const file=el.foto.files[0];if(!file)return;try{foto=await window.XiriConta.ajustar(file);const l=d.querySelector('.ep-foto');l.querySelector('img,b').outerHTML=`<img src="${prever(foto)}" alt="">`;}catch(e){if(e.message!=='cancelado')diz('Não foi possível abrir a imagem.');}el.foto.value='';};
+ f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('[type=submit]');
+  const ligacoes=[el.a.value,el.b.value].map(x=>x.trim()).filter(Boolean);
+  if(ligacoes.some(x=>!/^https:\/\//i.test(x)))return diz('A ligação tem de começar por https://');
+  const novoNome=el.nome.value.trim();if(novoNome!==nome&&novoNome.length<2)return diz('O nome precisa de 2 a 40 letras.');
+  b.disabled=true;diz('A guardar…');const falhou=[];
+  const passo=async(rotulo,fn)=>{try{const r=await fn();if(r?.error)throw r.error;return r;}catch(err){console.error(err);falhou.push(rotulo+(/nome_ofensivo/.test(err.message)?' (esse nome não pode ser usado)':''));}};
+  const imagem=(caminho,blob)=>sb.storage.from('avatars').upload(user.id+caminho,blob,{contentType:'image/jpeg',upsert:true});
+  if(foto&&await passo('a fotografia',()=>imagem('/foto.jpg',foto))){foto=null;await loadAvatar();}
+  if(capa&&await passo('a capa',()=>imagem('/capa.jpg',capa)))capa=null;
+  if(novoNome&&novoNome!==nome){const r=await passo('o nome',()=>sb.rpc('mudar_nome',{p_nome:novoNome}));if(r)displayName=r.data;}
+  if(redes&&ligacoes.join()!==redes.slice(0,2).join())await passo('as redes',()=>sb.from('perfis_redes').upsert({user_id:user.id,ligacoes:[...ligacoes,...redes.slice(2)]}));
+  if(amigosAntes!==null&&(el.amigos.checked!==amigosAntes||novoNome!==nome))await passo('a partilha com amigos',()=>sb.from('social').upsert({user_id:user.id,nome:(displayName||'').split(' ')[0],partilha:el.amigos.checked}));
+  b.disabled=false;
+  if(falhou.length)return diz('Não ficou guardado: '+falhou.join(', ')+'.');
+  fechar();render();};
+ d.showModal();
+}
+function arrumarConta(c){
+ const nav=document.createElement('div');nav.className='mc-nav';
+ const paineis=['Perfil','Convites','Definições'].map(t=>{const d=document.createElement('div'),b=document.createElement('button');b.type='button';b.textContent=t;nav.append(b);return{d,b};});
+ const mostrar=i=>{contaTab=i;paineis.forEach((p,n)=>{p.d.hidden=n!==i;p.b.classList.toggle('on',n===i);});};paineis.forEach((p,i)=>p.b.onclick=()=>mostrar(i));
+ const inicio=c.querySelector('#photo');let onde=0;
+ let n=inicio.nextElementSibling;const resto=[];while(n){resto.push(n);n=n.nextElementSibling;}
+ resto.forEach(x=>{if(x.matches('h2.group')){const t=x.textContent;onde=/Convites/.test(t)?1:/Segurança|Informações|acesso/.test(t)?2:0;x.remove();return;}paineis[onde].d.append(x);});
+ inicio.after(nav,...paineis.map(p=>p.d));mostrar(contaTab);
+}
 function account(c){
  const nome=displayName||user.user_metadata?.full_name||'';
  const desde=new Date(entitlement?.created_at||user.created_at||Date.now()).toLocaleDateString('pt-PT');
  c.innerHTML=`<header class="me">${avatar&&avatarDe===user.id?`<img class="avatar" src="${avatar}" alt="A tua foto">`:`<span class="avatar" aria-hidden="true">${esc((nome||user.email||'C').trim().charAt(0).toUpperCase())}</span>`}<div><h1>${esc(nome||'Cria')}</h1><span id="titulo-mestre"></span><p>${esc(user.email||'')}</p><small>Na Jornada desde ${desde}</small></div></header>
- <form id="photo" class="foto-form"><label class="xbtn">Trocar fotografia<input name="foto" type="file" accept="image/*" class="sr-file"></label>${avatar?'<button class="xbtn fraco" type="button" id="nophoto">Remover</button>':''}<p class="notice" role="status" hidden></p></form>
+ <div id="photo" hidden></div>
  <h2 class="group">O meu progresso</h2>
  <div class="convite" id="progresso"><p>A carregar…</p></div>
- <label class="partilha-amigos"><input type="checkbox" id="ver-amigos"><span>Os meus amigos podem ver a minha foto e o meu progresso</span></label>
- <h2 class="group">Perfil</h2>
- ${fold('Mudar o nome','Como queres que te chamemos',`<form id="rename"><label class="field"><span>Nome</span><input name="nome" required minlength="2" maxlength="40" value="${esc(nome)}" autocomplete="nickname"></label><button class="action primary">Guardar nome</button><p class="notice" role="status" hidden></p></form>`)}
- ${fold('Mudar o e-mail','Pedido feito à equipa',`<p>O teu e-mail está ligado à compra, por isso a mudança é feita por nós.</p><button class="action" type="button" data-help="Mudar o e-mail da minha conta">Pedir mudança</button>`)}
  <div id="respostas"></div>
  <h2 class="group">Convites e descontos</h2>
  <div class="convite" id="partilha"><p>A carregar…</p></div>
+ <h2 class="group">Segurança</h2><div id="seg-aparelhos"></div>
+ <h2 class="group">Informações adicionais: conversas</h2><button type="button" class="action conversas-abrir" aria-label="Conversas privadas: abrir, importar e exportar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM9 9v4M9 13l-2-2m2 2 2-2M15 13V9m0 0-2 2m2-2 2 2"/></svg> Conversas</button>
  <h2 class="group">Segurança</h2>
  ${fold('Mudar a palavra-passe','Pede a palavra-passe actual',`<form id="password"><label class="field"><span>Palavra-passe actual</span><input name="current" type="password" required autocomplete="current-password"></label><label class="field"><span>Nova palavra-passe (mínimo 8)</span><input name="password" type="password" minlength="8" required autocomplete="new-password"></label><label class="field"><span>Repete a nova</span><input name="again" type="password" minlength="8" required autocomplete="new-password"></label><button class="action primary">Guardar</button><p class="notice" role="status" hidden></p></form>`)}
  ${fold('Sessões','Sair em todos os dispositivos',`<p>Usa isto se entraste num telefone ou computador que não é teu.</p><button class="action" type="button" id="out-all">Terminar todas as sessões</button>`)}
@@ -247,38 +391,27 @@ function account(c){
  ${fold('Detalhes do acesso','Estado e origem',`<div class="account-details"><div><span>Estado</span><strong>${entitlement?'Activo':'Pré-visualização'}</strong></div><div><span>Origem</span><strong>${esc(ORIGEM[entitlement?.source]||'—')}</strong></div></div>`)}
  ${fold('Ajuda e privacidade','Reclamações, termos e os teus dados',`<div class="opt-actions"><button class="action" type="button" data-help="">Falar com a equipa</button><button class="action" type="button" id="terms">Termos e serviços</button><button class="action" type="button" data-help="Apagar a minha conta e os meus dados">Pedir para apagar os meus dados</button></div>`)}
  <p class="cancel-line"><button class="link" type="button" id="cancel">Cancelar assinatura</button></p>`;
+ arrumarConta(c);umPerfil(c);
  const say=(form,text)=>{const n=form.querySelector('.notice');n.hidden=false;n.textContent=text;};
  c.querySelectorAll('[data-help]').forEach(b=>b.onclick=()=>{supportSubject=b.dataset.help;section='ajuda';render();window.scrollTo(0,0);});
  c.querySelector('#terms').onclick=e=>{e.stopPropagation();document.querySelector('body > button[data-terms-open]')?.click();};
  c.querySelector('#cancel').onclick=farewellView;
- const fform=c.querySelector('#photo'),finput=fform.elements.foto;
- const eu=c.querySelector('header.me .avatar');if(eu){eu.style.cursor='pointer';eu.title='Trocar fotografia';eu.onclick=()=>finput.click();}
- fform.onsubmit=e=>e.preventDefault();
- finput.onchange=async()=>{const file=finput.files[0];if(!file)return;
-  try{const blob=await window.XiriConta.ajustar(file);say(fform,'A guardar a tua fotografia…');const {error}=await sb.storage.from('avatars').upload(user.id+'/foto.jpg',blob,{contentType:'image/jpeg',upsert:true});if(error)throw error;await loadAvatar();render();}
-  catch(err){finput.value='';if(err.message==='cancelado')return;console.error(err);say(fform,'Não foi possível guardar a foto. Experimenta uma imagem JPG ou PNG.');}};
- const semFoto=c.querySelector('#nophoto');if(semFoto)semFoto.onclick=async()=>{const {error}=await sb.storage.from('avatars').remove([user.id+'/foto.jpg']);if(error)return say(fform,'Não foi possível remover a foto.');URL.revokeObjectURL(avatar);avatar='';render();};
+ const eu=c.querySelector('header.me .avatar');if(eu){eu.style.cursor='pointer';eu.title='Editar o perfil';eu.onclick=editarPerfil;}
  window.XiriSocial.progresso(c.querySelector('#progresso'),{sb,user,capitulos:chapters});
- const ver=c.querySelector('#ver-amigos');sb.from('social').select('partilha').eq('user_id',user.id).maybeSingle().then(({data:x})=>{ver.checked=!!x?.partilha;});
- ver.onchange=()=>sb.from('social').upsert({user_id:user.id,nome:(displayName||'').split(' ')[0],partilha:ver.checked});
- c.querySelector('#rename').onsubmit=async e=>{e.preventDefault();const form=e.target,b=form.querySelector('button');b.disabled=true;say(form,'A guardar o teu nome…');
-  const {data,error}=await sb.rpc('mudar_nome',{p_nome:form.elements.nome.value});b.disabled=false;
-  if(error){const m=error.message||'';return say(form,/nome_ofensivo/.test(m)?'Esse nome não pode ser usado. Escolhe outro.':/nome_caracteres/.test(m)?'Usa só letras, espaços, hífen ou apóstrofo.':/nome_tamanho/.test(m)?'O nome precisa de 2 a 40 letras.':'Não foi possível mudar o nome agora. Fala com a equipa.');}
-  displayName=data;await sb.from('social').upsert({user_id:user.id,nome:data.split(' ')[0],partilha:c.querySelector('#ver-amigos').checked});render();};
  c.querySelector('#password').onsubmit=async e=>{e.preventDefault();const form=e.target,f=new FormData(form),password=f.get('password'),b=form.querySelector('button');
   if(password!==f.get('again'))return say(form,'As palavras-passe novas não coincidem.');
   b.disabled=true;say(form,'A confirmar e a guardar…');await sb.rpc('libertar_sessao');
   const check=await sb.auth.signInWithPassword({email:user.email,password:f.get('current')});
   if(check.error){b.disabled=false;await sessaoUnica();return say(form,'A palavra-passe actual está errada.');}
   const {error}=await sb.auth.updateUser({password,data:{password_set:true}});b.disabled=false;if(!error)form.reset();await sessaoUnica();say(form,error?'Não foi possível alterar a palavra-passe.':'Palavra-passe actualizada.');};
- sb.rpc('sou_cria').then(({data:k})=>{const el=c.querySelector('#partilha'),tm=c.querySelector('#titulo-mestre');if(!k||!el)return;const h=document.createElement('div');h.className='mestre';h.innerHTML=''+window.XiriLupa('')+'<strong>Mestre da Jornada</strong>';const sh=document.createElement('button');sh.type='button';sh.className='xbtn fraco';sh.textContent='Partilhar título';sh.onclick=()=>navigator.share?.({text:'Sou Mestre da Jornada em A Jornada do Criador'}).catch(()=>{});h.append(sh);tm.append(h);if(k.cupao){const t=document.createElement('p');t.textContent='Cupão de Mestre ('+k.cupao.percentagem+'%): '+k.cupao.codigo;h.after(t);}});
+ sb.rpc('sou_cria').then(({data:k})=>{const el=c.querySelector('#partilha'),tm=c.querySelector('#titulo-mestre');if(!k||!el)return;const h=document.createElement('div');h.className='mestre';h.innerHTML=''+window.XiriLupa('')+'<strong>Mestre da Jornada</strong>';tm.append(h);if(k.cupao){const t=document.createElement('p');t.textContent='Cupão de Mestre ('+k.cupao.percentagem+'%): '+k.cupao.codigo;h.after(t);}});
 sb.from('journey_support_requests').select('id,subject,resposta,respondido_em').not('resposta','is',null).order('respondido_em',{ascending:false}).limit(10).then(({data:l})=>{const el=c.querySelector('#respostas');if(!el||!l||!l.length)return;let visto='';try{visto=localStorage.getItem('resp-visto')||'';}catch{}
 el.innerHTML='<h2 class="group">Mensagens da equipa</h2>';l.forEach(x=>{const d=document.createElement('div');d.className='convite';d.style.marginBottom='10px';const i=document.createElement('img');i.src='../assets/images/xirimbimbi-retrato.jpg';i.alt='Xirimbimbi';i.style.cssText='width:44px;height:44px;border-radius:50%;object-fit:cover;float:left;margin-right:12px';const t=document.createElement('strong');t.textContent=(x.respondido_em>visto?'Nova resposta: ':'')+x.subject;const p=document.createElement('p');p.textContent=x.resposta;d.append(i,t,p);el.append(d);});
 try{localStorage.setItem('resp-visto',l[0].respondido_em||'');}catch{}});
 Promise.all([sb.rpc('meu_desconto'),sb.rpc('ja_usei_codigo')]).then(([{data:d,error},usado])=>{const el=c.querySelector('#partilha');if(!el)return;if(error||!d||!d.pin){el.textContent='Os convites ainda não estão disponíveis.';return;}
 window.XiriConta.convites(el,{...d,user_id:user.id},{sb,aoMudar:()=>{},temCodigo:usado.error?undefined:usado.data});
 sb.rpc('meu_natal').then(({data:k})=>{if(k){const p=document.createElement('p');p.textContent='O teu cupão de Natal ('+k.percentagem+'%): '+k.codigo;el.append(p);}});});
-actividade(c.querySelector('#out-all'));
+actividade(c.querySelector('#seg-aparelhos'));
 window.XiriConta.notificacoes(c.querySelector('#avisos-conta'),{sb,user}).catch(e=>console.error(e));
 c.querySelector('#out-all').onclick=async()=>{loading('A fechar as tuas sessões…');await sb.rpc('libertar_sessao',{p_todas:true});await sb.auth.signOut({scope:'global'});authView();};
 }
@@ -331,7 +464,7 @@ async function init(){
  const hp=new URLSearchParams(location.hash.replace(/^#/,'')),flow=hp.get('type'),linkErr=hp.get('error_description')||hp.get('error');
  needsPassword=flow==='invite'||flow==='recovery';
  sb=window.XiriSB=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{auth:{storage:window.sessionStorage}});
- sb.auth.onAuthStateChange((event,session)=>{if(!session){user=null;if(!emCodigo)authView();return;}if(event==='PASSWORD_RECOVERY'){needsPassword=true;setPasswordView();}});
+ sb.auth.onAuthStateChange((event,session)=>{if(!session){const tinha=!!user;user=null;if(!emCodigo)authView(tinha?'A tua sessão terminou. Entra outra vez para continuar.':'');return;}if(event==='PASSWORD_RECOVERY'){needsPassword=true;setPasswordView();}});
  if(linkErr){history.replaceState(null,'',location.pathname);expiredView();return;}
  try{const {data:{session}}=await sb.auth.getSession();if(session&&!needsPassword)loading('A abrir a tua Jornada, cria…');if(session&&needsPassword){history.replaceState(null,'',location.pathname);setPasswordView();}else if(session)await bootSession();else authView();}catch(e){console.error(e);authView('Não foi possível carregar a área reservada. Verifica a configuração e as permissões da base de dados.');}
 }
