@@ -581,3 +581,5 @@ body{overflow-x:clip}
 .chip.chip-top{font-size:.64rem;letter-spacing:.14em;padding:.48rem .8rem;border-radius:3px;margin:0 0 1rem}
 @media(max-width:800px){.book-feature{grid-template-columns:minmax(112px,34%) minmax(0,1fr);gap:1.1rem;padding:1rem;border-radius:18px}.book-feature-cover{max-width:none}.book-feature-copy h3{font-size:1.45rem}.book-feature-synopsis{font-size:.82rem;line-height:1.65}.book-feature-actions{align-items:flex-start;gap:.65rem}.book-feature-actions .btn{font-size:.64rem;padding:.8rem .9rem}.book-feature-note{flex-basis:100%}}
 @media(max-width:480px){.book-feature{grid-template-columns:1fr;gap:1.2rem}.book-feature-cover{width:min(58%,210px);margin:0 auto}.book-feature-copy h3{font-size:1.55rem}.book-feature-synopsis{font-size:.88rem}.book-feature-actions .btn{width:100%}}
+
+.notice.enviada{background:#38251f;color:#f7f4ef;border:1px solid #e7bd48;border-left:6px solid #e7bd48;border-radius:14px;padding:14px 16px}

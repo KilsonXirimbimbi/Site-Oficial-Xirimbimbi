@@ -22,3 +22,4 @@ window.SITE_CONFIG = {
   JUDAS_COVER_URL: '/assets/images/judas-capa.jpg?v=10.1',        // capa na janela da sinopse. Ex.: '/assets/images/capa-judas.jpg'
   JUDAS_ANGOLA_FORM_ENDPOINT: ''
 };
+window.XIRI_TURNSTILE_SITE_KEY = ''; // chave pública do Turnstile (Cloudflare). Vazia = sem verificação.

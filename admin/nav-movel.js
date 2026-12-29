@@ -66,7 +66,7 @@
     if (!barra || !movel.matches) return;
     const y = scrollY, marca = q('.top .brand'), aba = q('#sub [data-tab].on');
     if (Math.abs(y - antes) > 6) { barra.classList.toggle('min', y > antes && y > 80); antes = y; fechar(); }
-    if (marca) { const t = y > 70 && aba ? aba.firstChild.textContent : 'XIRIMBIMBI'; if (marca.textContent !== t) marca.textContent = t; }
+    if (marca) { const t = y > 70 && aba ? aba.firstChild.textContent : 'XIRIMBIMBI'; if (marca.textContent !== t) marca.textContent = t; marca.classList.toggle('nm-titulo', t !== 'XIRIMBIMBI'); }
   }, { passive: true });
   addEventListener('pointerdown', e => { if (!e.target.closest('.nm, .nm-menu')) fechar(); });
 

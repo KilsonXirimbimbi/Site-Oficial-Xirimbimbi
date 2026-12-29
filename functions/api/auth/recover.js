@@ -4,6 +4,14 @@ import { json } from '../../_lib/supabase.js';
 import { sameOrigin, clientKey, rateLimit } from '../../_lib/security.js';
 import { EMAIL_RE, findUserId, generateLink, sendAccessEmail } from '../../_lib/access.js';
 
+// O pedido tem de trazer a conta feita pelo aparelho, com menos de 5 minutos.
+async function provaValida(email, p) {
+  const [t, n] = String(p || '').split('.');
+  if (!/^\d{13}$/.test(t) || !/^\d{1,9}$/.test(n) || Math.abs(Date.now() - t) > 3e5) return false;
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${email}|${t}|${n}`)));
+  return !h[0] && h[1] < 4;
+}
+
 const GENERIC = { ok: true, message: 'Se este e-mail estiver registado, vai receber um código. Veja também o spam.' };
 
 export async function onRequestPost({ request, env }) {
@@ -11,6 +19,7 @@ export async function onRequestPost({ request, env }) {
   let body; try { body = await request.json(); } catch { return json({ ok: false, error: 'pedido_invalido' }, 400); }
   const email = String(body.email || '').trim().toLowerCase();
   if (!EMAIL_RE.test(email) || email.length > 160) return json({ ok: false, error: 'email_invalido' }, 400);
+  if (!(await provaValida(email, body.prova))) return json({ ok: false, error: 'verificacao' }, 403);
   if (!env.RESEND_API_KEY) return json({ ok: false, error: 'email_nao_configurado' }, 503); // não depende da conta: não revela nada
 
   const byIp = await rateLimit(env, await clientKey(request, 'recover-ip'), 6, 900);

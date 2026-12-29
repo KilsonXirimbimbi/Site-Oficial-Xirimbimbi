@@ -17,7 +17,7 @@ export async function email(env, para, assunto, texto, anexo) {
   const bruto = env.RESEND_FROM_EMAIL || env.EMAIL_FROM || env.RESEND_FROM || env.MAIL_FROM || 'apoio@xirimbimbi.com';
   const from = bruto.includes('<') ? bruto : `Xirimbimbi <${bruto}>`;
   try {
-    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [para], html: emailHtml(texto), ...(anexo ? { attachments: [anexo] } : {}), reply_to: env.EMAIL_REPLY_TO || 'contacto@xirimbimbi.com', subject: assunto, text: texto }) });
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [para], html: emailHtml(texto, undefined, assunto), ...(anexo ? { attachments: [anexo] } : {}), reply_to: env.EMAIL_REPLY_TO || 'contacto@xirimbimbi.com', subject: assunto, text: texto }) });
     if (r.ok) return { ok: true };
     const j = await r.json().catch(() => ({}));
     return { ok: false, motivo: `Resend ${r.status}: ${j.message || 'sem detalhe'} (remetente: ${from})` };

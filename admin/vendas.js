@@ -12,8 +12,11 @@ function intervalo(t, r, atras = 0) {
 window.Vendas = async ({ sb, esc, toast }) => {
   const view = document.getElementById('view');
   const [a, b] = intervalo(tipo, ref), [pa, pb] = intervalo(tipo, ref, 1), mes = iso(new Date(a.getFullYear(), a.getMonth(), 1));
-  const todas = [];
+  let todas = [];
   for (let i = 0; ; i += 1000) { const { data, error } = await sb.rpc('vendas', { p_de: iso(pa), p_ate: iso(b) }).range(i, i + 999); if (error) return view.innerHTML = `<h2>Vendas</h2><p>Não foi possível carregar. Confirma que correste o ficheiro v91 no Supabase. (${esc(error.message)})</p>`; todas.push(...data); if (data.length < 1000) break; }
+  // Serviço = o que foi vendido a partir da ficha de um contacto; o resto conta como produto.
+  const servicos = new Set(((await sb.from('contacto_servicos').select('nome')).data || []).map(x => x.nome)), classe = window.vdClasse || 'geral';
+  if (classe !== 'geral') todas = todas.filter(v => servicos.has(v.produto) === (classe === 'servicos'));
   const moedas = [...new Set(['AOA', 'USD', 'EUR', 'BRL', ...todas.map(v => v.moeda)])];
   const nesta = todas.filter(v => v.moeda === moeda), act = nesta.filter(v => v.dia >= iso(a)), ant = nesta.filter(v => v.dia <= iso(pb));
   const soma = l => l.reduce((s, v) => s + Number(v.valor), 0), unid = l => l.reduce((s, v) => s + v.quantidade, 0);
@@ -35,7 +38,9 @@ window.Vendas = async ({ sb, esc, toast }) => {
   const nomes = { dia: 'Diário', semana: 'Semanal', mes: 'Mensal', ano: 'Anual' };
   const opc = (o, s) => Object.entries(o).map(([k, v]) => `<option value="${k}"${k === s ? ' selected' : ''}>${v}</option>`).join('');
   const moedasO = Object.fromEntries(moedas.map(m => [m, m]));
+  Object.assign(view.dataset, { de: iso(a), ate: iso(b), moeda });
   view.innerHTML = `<div class="vd"><h2>Vendas</h2>
+  <div class="vd-classe vd-nao">${[['geral', 'Geral'], ['produtos', 'Produtos'], ['servicos', 'Serviços']].map(([k, t]) => `<button type="button" class="btn ghost" data-classe="${k}" aria-pressed="${k === classe}">${t}</button>`).join('')}</div>
   <div class="bar vd-nao"><select data-t>${opc(nomes, tipo)}</select><input type="date" data-r value="${ref}"><select data-m>${opc(moedasO, moeda)}</select></div>
   <p><b>Relatório ${nomes[tipo].toLowerCase()}</b>, ${a.toLocaleDateString('pt-PT')} a ${b.toLocaleDateString('pt-PT')}, valores em ${moeda}</p>
   <p class="vd-j ${cor}">${juizo}</p>
@@ -55,6 +60,7 @@ window.Vendas = async ({ sb, esc, toast }) => {
   view.dataset.rel = `vendas-${tipo}-${iso(a)}-${moeda}`;
   const fim = ({ error }) => error ? toast(error.message, true) : de();
   q('[data-v]').onsubmit = async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); if (!d.email) delete d.email; fim(await sb.from('vendas_manuais').insert(d)); };
+  view.querySelectorAll('[data-classe]').forEach(b => b.onclick = () => { window.vdClasse = b.dataset.classe; de(); });
   window.MetasProduto?.({ sb, view, esc, toast });
   view.querySelectorAll('[data-cp]').forEach(x => x.onclick = async () => {
     const i = Number(x.dataset.cp), v = act[i], base = o => [o.dia, o.canal, o.produto, o.valor, o.moeda].join('|');

@@ -65,11 +65,18 @@ export async function sendAccessEmail(env, { email, actionLink, code, name, kind
   const t = COPY[kind] || COPY.recovery;
   const hello = name ? `Olá, ${esc(name)}.` : 'Olá, cria!';
   const prazo = env.LINK_VALIDADE || '1 hora';
-  const html = `<!doctype html><html lang="pt"><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat&display=swap" rel="stylesheet"></head><body style="margin:0;background:#2a1700;color:#f7f4ef;font-family:Montserrat,Arial,sans-serif;padding:32px"><div style="max-width:560px;margin:auto;background:#38251f;padding:32px;border-radius:12px"><img src="https://xirimbimbi.com/assets/images/assinatura-branca.png" alt="Xirimbimbi" width="200" style="display:block;max-width:100%;height:auto;margin-bottom:24px"><p style="letter-spacing:4px;font-size:12px;margin:0 0 18px">XIRIMBIMBI</p><h1 style="font-size:26px;margin:0 0 18px">A Jornada do Criador</h1><p>${hello}</p><p>${t.intro()}</p><p style="margin:30px 0"><a href="${esc(actionLink)}" style="background:#e7bd48;color:#261914;text-decoration:none;padding:15px 24px;font-weight:bold;border-radius:999px;display:inline-block">${t.button}</a></p><p style="font-size:13px;opacity:.8">${esc(t.after(prazo))}</p></div></body></html>`;
-  const text = `${name ? 'Olá, ' + name + '.' : 'Olá, cria!'}\n\n${t.intro()}\n\n${t.button}: ${actionLink}\n\n${t.after(prazo)}\nXirimbimbi`;
-  // Com código, o e-mail não leva ligação nenhuma.
-  const corpo = code ? emailHtml(`${name ? 'Olá, ' + name + '.' : 'Olá, cria!'}\n\nO teu código para criar uma nova palavra-passe é:\n\n${code}\n\nDura ${prazo} e só funciona uma vez. Se não foste tu a pedir, ignora este e-mail.`) : html;
-  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [email], subject: code ? 'O teu código Xirimbimbi' : t.subject, html: corpo, text: code ? `O teu código: ${code}\nDura ${prazo} e só funciona uma vez.` : text }) });
+  const ola = name ? 'Olá, ' + name + '.' : 'Olá, cria!';
+  // Cada situação tem o seu assunto e a sua mensagem, com código ou com ligação.
+  const M = {
+    invite: ['Cria a tua palavra-passe', 'O teu acesso está preparado. Falta só criares a tua palavra-passe.', 'Criar palavra-passe'],
+    recovery: ['Redefinir a palavra-passe', 'Pediste para redefinir a tua palavra-passe.', 'Redefinir palavra-passe'],
+    existing: ['O teu acesso à Jornada está activo', 'A Jornada do Criador já está na tua conta. Se não te lembras da palavra-passe, podes criar uma nova.', 'Entrar na Jornada']
+  };
+  const [assunto, intro, rotulo] = M[kind] || M.recovery;
+  const fecho = code ? `O código dura ${prazo} e só funciona uma vez.` : `A ligação dura ${prazo} e só funciona uma vez.`;
+  const text = `${ola}\n\n${intro}\n\n${code ? 'O teu código: ' + code : rotulo + ': ' + actionLink}\n\n${fecho}`;
+  const corpo = code ? emailHtml(`${ola}\n\n${intro}\n\nO teu código:\n\n${code}\n\n${fecho}`, undefined, assunto) : emailHtml(`${ola}\n\n${intro}\n\n${fecho}`, { t: rotulo, url: actionLink }, assunto);
+  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [email], subject: assunto, html: corpo, text }) });
   const data = await readJson(r);
   if (!r.ok) throw new Error('resend_' + r.status + ':' + String((data && (data.message || data.name)) || 'send_failed').slice(0, 160));
   return data;

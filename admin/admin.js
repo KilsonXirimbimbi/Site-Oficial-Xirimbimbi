@@ -30,8 +30,12 @@
     { g: 'A minha conta', items: [['conta', 'Perfil e segurança']] }
   ];
   // Seis áreas; cada uma mostra poucos separadores e o resto fica em "Mais".
-  const AREAS = [['Hoje','alertas agenda',''],['Pessoas','contactos crm clientes acessos','mestres especiais convites crm-jornada crm-livro crm-design crm-criativa'],['Vendas','vendas hotmart enc-jornada produtos','enc-livro cupoes'],['Mensagens','mensagens comentarios envios whatsapp','playbook pb-jornada pb-livro pb-design pb-criativa'],['Conteúdo','estrutura biblioteca mapa conteudo','jornada portfolio'],['Ajustes','conta integracoes','diag historico']].map(([n,a,b]) => ({ n, top: a.split(' ').filter(Boolean), mais: b.split(' ').filter(Boolean) }));
-  const NOMES = { ...Object.fromEntries(NAV.flatMap(g => g.items)), alertas: 'Alertas', visao: 'Números', contactos: 'Todos', crm: 'Por origem', acessos: 'Membros', vendas: 'Vendas', hotmart: 'Hotmart', 'enc-jornada': 'Angola', produtos: 'Preços', mensagens: 'Membros', envios: 'Enviar', conteudo: 'Site', biblioteca: 'Biblioteca', mapa: 'Mapa', jornada: 'Resumo da Jornada', conta: 'Perfil', painel: 'Indicadores' };
+  const AREAS = [['Hoje','alertas agenda',''],['Pessoas','contactos crm clientes acessos','mestres especiais convites crm-jornada crm-livro crm-design crm-criativa'],['Vendas','vendas hotmart enc-jornada produtos','enc-livro cupoes'],['Mensagens','mensagens comentarios envios whatsapp','playbook pb-jornada pb-livro pb-design pb-criativa'],['Conteúdo','estrutura conteudo livro',''],['Ajustes','conta integracoes','diag historico']].map(([n,a,b]) => ({ n, top: a.split(' ').filter(Boolean), mais: b.split(' ').filter(Boolean) }));
+  const NOMES = { ...Object.fromEntries(NAV.flatMap(g => g.items)), alertas: 'Alertas', visao: 'Números', contactos: 'Todos', crm: 'Por origem', acessos: 'Membros', vendas: 'Vendas', hotmart: 'Hotmart', 'enc-jornada': 'Angola', produtos: 'Preços', mensagens: 'Membros', envios: 'Enviar', conteudo: 'Site', livro: 'Livro', biblioteca: 'Biblioteca', mapa: 'Mapa', jornada: 'Resumo da Jornada', conta: 'Perfil', painel: 'Indicadores' };
+  // Conteúdo por área: Jornada, Site e Livro, cada uma com as suas páginas.
+  const CONTEUDO = { estrutura: [['estrutura', 'Capítulos'], ['mapa', 'Mapa'], ['biblioteca', 'Biblioteca'], ['jornada', 'Resumo']], conteudo: [['conteudo', 'Imagens e textos'], ['portfolio', 'Portfólio']] };
+  const separador = t => t === 'serie' ? 'estrutura' : ['visao', 'painel'].includes(t) ? 'vendas' : Object.keys(CONTEUDO).find(k => CONTEUDO[k].some(x => x[0] === t)) || t;
+  NOMES.estrutura = 'Jornada';
   const grupoDe = t => AREAS.findIndex(a => a.top.includes(t) || a.mais.includes(t));
   const ICO = ['M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21c0-5 14-5 14 0M17 4a4 4 0 0 1 0 7m2 4c2 1 3 3 3 6', 'M4 20V10m6 10V4m6 16v-7m4 7H2', 'M4 4h16v12H9l-5 4z', 'M4 5h7v15H4zm9 0h7v15h-7z', 'M4 7h10m4 0h2M4 17h2m4 0h10M16 4v6M8 14v6'];
   let ordKind = 'book';
@@ -42,9 +46,10 @@
   let sb, user, tab = 'painel', tabArg = null;
 
   function toast(m, err) {
-    const t = $('#toast'); t.textContent = m; t.className = 'on' + (err ? ' err' : '');
+    const t = $('#toast'); t.textContent = m.startsWith('Lembrete') ? m : err ? (m.startsWith('Guardado') ? m : 'Não ficou feito. ' + m) : 'Xirimbimbi, ' + m.charAt(0).toLowerCase() + m.slice(1); t.className = 'on' + (err ? ' err' : '');
     clearTimeout(toast.h); toast.h = setTimeout(() => { t.className = ''; }, err ? 6000 : 2800);
   }
+  setTimeout(() => window.Lembretes?.(sb, toast), 3000);
   function friendly(e) {
     const m = (e && (e.message || e.error)) || String(e);
     const vendas = m.match(/REGISTO_COM_VENDAS:(\d+)/);
@@ -186,19 +191,25 @@
     if (t === 'mensagens') { try { localStorage.setItem('visto:apoio', new Date().toISOString()); } catch {} }
     try { localStorage.setItem('visto:' + t, new Date().toISOString()); } catch {}
     const bola = $(`#sub [data-tab="${t}"] .bola`); if (bola) { bola.hidden = true; bola.textContent = ''; if (![...$$('#sub .bola')].some(x => !x.hidden)) { const m = $('#navtoggle .bola'); if (m) m.hidden = true; } }
-    $$('#sub [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === (t === 'serie' ? 'estrutura' : ['visao', 'painel'].includes(t) ? 'vendas' : t)); });
-    const ar = grupoDe(t === 'serie' ? 'estrutura' : ['visao', 'painel'].includes(t) ? 'vendas' : t);
+    $$('#sub [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === separador(t)); });
+    const ar = grupoDe(separador(t));
     $$('#side [data-area]').forEach(b => b.classList.toggle('on', +b.dataset.area === ar));
     $$('#sub [data-g]').forEach(g => { g.hidden = +g.dataset.g !== ar; const x = g.querySelector('select'); x.value = AREAS[g.dataset.g].mais.includes(t) ? t : ''; x.classList.toggle('on', !!x.value); });
     const sd = $('#side'); if (sd) sd.classList.remove('open');
     const v = $('#view'); v.innerHTML = '<p class="muted">A carregar…</p>';
+    $('#cabas')?.remove();
+    const partes = CONTEUDO[separador(t)];
+    if (partes) {
+      v.insertAdjacentHTML('beforebegin', `<div class="bar chips" id="cabas">${partes.map(([k, n]) => `<button class="btn" type="button" data-c="${k}" aria-pressed="${k === t || (k === 'estrutura' && t === 'serie')}">${n}</button>`).join('')}</div>`);
+      $$('#cabas [data-c]').forEach(b => b.onclick = () => go(b.dataset.c));
+    }
     // Uma só página de vendas, com três separadores.
     $('#vabas')?.remove();
     if (['vendas', 'visao', 'painel'].includes(t)) {
       v.insertAdjacentHTML('beforebegin', `<div class="bar chips" id="vabas">${[['vendas', 'Vendas'], ['visao', 'Gráficos'], ['painel', 'Indicadores']].map(([k, n]) => `<button class="btn" type="button" data-v="${k}" aria-pressed="${k === t}">${n}</button>`).join('')}</div>`);
       $$('#vabas [data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
     }
-    const fn = { conta: viewConta, alertas: viewAlertas, clientes: viewClientes, cupoes: async () => { $('#view').innerHTML = '<h2>Cupões</h2><div id="cupoes-corpo"></div>'; await desenharCupoes($('#cupoes-corpo')); }, vendas: () => window.Vendas({ sb, esc, toast }), visao: async () => { await window.Visao({ sb, $, $$, esc, run })(); }, painel: viewPainel, comentarios: viewComentarios, contactos: viewContactos, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: () => viewMapa(arg), diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, crm: () => viewCrm(arg), mensagens: viewMensagens, mestres: viewMestres, envios: () => viewEnvios(arg), whatsapp: () => viewWhatsApp(arg), 'crm-livro': () => viewCrmProduto('Judas Tem Depressão', /livro|book|judas/i), 'crm-jornada': viewLeads, agenda: viewAgenda, integracoes: viewIntegracoes, especiais: () => viewEspeciais(arg), conteudo: () => viewConteudo(arg), playbook: () => viewPlaybook(), 'pb-jornada': () => viewPlaybook(/jornada|s[eé]rie/i, 'da Jornada', 'Jornada do Criador'), 'pb-livro': () => viewPlaybook(/livro|judas/i, 'do livro', 'Livro'), 'pb-design': () => viewPlaybook(/design/i, 'de design', 'Design'), 'pb-criativa': () => viewPlaybook(/criativa/i, 'de direcção criativa', 'Direcção criativa'), 'crm-design': () => viewCrmProduto('Design', /design/i), 'crm-criativa': () => viewCrmProduto('Direcção criativa', /criativa/i), jornada: viewJornada, convites: viewConvites, historico: viewHistorico, seguranca: viewConta }[t];
+    const fn = { livro: () => viewConteudo('literatura', PAGINAS_LIVRO), conta: viewConta, alertas: viewAlertas, clientes: viewClientes, cupoes: async () => { $('#view').innerHTML = '<h2>Cupões</h2><div id="cupoes-corpo"></div>'; await desenharCupoes($('#cupoes-corpo')); }, vendas: () => window.Vendas({ sb, esc, toast }), visao: async () => { await window.Visao({ sb, $, $$, esc, run })(); }, painel: viewPainel, comentarios: viewComentarios, contactos: viewContactos, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: () => viewMapa(arg), diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, crm: () => viewCrm(arg), mensagens: viewMensagens, mestres: viewMestres, envios: () => viewEnvios(arg), whatsapp: () => viewWhatsApp(arg), 'crm-livro': () => viewCrmProduto('Judas Tem Depressão', /livro|book|judas/i), 'crm-jornada': viewLeads, agenda: viewAgenda, integracoes: viewIntegracoes, especiais: () => viewEspeciais(arg), conteudo: () => viewConteudo(arg), playbook: () => viewPlaybook(), 'pb-jornada': () => viewPlaybook(/jornada|s[eé]rie/i, 'da Jornada', 'Jornada do Criador'), 'pb-livro': () => viewPlaybook(/livro|judas/i, 'do livro', 'Livro'), 'pb-design': () => viewPlaybook(/design/i, 'de design', 'Design'), 'pb-criativa': () => viewPlaybook(/criativa/i, 'de direcção criativa', 'Direcção criativa'), 'crm-design': () => viewCrmProduto('Design', /design/i), 'crm-criativa': () => viewCrmProduto('Direcção criativa', /criativa/i), jornada: viewJornada, convites: viewConvites, historico: viewHistorico, seguranca: viewConta }[t];
     run(fn);
   }
 
@@ -333,6 +344,8 @@
     dados.open = true; dados.querySelector('summary').hidden = true;
     p[2].d.append(dados, gerir, apagar);
     if (!alvo) { $('#ab-com').click(); raiz.closest('[class*=modal]')?.scrollTo(0, 0); }
+    conv.scrollTop = conv.scrollHeight;
+    com.querySelector('h3')?.remove();
     $('#ab-com').addEventListener('click', () => p[0].b.click());
     await servicos(c, caixa);
   }
@@ -385,12 +398,12 @@
     openModal(`<h2>${esc(c.name || c.email || 'Contacto')}</h2><p class="muted">${esc([c.phone, c.email].filter(Boolean).join(' · ') || 'Sem telefone nem e-mail')}</p>
       <p class="fx-selos">${mestre ? `<span>${cria ? 'Mestre' : 'Mestre por confirmar'}</span>` : ''}<span>${conta ? 'Tem conta' : 'Sem conta'}</span>${especial ? '<span>Especial</span>' : ''}${jornada ? '<span>A Jornada activa</span>' : ''}</p>
       <details class="panel"><summary>Dados do contacto</summary>${[['E-mail', c.email], ['Telefone', c.phone], ['Entrada', dt(c.created_at)], ['Origem', c.origin], ['Membro especial desde', especial && dt(especial.desde)], ['Consentimento comercial', c.consent_marketing ? 'Registado' : 'Sem registo']].filter(x => x[1]).map(([k, v]) => `<p><b>${k}:</b> ${esc(v)}</p>`).join('')}<label>Estado<select id="est">${opts(CONTACT_ST, c.status)}</select></label></details>
-      <div class="ficha-acoes"><button type="button" class="btn btn-wa" id="ab-com">WhatsApp</button>${window.XiriNumero(c.phone) ? `<a class="btn ghost" href="tel:+${window.XiriNumero(c.phone)}">Ligar</a>` : ''}${c.email ? `<a class="btn ghost" href="mailto:${esc(c.email)}">E-mail</a>` : ''}<button type="button" class="btn ghost" id="ab-fu">Follow-up</button></div>
+      <div class="ficha-acoes"><button type="button" class="btn" id="ab-com">Mensagem</button><button type="button" class="btn ghost" id="ab-fu">Follow-up</button><button type="button" class="btn ghost" id="ab-ed">Editar</button></div>
       <div id="s-fu" hidden><h3>Follow-up</h3><form id="fu" class="panel"><div class="grid2"><label>Data<input type="date" name="dia" required></label><label>Hora<input type="time" name="hora" value="10:00" required></label></div><label>Nota<textarea name="nota" rows="2" maxlength="1000"></textarea></label><button class="btn">Guardar</button> <span id="fu-e" role="status"></span></form></div>
       <div id="s-com" hidden><h3>Mensagem</h3>${conta ? '<p><button type="button" class="btn ghost" id="msg-area">Mensagem na área de membros</button></p>' : ''}<div id="cm-ficha"></div></div>
       ${definicoes}
       ${ords.length ? `<h3>Encomendas</h3>${ords.map(o => `<p>${esc(o.ref)} · ${esc((o.products || {}).name)} · ${kz(o.amount_kz)}</p>`).join('')}` : ''}
-      <h3>Conversa</h3><div class="bar">${['', ...new Set(conversa.map(i => i.channel))].map(k => `<button type="button" class="btn ghost" data-canal="${esc(k)}">${esc(k ? label(CHANNELS, k) : 'Tudo')}</button>`).join('')}</div><div class="conv">${conversa.map(i => `<p data-c="${esc(i.channel)}" class="${i.direction === 'saida' ? 'eu' : ''}">${esc(i.body).replace(/\n/g, '<br>')}<small>${dt(i.created_at)} · ${esc(label(CHANNELS, i.channel))}</small></p>`).join('') || '<p>Sem mensagens.</p>'}</div>
+      <h3>Conversa</h3><div class="bar">${['', ...new Set(conversa.map(i => i.channel))].map(k => `<button type="button" class="btn ghost" data-canal="${esc(k)}">${esc(k ? label(CHANNELS, k) : 'Tudo')}</button>`).join('')}</div><div class="conv">${conversa.map(i => `<p data-c="${esc(i.channel)}" class="${i.direction === 'saida' ? 'eu' : ''}">${esc(i.body).replace(/\n/g, '<br>')}<small>${dt(i.created_at)} · ${esc(label(CHANNELS, i.channel))}</small></p>`).join('') || '<p class="vazio">Sem mensagens.</p>'}</div>
       <details><summary>Editar e gerir</summary><form id="f">${contactFormHtml(c)}<button class="btn" type="submit">Guardar alterações</button></form><p><button type="button" class="btn ghost" id="mestre">${cria ? 'Retirar de Mestre da Jornada' : 'Tornar Mestre da Jornada'}</button>${etiqueta && !cria ? ' <button type="button" class="btn ghost" id="sem-etiqueta">Retirar etiqueta de Mestre</button>' : ''} <button type="button" class="btn ghost" id="especial">${especial ? 'Retirar dos Membros especiais' : 'Adicionar aos Membros especiais'}</button> <button type="button" class="btn ghost" id="neword">Nova encomenda</button></p></details>
       <div class="apagar"><button type="button" class="link-apagar" id="apagar">Apagar registo</button><div id="apagar-c" class="panel warn" hidden>
         <p><b>Apagar o registo de ${esc(c.name || c.email || c.phone || 'esta pessoa')}?</b></p>
@@ -405,6 +418,8 @@
       if (qual === 'com' && !$('#cm-ficha').children.length) await compor([id], '', $('#cm-ficha'), { especial: !!especial });
       s.scrollIntoView({ block: 'nearest' });
     };
+    const bm = $('#mestre'); if (bm) { bm.textContent = cria ? 'Retirar Mestre' : 'Mestre'; $('.ficha-acoes').append(bm); }
+    $('#ab-ed').onclick = () => { const d = $('#f').closest('details'); d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
     $('#ab-fu').onclick = () => run(() => abrir('fu'));
     $('#ab-com').onclick = () => run(() => abrir('com'));
     if (conta) $('#msg-area').onclick = () => comGrupo(() => window.XiriGrupo.abrir(sb, () => run(recarregar), [conta.user_id]));
@@ -996,18 +1011,19 @@
     }); }));
   }
 
-  async function viewConteudo(pagina = '') {
+  const PAGINAS_SITE = [['', 'Início'], ['design', 'Design'], ['direccao-criativa', 'Direcção criativa'], ['jornada-do-criador', 'Jornada do Criador'], ['sobre', 'Sobre']];
+  const PAGINAS_LIVRO = [['literatura', 'Literatura'], ['literatura/judas-tem-depressao', 'Judas Tem Depressão']];
+  async function viewConteudo(pagina = '', paginas = PAGINAS_SITE) {
     const doc = new DOMParser().parseFromString(await (await fetch('../' + (pagina ? pagina + '/' : '') + 'index.html', { cache: 'no-store' })).text(), 'text/html');
     const rows = await q(sb.from('site_conteudo').select('*').eq('pagina', pagina));
     const itens = [...new Map([...doc.querySelectorAll('img[src]')].map(i => ['img', i.getAttribute('src')]).concat([...doc.querySelectorAll('h1,h2,h3,p')].filter(t => !t.children.length && t.textContent.trim()).map(t => ['texto', t.textContent.trim()])).map(x => [x.join('|'), x])).values()];
-    const paginas = [['', 'Início'], ['design', 'Design'], ['direccao-criativa', 'Direcção criativa'], ['literatura', 'Literatura'], ['jornada-do-criador', 'Jornada do Criador']];
-    $('#view').innerHTML = '<h2>Imagens e textos</h2><p class="muted small">Escolhe a página. A imagem grava assim que a escolhes. ↶ volta à versão anterior.</p><label>Página<select id="pg">' + paginas.map(([v, n]) => `<option value="${v}" ${v === pagina ? 'selected' : ''}>${n}</option>`).join('') + '</select></label>' + itens.map(([tipo, o], n) => { const r = rows.find(x => x.tipo === tipo && x.original === o); const atual = r ? r.novo : o; return `<form class="panel" data-n="${n}" style="width:100%">${tipo === 'img' ? `<img src="${esc(/^https?:/.test(atual) ? atual : '../' + atual.replace(/^(\.\.\/|\/)+/, ''))}" alt="" style="width:100%;max-height:320px;object-fit:contain"><label>Trocar imagem<input type="file" name="f" accept="image/jpeg,image/png,image/webp"></label>` : `<label>Texto<textarea name="t" rows="3" required>${esc(atual)}</textarea></label><button class="btn" type="submit">Guardar</button> `}${r ? '<button class="btn" type="button" data-recuar>↶ Recuar</button>' : ''}</form>`; }).join('');
-    $('#pg').addEventListener('change', e => run(() => viewConteudo(e.target.value)));
+    $('#view').innerHTML = '<h2>Imagens e textos</h2><p class="muted small">Escolhe a página. A imagem grava assim que a escolhes. Recuar volta à versão anterior.</p><label>Página<select id="pg">' + paginas.map(([v, n]) => `<option value="${v}" ${v === pagina ? 'selected' : ''}>${n}</option>`).join('') + '</select></label>' + itens.map(([tipo, o], n) => { const r = rows.find(x => x.tipo === tipo && x.original === o); const atual = r ? r.novo : o; return `<form class="panel" data-n="${n}" style="width:100%">${tipo === 'img' ? `<img src="${esc(/^https?:/.test(atual) ? atual : '../' + atual.replace(/^(\.\.\/|\/)+/, ''))}" alt="" style="width:100%;max-height:320px;object-fit:contain"><label>Trocar imagem<input type="file" name="f" accept="image/jpeg,image/png,image/webp"></label>` : `<label>Texto<textarea name="t" rows="3" required>${esc(atual)}</textarea></label><button class="btn" type="submit">Guardar</button> `}${r ? '<button class="btn" type="button" data-recuar>Recuar</button>' : ''}</form>`; }).join('');
+    $('#pg').addEventListener('change', e => run(() => viewConteudo(e.target.value, paginas)));
     document.querySelectorAll('form[data-n]').forEach(f => { const [tipo, original] = itens[f.dataset.n]; const r = rows.find(x => x.tipo === tipo && x.original === original);
-      const gravar = async novo => { await q(sb.from('site_conteudo').upsert({ pagina, tipo, original, novo, anterior: r ? r.novo : null })); toast('Guardado.'); await viewConteudo(pagina); };
+      const gravar = async novo => { await q(sb.from('site_conteudo').upsert({ pagina, tipo, original, novo, anterior: r ? r.novo : null })); toast('Guardado.'); await viewConteudo(pagina, paginas); };
       f.onsubmit = e => { e.preventDefault(); if (tipo === 'texto') run(() => gravar(val(f, 't'))); };
       f.querySelector('[type=file]')?.addEventListener('change', e => run(async () => { const file = e.target.files[0], path = 'site/' + Date.now() + '.' + file.type.split('/')[1]; const { error } = await sb.storage.from('site-media').upload(path, file); if (error) throw error; await gravar(sb.storage.from('site-media').getPublicUrl(path).data.publicUrl); }));
-      f.querySelector('[data-recuar]')?.addEventListener('click', () => run(async () => { const k = { pagina, tipo, original }; if (r.anterior) await q(sb.from('site_conteudo').update({ novo: r.anterior, anterior: null }).match(k)); else await q(sb.from('site_conteudo').delete().match(k)); await viewConteudo(pagina); }));
+      f.querySelector('[data-recuar]')?.addEventListener('click', () => run(async () => { const k = { pagina, tipo, original }; if (r.anterior) await q(sb.from('site_conteudo').update({ novo: r.anterior, anterior: null }).match(k)); else await q(sb.from('site_conteudo').delete().match(k)); await viewConteudo(pagina, paginas); }));
     });
   }
 
@@ -1084,7 +1100,7 @@
       ['Receber', receber.map(x => [x.contact_id, nome(falta(x.contact_id)), `${x.valor - x.pago} ${x.moeda} · ${x.nome}`])],
       ['Clientes', activos.map(x => [x.contact_id, x.nome || x.email, `${x.compras} compra(s)`])]
     ];
-    $('#view').innerHTML = `<div class="hj-topo"><h2>Hoje</h2><button type="button" class="btn ghost" id="al-p">${semana ? 'Semana' : 'Hoje'} ⇄</button></div><div class="hj-cartoes">${grupos.map(([t, l], i) => `<button type="button" data-g="${i}"><b>${l.length}</b>${t}</button>`).join('')}</div><div id="hj-lista"></div>`;
+    $('#view').innerHTML = `<div class="hj-topo"><h2>Hoje</h2><button type="button" class="btn ghost" id="al-p">${semana ? 'Semana' : 'Hoje'}</button></div><div class="hj-cartoes">${grupos.map(([t, l], i) => `<button type="button" data-g="${i}"><b>${l.length}</b>${t}</button>`).join('')}</div><div id="hj-lista"></div>`;
     const mostrar = i => {
       $$('.hj-cartoes button').forEach(b => b.classList.toggle('on', +b.dataset.g === i));
       $('#hj-lista').innerHTML = grupos[i][1].slice(0, max).map(([id, n, d]) => { const tel = window.XiriNumero(falta(id).phone); return `<div class="hj-linha"><button type="button" data-al="${esc(id || '')}"><b>${esc(n)}</b><small>${esc(d)}</small></button>${tel ? `<a href="https://wa.me/${tel}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(n)}"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></a>` : ''}</div>`; }).join('') || '<p class="muted">Nada pendente.</p>';
@@ -1149,7 +1165,7 @@
     $('#view').innerHTML = `<h2>Mestres da Jornada</h2><p class="muted small">${pessoas.length} pessoa(s). Compraram a Jornada com o cupão dos Mestres ou foram atribuídas à mão.</p>
       ${config === null ? '<div class="panel warn">Falta correr database/v69.sql no Supabase: a entrada automática ainda não funciona.</div>' : `<p class="small">Entrada automática: <b>${codigo ? 'ligada, cupão ' + esc(codigo) : 'desligada (sem cupão definido)'}</b> · <button type="button" class="link-apagar" id="cfg-cupao">Alterar</button></p>`}
       <details class="panel"><summary>Adicionar Mestre</summary><form id="add"><p class="muted small">Para quem já tem conta e comprou sem o cupão. Não envia nada.</p><label>E-mail da conta<input name="email" type="email" required></label><button class="btn">Adicionar</button></form></details>
-      <div class="panel"><b>Mensagens para Membros especiais</b><p class="muted small">Ao abrir a ficha de um membro especial, aparecem primeiro, com ★. Usa {nome} para o primeiro nome.</p><button type="button" class="btn" id="msg-esp">Criar e editar mensagens</button></div>
+      <div class="panel"><b>Mensagens para Membros especiais</b><p class="muted small">Ao abrir a ficha de um membro especial, aparecem primeiro, marcados como Especial. Usa {nome} para o primeiro nome.</p><button type="button" class="btn" id="msg-esp">Criar e editar mensagens</button></div>
       <div id="lm-caixa"></div>`;
     $('#msg-esp').onclick = () => run(() => viewPlaybook(/^WhatsApp · Membros especiais$/, 'dos Membros especiais', CAT_ESP));
     listaMembros($('#lm-caixa'), pessoas, 'Ainda não há Mestres.');
@@ -1291,8 +1307,8 @@
       <div id="ev-rever"></div><div id="ev-res"></div><div class="panel"><h3 style="margin-top:0">Histórico</h3><div id="ev-hist"></div></div>`;
     const f = $('#ev-form');
     const barra = $('#ev-fonte').parentNode, filtros = dobra('Filtros', [...barra.querySelectorAll('select')].filter(x => x.id !== 'ev-fonte')); barra.after(filtros);
-    const api = el(f, 'modelo').closest('.grid2'); api.before(dobra('WhatsApp fora das 24 horas', [api]));
-    const hist = $('#ev-hist').parentNode; hist.querySelector('h3').remove(); hist.before(dobra('Histórico', [hist]));
+    const api = el(f, 'modelo').closest('.grid2'); const m1 = document.createComment(''); api.before(m1); m1.replaceWith(dobra('WhatsApp fora das 24 horas', [api]));
+    const hist = $('#ev-hist').parentNode; hist.querySelector('h3').remove(); const m2 = document.createComment(''); hist.before(m2); m2.replaceWith(dobra('Histórico', [hist]));
     if (pre && pre.canal) { el(f, 'c_email').checked = pre.canal === 'email'; el(f, 'c_whatsapp').checked = pre.canal === 'whatsapp'; }
     const categorias = () => { $('#ev-cat').innerHTML = fonte === 'contacto' ? opts(['Jornada', 'Livro', 'Design', 'Direcção criativa', 'Outros'].map(x => [x, x]), '', 'Todos os produtos e serviços') : opts([['mestres', 'Mestres'], ['especiais', 'Membros especiais']], '', 'Todos os membros'); $('#ev-est').hidden = $('#ev-ori').hidden = fonte !== 'contacto'; };
     const visiveis = () => { const t = semAcentos($('#ev-q').value), cat = $('#ev-cat').value, e = $('#ev-est').value, o = $('#ev-ori').value;
@@ -1393,16 +1409,21 @@
   async function compor(ids, canal, caixa, op = {}) {
     let gente = ids.length ? await q(sb.from('contacts').select('id,name,email,phone,consent_marketing').in('id', ids)) : [];
     if (!caixa) { openModal('<h2>Enviar mensagem</h2><div id="cm"></div>'); caixa = $('#cm'); }
-    const inicial = 'Olá, {nome}.\n\n';
+    const chat = !!caixa && caixa.id === 'cm-ficha', inicial = chat ? '' : 'Olá, {nome}.\n\n';
+    setTimeout(() => caixa.querySelectorAll('[data-anexo]').forEach(b => b.onclick = () => {
+      const i = caixa.querySelector('[name=ficheiro]'); i.accept = b.dataset.anexo;
+      i.onchange = () => { caixa.querySelector('[data-escolhido]').textContent = i.files[0] ? 'Anexo: ' + i.files[0].name + '. Envia com "Enviar pelo painel".' : ''; const d = caixa.querySelector('.comp-mais'); d.open = true; d.querySelector('.fx-mais').open = true; };
+      i.click();
+    }));
     caixa.innerHTML = `<form class="panel comp">
       <details data-d><summary data-n></summary><div data-g></div></details>
-      <label>Mensagem pronta (Playbook)<select data-pb><option value="">Escrever a minha</option></select></label>
-      <label>Mensagem<textarea name="texto" rows="7" maxlength="3800">${esc(inicial)}</textarea></label>
+      <details class="fx-mais"><summary>Mensagens prontas</summary><select data-pb aria-label="Mensagem pronta"><option value="">Escrever a minha</option></select></details>
+      <label>Mensagem<textarea name="texto" rows="3" maxlength="3800">${esc(inicial)}</textarea></label>
+      <div class="comp-anexos">${[['Foto', 'image/*'], ['Vídeo', 'video/*'], ['Ficheiro', '']].map(([n, a]) => `<button type="button" class="btn ghost" data-anexo="${a}">${n}</button>`).join('')}</div><p class="muted small" data-escolhido></p>
       
-      <div class="comp-wa" data-wa></div>
-      <details class="comp-mais"><summary>E-mail</summary>
-        <label>Assunto<input name="assunto" value="Uma mensagem de Xirimbimbi" maxlength="150"></label>
-        <button type="button" class="btn" data-env="email">Enviar por e-mail</button></details>
+      <div class="comp-canais"><label><input type="checkbox" data-v="whatsapp" checked> WhatsApp</label><label><input type="checkbox" data-v="email"> E-mail</label></div>
+      <label data-ass hidden>Assunto<input name="assunto" value="Uma mensagem de Xirimbimbi" maxlength="150"></label>
+      <div class="comp-wa" data-wa></div><button type="button" class="btn" data-envia>Enviar</button>
       <details class="comp-mais"><summary>Cupão, anexo e envio pelo painel</summary>
         <label>Juntar cupão<select data-cup><option value="">Sem cupão</option></select></label><p class="muted small" data-cup-aviso></p>
         <label>Anexo (foto, vídeo, áudio ou documento)<input type="file" name="ficheiro"></label>
@@ -1410,7 +1431,8 @@
         <details class="fx-mais"><summary>Envio pela API</summary><label>Modelo aprovado<input name="modelo"></label>
         <button type="button" class="btn ghost" data-env="whatsapp">Enviar pelo painel</button></details>
         <div data-anexos></div></details>
-      <button type="button" class="btn ghost" data-ag>Agendar follow-up</button><div data-e role="status"></div></form>`;
+      ${caixa.id === 'cm-ficha' ? '' : '<button type="button" class="btn ghost" data-ag>Agendar follow-up</button>'}<div data-e role="status"></div></form>`;
+    if (chat) emChat($('form', caixa));
     const f = $('form', caixa), file = f.elements.ficheiro, rec = $('[data-rec]', f), out = $('[data-e]', f), campo = f.elements.texto, zona = $('[data-wa]', f);
     let gravado = null;
     f.onsubmit = e => e.preventDefault();
@@ -1426,7 +1448,10 @@
     zona.onclick = e => {
       const a = e.target.closest('a[data-c]'); if (!a) return;
       const c = gente.find(x => String(x.id) === a.dataset.c); a.classList.add('feito');
-      sb.from('interactions').insert({ contact_id: c.id, channel: 'whatsapp', direction: 'nota', body: 'Aberto no WhatsApp: ' + window.XiriTexto(campo.value, c.name).trim(), author: user.id }).then(r => { if (r.error) console.warn(r.error.message); });
+      const escrito = window.XiriTexto(campo.value, c.name).trim();
+      sb.from('interactions').insert({ contact_id: c.id, channel: 'whatsapp', direction: 'nota', body: 'Aberto no WhatsApp: ' + escrito, author: user.id }).then(r => { if (r.error) console.warn(r.error.message); });
+      // No chat fica o balão. O envio confirma-se no próprio WhatsApp.
+      if (chat && escrito) setTimeout(() => { balao(escrito, 'Aberta no WhatsApp'); campo.value = ''; ligacoes(); }, 300);
     };
     const lista = () => {
       $('[data-n]', caixa).textContent = gente.length === 1 ? 'Para: ' + (gente[0].name || gente[0].email || gente[0].phone) : gente.length + ' destinatários';
@@ -1435,10 +1460,13 @@
       ligacoes();
     };
     campo.oninput = ligacoes; lista();
+    const quer = v => $(`[data-v=${v}]`, f).checked;
+    const canais = () => { $('[data-ass]', f).hidden = !quer('email'); zona.hidden = !quer('whatsapp') || gente.length < 2; };
+    $$('[data-v]', f).forEach(x => x.onchange = canais); canais();
     const todas = (await soft(sb.from('playbook').select('*').eq('active', true).order('sort').order('title'))) || [];
     const prontas = todas.filter(r => op.especial || r.category !== CAT_ESP).sort((a, b) => (b.category === CAT_ESP) - (a.category === CAT_ESP) || /^whatsapp/i.test(b.category) - /^whatsapp/i.test(a.category));
     const pb = $('[data-pb]', f);
-    [...new Set(prontas.map(r => r.category))].forEach(cat => { const g = document.createElement('optgroup'); g.label = cat; prontas.forEach((r, i) => { if (r.category === cat) g.append(new Option((cat === CAT_ESP ? '★ ' : '') + r.title, i)); }); pb.append(g); });
+    [...new Set(prontas.map(r => r.category))].forEach(cat => { const g = document.createElement('optgroup'); g.label = cat; prontas.forEach((r, i) => { if (r.category === cat) g.append(new Option((cat === CAT_ESP ? 'Especial: ' : '') + r.title, i)); }); pb.append(g); });
     pb.onchange = () => { const r = prontas[pb.value]; campo.value = r ? r.body : inicial; bloco = ''; $('[data-cup]', f).value = ''; ligacoes(); };
     const cups = ((await soft(sb.from('cupoes').select('*').order('slot'))) || []).filter(k => k.activo && k.codigo && (!k.ate || k.ate >= new Date(Date.now() + 36e5).toISOString().slice(0, 10)));
     const cup = $('[data-cup]', f); cup.insertAdjacentHTML('beforeend', cups.map((k, n) => `<option value="${n}">${esc(k.nome)}: ${k.percentagem}%</option>`).join(''));
@@ -1448,9 +1476,9 @@
     window.XiriAnexos($('[data-anexos]', f), () => window.XiriTexto(campo.value, gente.length === 1 ? gente[0].name : '').trim());
     rec.hidden = !window.XiriTipoAudio();
     let mr; rec.onclick = () => run(async () => { if (mr?.state === 'recording') return mr.stop(); const s = await navigator.mediaDevices.getUserMedia({ audio: true }), partes = []; mr = new MediaRecorder(s, { mimeType: window.XiriTipoAudio() }); mr.ondataavailable = e => partes.push(e.data); mr.onstop = () => { s.getTracks().forEach(t => t.stop()); const tp = window.XiriTipoAudio(); gravado = new File(partes, 'audio.' + (tp === 'audio/mp4' ? 'm4a' : 'webm'), { type: tp }); rec.classList.remove('gravando'); rec.textContent = 'Gravar de novo'; $('[data-r]', f).textContent = 'Áudio gravado.'; }; mr.start(); rec.classList.add('gravando'); rec.textContent = 'Parar'; });
-    $('[data-ag]', f).onclick = () => run(async () => marcarVarios(await pessoasContacto(gente.map(c => c.id))));
-    $$('[data-env]', f).forEach(botao => botao.onclick = () => run(async () => {
-      const canal = botao.dataset.env, anexo = gravado || file.files[0] || null, texto = val(f, 'texto'), modelo = val(f, 'modelo');
+    if ($('[data-ag]', f)) $('[data-ag]', f).onclick = () => run(async () => marcarVarios(await pessoasContacto(gente.map(c => c.id))));
+    const enviar = (botao, canal) => run(async () => {
+      const anexo = gravado || file.files[0] || null, texto = val(f, 'texto'), modelo = val(f, 'modelo');
       if (!gente.length) return toast('Não há destinatários.', true);
       if (!texto && !anexo && !modelo) return toast('Escreve a mensagem.', true);
       if (!confirm(`Enviar a ${gente.length} pessoa(s) por ${canal === 'email' ? 'e-mail' : 'WhatsApp'}?`)) return;
@@ -1467,8 +1495,33 @@
       botao.disabled = false;
       // Só limpa quando tudo seguiu; se algo falhar, o texto fica para tentar de novo.
       if (!out.textContent.includes('não enviado')) { el(f, 'texto').value = ''; file.value = ''; gravado = null; out.insertAdjacentHTML('afterbegin', '<p class="enviado-ok"><b>Mensagem enviada.</b></p>'); toast('Mensagem enviada.');
-        const conv = $('.conv'); if (conv && texto) { const p = document.createElement('p'); p.className = 'eu'; p.textContent = texto; const h = document.createElement('small'); h.textContent = 'Enviada agora'; p.append(h); conv.append(p); conv.scrollTop = conv.scrollHeight; } }
-    }));
+        if (texto) balao(texto, 'Enviada agora'); }
+    });
+    $$('[data-env]', f).forEach(b => b.onclick = () => enviar(b, b.dataset.env));
+    $('[data-envia]', f).onclick = e => {
+      const w = quer('whatsapp'), m = quer('email');
+      if (!w && !m) return toast('Escolhe WhatsApp, e-mail ou os dois.', true);
+      // O WhatsApp abre logo no toque (o navegador bloqueia janelas abertas depois de esperar).
+      if (w) { const a = $$('a[data-c]', zona); if (gente.length === 1) { if (a[0]) a[0].click(); else toast('Sem número de telefone válido.', true); } else toast('Toca em cada nome para abrir no WhatsApp.'); }
+      if (m) enviar(e.target, 'email');
+    };
+  }
+  function balao(texto, nota) {
+    const conv = $('.conv'); if (!conv) return;
+    conv.querySelector('p.vazio')?.remove();
+    const p = document.createElement('p'); p.className = 'eu'; p.textContent = texto; const h = document.createElement('small'); h.textContent = nota; p.append(h); conv.append(p); conv.scrollTop = conv.scrollHeight;
+  }
+  // A mesma caixa de envio, arrumada como barra de conversa: o que se usa pouco fica atrás do "+".
+  function emChat(f) {
+    f.classList.add('chatbar');
+    const campo = f.elements.texto, envia = $('[data-envia]', f), mais = document.createElement('div'), botao = document.createElement('button'), linha = document.createElement('div');
+    mais.className = 'cb-mais'; mais.hidden = true; botao.type = 'button'; botao.className = 'cb-abrir'; botao.textContent = '+'; botao.setAttribute('aria-label', 'Anexos e mensagens prontas'); botao.onclick = () => { mais.hidden = !mais.hidden; };
+    linha.className = 'cb-linha'; campo.rows = 1; campo.placeholder = 'Mensagem'; campo.setAttribute('aria-label', 'Mensagem');
+    envia.textContent = '➤'; envia.setAttribute('aria-label', 'Enviar');
+    campo.closest('label').replaceWith(linha); linha.append(botao, campo, envia);
+    mais.append(...[$('.fx-mais', f), $('.comp-anexos', f), $('.comp-mais', f)].filter(Boolean));
+    linha.before($('.comp-canais', f)); linha.after($('[data-escolhido]', f), mais);
+    $('[data-d]', f).hidden = true;
   }
   const pessoasContacto = async ids => ids.length ? (await q(sb.from('contacts').select('id,name,email,phone').in('id', ids))).map(c => ({ nome: c.name || c.email || c.phone, email: c.email, tel: c.phone })) : [];
   // Barra única de todas as listas de pessoas: escolher uma, várias ou todas e enviar ou agendar.

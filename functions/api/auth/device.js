@@ -29,7 +29,7 @@ export async function onRequestPost({ request, env }) {
   if (novo && lista.data.length && user.email) {
     const onde = [linha.city, linha.country].filter(Boolean).join(', ') || 'local desconhecido';
     const quando = new Date().toLocaleString('pt-PT', { timeZone: 'Africa/Luanda' });
-    await enviar(env, user.email, 'Entrada num dispositivo novo', `A tua conta foi aberta num dispositivo novo.\n\n${linha.label}\n${onde}\n${quando} (hora de Luanda)\n\nSe foste tu, não precisas de fazer nada. Se não foste, entra em xirimbimbi.com/jornada e escolhe "Pedir novo acesso": crias outra palavra-passe e as outras sessões são terminadas.`);
+    await enviar(env, user.email, 'Entrada num dispositivo novo', `A tua conta foi aberta num dispositivo novo.\n\n${linha.label}\n${onde}\n${quando} (hora de Luanda)\n\nSe foste tu, não precisas de fazer nada. Se não foste, entra em xirimbimbi.com/jornada, abre Minha conta, Definições, e toca em "Não fui eu". Se não conseguires entrar, escolhe "Pedir novo acesso".`);
   }
   return json({ ok: true });
 }
