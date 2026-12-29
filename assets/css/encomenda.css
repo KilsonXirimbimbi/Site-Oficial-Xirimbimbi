@@ -1,0 +1,25 @@
+dialog.en{width:min(92vw,400px);max-height:88vh;padding:22px;border:1px solid #a8863a;border-radius:24px;background:#38251f;color:#fff;font-family:Montserrat,system-ui,sans-serif;animation:en-in .35s cubic-bezier(.2,.9,.3,1.15)}
+dialog.en::backdrop{background:rgba(26,15,0,.8)}
+@keyframes en-in{from{transform:translateY(30px) scale(.94);opacity:0}}
+.en h2{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:2rem;margin:0 0 14px;color:#fff}
+.en label{display:block;margin:0 0 10px;font-size:.85rem}
+.en input{display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:12px 14px;border:1px solid #7a5c2e;border-radius:14px;background:#2b1a00;color:#fff;font-size:16px}
+.en-b{display:block;box-sizing:border-box;width:100%;margin-top:10px;padding:14px;border:0;border-radius:999px;background:#e7bd48;color:#2b1a00;font:700 1rem Montserrat,sans-serif;text-align:center;text-decoration:none;cursor:pointer}
+.en-s{display:block;margin:10px auto 0;background:none;border:0;color:#fff;text-decoration:underline;cursor:pointer}
+.en-x{float:right;width:40px;height:40px;border-radius:50%;border:1px solid #e7bd48;background:#2b1a00;color:#fff;font-size:1.3rem;cursor:pointer}
+.en-q{display:flex;align-items:center;justify-content:center;gap:22px}
+.en-q .en-b{width:56px;height:56px;padding:0;font-size:1.6rem}
+.en-q output{font:3rem 'Bebas Neue',sans-serif;min-width:2ch;text-align:center}
+.en-ref{display:block;font:2.6rem 'Bebas Neue',sans-serif;letter-spacing:.08em;color:#e7bd48;text-align:center}
+.en-e{color:#ffd2cc;margin:6px 0 0}
+.en-par{display:flex;gap:10px;margin-top:10px}
+.en-par .en-s{flex:1;margin:0;padding:12px;border:1px solid #a8863a;border-radius:999px;text-decoration:none;font:600 .95rem Montserrat,sans-serif}
+.en [hidden]{display:none}
+.en-l{margin:0 0 4px;text-align:center}
+.en-copia{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:10px;padding:16px;border:2px solid #e7bd48;border-radius:20px;background:#2b1a00;color:#e7bd48;cursor:pointer}
+.en-copia strong{font:2.2rem 'Bebas Neue',sans-serif;letter-spacing:.06em}
+.en-copia svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2}
+.pisca{animation:en-pisca 1.3s ease-in-out infinite}
+@keyframes en-pisca{50%{box-shadow:0 0 0 8px rgba(231,189,72,.22)}}
+.en-dica{text-align:center;margin:10px 0 0}
+@media(prefers-reduced-motion:reduce){.pisca,dialog.en{animation:none}}

@@ -26,7 +26,7 @@
 .nm-busca[hidden],.nm-lado .nm-busca,.nm-on:has(#modal:not([hidden])) .nm-busca{display:none}
 .nm-on:has(#modal:not([hidden])) .nm{display:none}
 }
-@keyframes nm-pulo{40%{transform:scale(1.35) rotate(-8deg)}}
+@keyframes nm-pulo{40%{transform:scale(1.25)}}
 @keyframes nm-sobe{from{opacity:0;translate:0 12px}}
 @keyframes nm-entra{from{transform:translateX(-100%)}}
 @media(prefers-reduced-motion:reduce){.nm,.nm *,.nm-menu,.col,.side{animation:none!important;transition:none!important}}

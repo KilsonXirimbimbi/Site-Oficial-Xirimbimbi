@@ -11,7 +11,9 @@ export async function onRequestPost({ request, env }) {
   const user = await u.json();
   if (!(await rateLimit(env, 'device:' + user.id, 20, 3600)).ok) return json({ ok: false }, 429);
   let body; try { body = await request.json(); } catch { return json({ ok: false }, 400); }
-  const id = String(body.device || '');
+  // O cookie do servidor dura mais do que a memória do navegador (o Safari apaga-a ao fim de dias sem visitas).
+  const guardado = /(?:^|; )xiri_ap=([0-9a-f-]{36})(?:;|$)/.exec(request.headers.get('cookie') || '')?.[1];
+  const id = guardado || String(body.device || '');
   if (!/^[0-9a-f-]{36}$/.test(id)) return json({ ok: false }, 400);
   const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(user.id + id)))].map(b => b.toString(16).padStart(2, '0')).join('');
 
@@ -31,5 +33,8 @@ export async function onRequestPost({ request, env }) {
     const quando = new Date().toLocaleString('pt-PT', { timeZone: 'Africa/Luanda' });
     await enviar(env, user.email, 'Entrada num dispositivo novo', `A tua conta foi aberta num dispositivo novo.\n\n${linha.label}\n${onde}\n${quando} (hora de Luanda)\n\nSe foste tu, não precisas de fazer nada. Se não foste, entra em xirimbimbi.com/jornada, abre Minha conta, Definições, e toca em "Não fui eu". Se não conseguires entrar, escolhe "Pedir novo acesso".`);
   }
-  return json({ ok: true });
+  const r = json({ ok: true, device: id });
+  const resposta = new Response(r.body, r);
+  resposta.headers.append('Set-Cookie', `xiri_ap=${id}; Path=/api/auth; Max-Age=34560000; HttpOnly; Secure; SameSite=Strict`);
+  return resposta;
 }

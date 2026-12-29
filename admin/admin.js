@@ -120,13 +120,13 @@
       $('#app').innerHTML = '<div class="login"><div class="panel"><h2>Sem acesso</h2><p>Esta conta não tem permissões de administrador.</p><button class="btn ghost" id="out">Sair</button></div></div>';
       $('#out').onclick = logout; return;
     }
-    shell(); if (new URLSearchParams(location.search).has('ver')) run(abrirAviso); else go('alertas'); ouvirAvisos(); badges(); setInterval(badges, 60000);
+    shell(); if (new URLSearchParams(location.search).has('ver')) run(abrirAviso); else go('alertas'); window.Pagou?.(sb); ouvirAvisos(); badges(); setInterval(badges, 60000);
   }
 
   function showMfa() {
     // Atalho para a aplicação dos códigos. No computador não há ligação que a abra.
     const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-    const app = ios ? 'otpauth://' : /Android/.test(ua) ? 'intent://#Intent;package=com.google.android.apps.authenticator2;end' : '';
+    const app = ios ? '' : /Android/.test(ua) ? 'intent://#Intent;package=com.google.android.apps.authenticator2;end' : '';
     const atalho = app ? `<p><a href="${app}">${ios ? 'Abrir Palavras-passe' : 'Abrir Google Authenticator'}</a></p>` : '';
     $('#app').innerHTML = `<div class="login"><div class="panel"><h2>Verificação</h2><p class="muted">Introduz o código de 6 dígitos da tua aplicação de autenticação.</p>
       <form id="f-mfa"><label>Código<input name="code" inputmode="numeric" maxlength="6" required autocomplete="one-time-code"></label>

@@ -16,13 +16,13 @@ window.Adicionar = ({ sb, esc }) => {
   caixa.querySelector('[data-o="p"]').onclick = () => { fechar(); const s = document.querySelector('#vl-pag'); s.value = 'produtos'; s.dispatchEvent(new Event('change')); let n = 40; (function esperar() { const b = document.querySelector('#view h2 ~ .bar #new'); if (b) b.click(); else if (n--) setTimeout(esperar, 100); })(); };
 };
 
-// Lembretes: avisam enquanto o painel estiver aberto.
+// Lembretes no ecrã. Com o painel fechado quem avisa é /api/lembretes; aqui não se repete o que o servidor já enviou.
 window.Lembretes = (sb, toast) => {
   const feitos = new Set();
   const ver = async () => {
-    const agora = Date.now(), r = await sb.from('agendamentos').select('id,assunto,inicio,lembrete_min').gte('inicio', new Date(agora).toISOString()).lte('inicio', new Date(agora + 864e5).toISOString()).not('lembrete_min', 'is', null).neq('estado', 'cancelado');
+    const agora = Date.now(), r = await sb.from('agendamentos').select('*').gte('inicio', new Date(agora).toISOString()).lte('inicio', new Date(agora + 864e5).toISOString()).not('lembrete_min', 'is', null).neq('estado', 'cancelado');
     for (const a of r.data || []) {
-      if (feitos.has(a.id) || Date.parse(a.inicio) - a.lembrete_min * 6e4 > agora) continue;
+      if (feitos.has(a.id) || a.lembrete_enviado || Date.parse(a.inicio) - a.lembrete_min * 6e4 > agora) continue;
       feitos.add(a.id);
       const texto = `${a.assunto}, às ${new Date(a.inicio).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}`;
       toast('Lembrete: ' + texto);

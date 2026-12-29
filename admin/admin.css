@@ -360,3 +360,8 @@ body,button,input,select,textarea{font-family:'Montserrat',Arial,sans-serif}
 #sub select{margin-left:12px}
 select[aria-label="Mais"]{margin-left:12px!important}
 #vl-pag{margin:12px 20px 0!important;align-self:flex-start}
+
+dialog.pg{width:min(92vw,420px);max-height:86vh;overflow:auto;color:inherit}
+dialog.pg>.btn{display:block;width:100%;margin-top:8px}
+dialog.pg label{display:block;margin:8px 0}
+dialog.pg input,dialog.pg textarea{display:block;width:100%;box-sizing:border-box}
