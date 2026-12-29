@@ -71,7 +71,7 @@ async function esteHash(){const h=await crypto.subtle.digest('SHA-256',new TextE
 function registarDispositivo(){
  if(dispositivoFeito===user.id)return registo;dispositivoFeito=user.id;
  return registo=(async()=>{try{const {data:{session}}=await sb.auth.getSession();
-  await fetch('/api/auth/device',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({device:idAparelho()})});}catch(e){console.error(e);}})();
+  const resp=await fetch('/api/auth/device',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({device:idAparelho()})});const j=await resp.json().catch(()=>({}));if(j.device)localStorage.setItem('xiri-dispositivo',j.device);}catch(e){console.error(e);}})();
 }
 async function aparelhos(){const {data,error}=await sb.from('security_devices').select('device_hash,label,city,country,first_seen,last_seen').order('last_seen',{ascending:false}).limit(10);if(error)throw error;return data||[];}
 const onde=x=>[x.city,x.country].filter(Boolean).join(', ')||'local desconhecido';
@@ -104,6 +104,7 @@ async function alertaEntrada(c){
   if(!x||!c.isConnected||c.querySelector('.seg-aviso'))return;
   const d=document.createElement('div');d.className='seg-aviso';d.setAttribute('role','alert');
   d.innerHTML=`<span><b>Entrada num aparelho novo</b><small>${esc(x.label)} · ${esc(onde(x))} · ${esc(quando(x.first_seen))}</small></span><button type="button" class="xbtn" data-s>Fui eu</button><button type="button" class="action primary" data-n>Não fui eu</button>`;
+  marcarVisto(x.device_hash);
   d.querySelector('[data-s]').onclick=()=>{marcarVisto(x.device_hash);d.remove();};
   d.querySelector('[data-n]').onclick=()=>naoFuiEu(x);
   c.prepend(d);
@@ -119,7 +120,7 @@ setInterval(()=>{if(user)sessaoUnica();},20000);
 document.addEventListener('visibilitychange',()=>{if(user&&!document.hidden)sessaoUnica();});
 const conviteGuardado=()=>{try{const r=localStorage.getItem('ref')||'';return /^[A-Z0-9]{4}$/.test(r)?r:'';}catch{return '';}};
 function setPasswordView(message=''){
- app.innerHTML=`<main class="auth"><div class="eyebrow">A Jornada do Criador</div><h1>${user?.user_metadata?.password_set===false?'Bem-vindo, cria':'Cria a tua palavra-passe'}</h1><p>Escolhe uma palavra-passe para entrares sempre que quiseres.</p>${message?`<div class="notice">${esc(message)}</div>`:''}<form id="setpw"><label class="field"><span>Nova palavra-passe (mínimo 8 caracteres)</span><input name="password" type="password" minlength="8" required autocomplete="new-password"></label><label class="field"><span>Repete a palavra-passe</span><input name="again" type="password" minlength="8" required autocomplete="new-password"></label><label>Código de quem te convidou (opcional)<input name="pin" value="${esc(conviteGuardado())}" maxlength="4" pattern="[A-Za-z0-9]{4}" autocapitalize="characters" autocomplete="off"></label><p>Se um amigo te deu um código de 4 letras e números, escreve-o aqui. Com a tua compra paga, ele ganha 10% de desconto.</p><button class="action primary" type="submit">Guardar e entrar</button></form></main>`;
+ app.innerHTML=`<main class="auth"><div class="eyebrow">A Jornada do Criador</div><h1>${user?.user_metadata?.password_set===false?'Bem-vindo, cria':'Cria a tua palavra-passe'}</h1><p>Escolhe uma palavra-passe para entrares sempre que quiseres.</p>${message?`<div class="notice">${esc(message)}</div>`:''}<form id="setpw"><label class="field"><span>Nova palavra-passe (mínimo 8 caracteres)</span><input name="password" type="password" minlength="8" required autocomplete="new-password"></label><label class="field"><span>Repete a palavra-passe</span><input name="again" type="password" minlength="8" required autocomplete="new-password"></label>${user?.user_metadata?.password_set?'':`<label>Código de quem te convidou (opcional)<input name="pin" value="${esc(conviteGuardado())}" maxlength="4" pattern="[A-Za-z0-9]{4}" autocapitalize="characters" autocomplete="off"></label><p>Se um amigo te deu um código de 4 letras e números, escreve-o aqui. Com a tua compra paga, ele ganha 10% de desconto.</p>`}<button class="action primary" type="submit">Guardar e entrar</button></form></main>`;
  document.getElementById('setpw').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),pw=String(f.get('password')||''),again=String(f.get('again')||'');
   if(pw.length<8)return setPasswordView('A palavra-passe precisa de pelo menos 8 caracteres.');
   if(pw!==again)return setPasswordView('As duas palavras-passe não coincidem.');
@@ -170,13 +171,13 @@ addEventListener('popstate',e=>{if(window.XiriEpisodio?.voltouAtras())return;con
 function render(){
  menuOpen=false;
  const chaveNav=section+'|'+(libCat||'')+'|'+(activeChapter||'');if(chaveNav!==marca){history[marca===null?'replaceState':'pushState']({s:section,l:libCat,c:activeChapter},'');marca=chaveNav;}
- const items=[['proximas','Aceder a novas temporadas'],['favoritos','Favoritos'],['ajuda','Ajuda'],['rever','Rever a visita']];
+ const items=[['conta','Minha conta'],['biblioteca','Biblioteca'],['avisos','Notificações e alertas'],['proximas','Aceder a novas temporadas'],['favoritos','Favoritos'],['ajuda','Ajuda'],['rever','Rever a visita']];
  const current=section==='inicio'||section==='episodio'?'temporadas':section;
- app.innerHTML=`<div class="shell"><header class="top"><div class="brand">XIRIMBIMBI</div><nav class="top-nav" aria-label="Navegação"><button class="icon-btn${section==='conta'?' active':''}" data-section="conta" aria-label="Minha conta">${navIcon('conta')}</button><button class="icon-btn msg-btn" id="sino" aria-label="Notificações">${navIcon('sino')}<em class="sino-bola" hidden></em></button><button class="icon-btn${section==='inicio'?' active':''}" data-section="inicio" aria-label="Início">${navIcon('inicio')}</button><button class="icon-btn" id="member-toggle" aria-label="Menu" aria-expanded="false" aria-controls="member-menu"><span class="burger" aria-hidden="true"></span></button></nav><div class="member-menu" id="member-menu" hidden>${items.map(([k,t])=>`<button data-section="${k}" class="${current===k?'active':''}">${navIcon(k)}<span>${t}</span>${k==='mensagens'?'<em class="bola" hidden></em>':''}</button>`).join('')}<a href="../">${navIcon('site')}<span>Site</span></a><small>${esc(user.email||'')}</small>${btn('Sair','logout')}</div></header><nav class="barra-baixo" aria-label="Atalhos">${[['biblioteca','Biblioteca'],['feed','Feed'],['mais','Adicionar'],['mensagens','Mensagens'],['notas','Notas']].map(([k,t])=>k==='mais'?`<button type="button" id="mais" aria-label="Adicionar">+</button>`:`<button data-section="${k}" class="${current===k?'active':''}">${navIcon(k)}<span>${t}</span>${k==='mensagens'?'<em class="bola" hidden></em>':''}</button>`).join('')}</nav>${previewMode?'<div class="preview-bar" role="status">Pré-visualização do administrador: vês o que o participante vê (só o conteúdo publicado). <a href="../admin/">Voltar ao painel</a></div>':''}<div class="layout"><main class="content" id="content"></main></div><footer class="m-foot"></footer></div>`;
+ app.innerHTML=`<div class="shell"><header class="top"><div class="brand">XIRIMBIMBI</div><nav class="top-nav" aria-label="Navegação"><button class="icon-btn" id="member-toggle" aria-label="Menu" aria-expanded="false" aria-controls="member-menu"><span class="burger" aria-hidden="true"></span><em class="sino-bola" hidden></em></button></nav><div class="member-menu" id="member-menu" hidden>${items.map(([k,t])=>`<button data-section="${k}" class="${current===k?'active':''}">${k==='conta'&&avatar&&avatarDe===user.id?`<img class="topo-foto" src="${avatar}" alt="">`:navIcon(k==='avisos'?'sino':k)}<span>${t}</span>${k==='mensagens'?'<em class="bola" hidden></em>':''}</button>`).join('')}<a href="../">${navIcon('site')}<span>Site</span></a><small>${esc(user.email||'')}</small>${btn('Sair','logout')}</div></header><nav class="barra-baixo" aria-label="Atalhos">${[['inicio','Casa'],['feed','Feed'],['mais','Adicionar'],['mensagens','Mensagens'],['notas','Notas']].map(([k,t])=>k==='mais'?`<button type="button" id="mais" aria-label="Adicionar">+</button>`:`<button data-section="${k}" aria-label="${t}" class="${current===k||(k==='inicio'&&current==='temporadas')?'active':''}">${navIcon(k)}<span>${t}</span>${k==='mensagens'?'<em class="bola" hidden></em>':''}</button>`).join('')}</nav>${previewMode?'<div class="preview-bar" role="status">Pré-visualização do administrador: vês o que o participante vê (só o conteúdo publicado). <a href="../admin/">Voltar ao painel</a></div>':''}<div class="layout"><main class="content" id="content"></main></div><footer class="m-foot"></footer></div>`;
  
- sb.from('admins').select('user_id').eq('user_id',user.id).limit(1).then(({data})=>{const f=app.querySelector('.m-foot');if(data?.length&&f&&!f.querySelector('a'))f.insertAdjacentHTML('beforeend','<a href="../admin/">Admin</a>');});
+ sb.from('admins').select('user_id').eq('user_id',user.id).limit(1).then(({data})=>{const m=app.querySelector('#member-menu small');if(data?.length&&m&&!app.querySelector('.menu-admin'))m.insertAdjacentHTML('beforebegin',`<a class="menu-admin" href="../admin/">${navIcon('site')}<span>Painel</span></a>`);});
   document.getElementById('member-toggle').onclick=()=>setMenu(!menuOpen);
- document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{if(b.dataset.section==='rever'){section='inicio';activeChapter=null;render();window.scrollTo(0,0);window.XiriRever();return;}section=b.dataset.section==='temporadas'?'inicio':b.dataset.section;activeChapter=null;libCat=null;render();window.scrollTo(0,0);});
+ document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{if(b.dataset.section==='rever'){section='inicio';activeChapter=null;render();window.scrollTo(0,0);window.XiriRever();return;}if(b.dataset.section==='avisos')window.XiriAba='avisos';section=b.dataset.section==='avisos'?'mensagens':b.dataset.section==='temporadas'?'inicio':b.dataset.section;activeChapter=null;libCat=null;render();window.scrollTo(0,0);});
  const c=document.getElementById('content');
  // A entrada suave só acontece quando se muda de página, não a cada actualização.
  const vista=section+'|'+(activeChapter||'')+'|'+(libCat||'');if(vista!==vistaAnterior){vistaAnterior=vista;c.classList.add('entra');}
@@ -198,7 +199,7 @@ function render(){
 // Pergunta por onde aceder: Angola (WhatsApp) ou Hotmart.
  function escolher(n,link){
   const num=String(cfg.WHATSAPP_NUMBER||'').replace(/\D/g,''),d=document.createElement('dialog');d.className='aceder';
-  d.innerHTML=`<h2>Temporada ${Number(n)}</h2><p>Onde queres aceder?</p>${num?`<a class="xbtn" target="_blank" rel="noopener" href="https://wa.me/${num}?text=${encodeURIComponent('Olá! Quero aceder à Temporada '+Number(n)+' em Angola.')}">Aceder em Angola</a>`:''}<a class="xbtn" target="_blank" rel="noopener" href="${safeUrl(link)}">Aceder na Hotmart</a>`;
+  d.innerHTML=`<h2>Temporada ${Number(n)}</h2><p>Onde queres aceder?</p><button type="button" class="xbtn" data-angola="${Number(n)}">Aceder em Angola</button><a class="xbtn" target="_blank" rel="noopener" href="${safeUrl(link)}">Aceder na Hotmart</a>`;
   d.onclick=e=>{if(e.target===d||e.target.closest('a,button'))d.close();};d.onclose=()=>d.remove();document.body.append(d);d.showModal();
  }
  document.addEventListener('click',e=>{const b=e.target.closest('[data-aceder]');if(b)escolher(b.dataset.aceder,b.dataset.link);});
@@ -222,7 +223,7 @@ function render(){
   d.onclick=e=>{const b=e.target.closest('button');if(!b&&e.target!==d)return;d.close();const n=b?.dataset.novo;if(n==='nota')window.XiriNotas.abrir({});else if(n){document.querySelector(`.barra-baixo [data-section="${n==='video'?'feed':n}"]`).click();if(n==='video')setTimeout(()=>document.querySelector('.fd-publicar, #content .action.primary')?.click(),100);}};
   d.onclose=()=>d.remove();document.body.append(d);d.showModal();
  }
- document.addEventListener('click',e=>{if(e.target.closest('#mais'))adicionar();else if(e.target.closest('#sino')){window.XiriAba='avisos';section='mensagens';activeChapter=null;render();window.scrollTo(0,0);}});
+ if(!window.__barra)window.__barra=true,document.addEventListener('click',e=>{if(e.target.closest('#mais'))adicionar();else if(e.target.closest('#sino')){window.XiriAba='avisos';section='mensagens';activeChapter=null;render();window.scrollTo(0,0);}});
  async function sino(){if(!user)return;const {data}=await sb.from('xiri_notificacoes').select('id').eq('lida',false).limit(10);const n=(data||[]).length;document.querySelectorAll('.sino-bola').forEach(b=>{b.hidden=!n;b.textContent=n>9?'9+':n;});}
  async function contador(){sino();if(!user||!window.XiriSocial)return;const n=await window.XiriSocial.naoLidas(sb,user);document.querySelectorAll('.shell .bola').forEach(b=>{b.hidden=!n;b.textContent=n>9?'9+':n;});}
 setInterval(()=>{if(user&&!document.hidden)contador();},20000);
@@ -470,3 +471,12 @@ async function init(){
 }
 init();
 })();
+// Deslizar (dedo ou rato) e setas do teclado mudam de secção na ordem da barra.
+(()=>{const ordem=['inicio','feed','mensagens','notas'];let p=null;
+ const mudar=v=>{const i=ordem.indexOf(document.querySelector('.barra-baixo .active')?.dataset.section),n=ordem[i+v],b=n&&document.querySelector('.barra-baixo [data-section="'+n+'"]');if(i>=0&&b&&b.offsetParent)b.click();};
+ const livre=t=>!t.closest('input,textarea,select,video,iframe,canvas,dialog,.fd-filtros,[contenteditable]');
+ document.addEventListener('pointerdown',e=>{p=(e.target.closest('#content,.barra-baixo')&&livre(e.target))?[e.clientX,e.clientY]:null;});
+ document.addEventListener('pointerup',e=>{if(!p)return;const x=e.clientX-p[0],y=e.clientY-p[1];p=null;if(Math.abs(x)>80&&Math.abs(x)>Math.abs(y)*2)mudar(x<0?1:-1);});
+ document.addEventListener('keydown',e=>{if(livre(e.target)&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))mudar(e.key==='ArrowRight'?1:-1);});})();
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-angola]');if(b)window.XiriEncomenda('journey',Number(b.dataset.angola));});

@@ -417,3 +417,34 @@ dialog.leque button{border-radius:12px;width:100%;animation:none}
 /* Alvos de toque com pelo menos 36px. */
 .shell .cancel-line .link,.shell .yt-com-topo,.shell .yc-nome{min-height:36px}
 .shell .nt-partilhar,.shell .content aside button{min-height:36px}
+
+/* fase 38 */
+.yt-titulo{color:#fff!important}
+.topo-foto{width:30px;height:30px;border-radius:50%;object-fit:cover}
+#member-toggle{position:relative}
+button.xis{display:block;position:sticky;top:0;z-index:2;margin:0 0 4px auto;width:40px;height:40px;min-height:40px;padding:0;border:1px solid #e7bd48;border-radius:50%;background:#2b1a00;color:#fff;font-size:1.4rem;line-height:1}
+.fd-filtros{display:flex;gap:8px;overflow-x:auto;padding:8px 0}
+.fd-filtros button{flex:none}
+.fd-filtros [aria-pressed=true]{background:#e7bd48;color:#2b1a00}
+@media(max-width:760px){.content .hello{min-height:calc((100vw - 32px)*1.15);background-position:50% 0}}
+
+/* fase 40: nome só no item aberto; deslizar */
+.barra-baixo button[data-section] span{display:none}
+.barra-baixo button[data-section].active span{display:block}
+#content{touch-action:pan-y;min-height:65vh}
+.barra-baixo{touch-action:none}
+
+/* fase 41 */
+.fd-publicar{display:none!important}
+.barra-baixo button[data-section]{display:flex;flex-direction:column;align-items:center;gap:3px;justify-content:center;transition:background .3s,transform .2s}
+.barra-baixo button[data-section].active{background:rgba(231,189,72,.16);border-radius:999px;flex:0 0 58px;height:58px;padding:0;align-self:center}
+.barra-baixo button:active{transform:scale(.92)}
+.com-fixado{display:block;color:#e7bd48;font-weight:700}
+
+/* fase 42 */
+.fd-autor{display:flex;align-items:center;gap:8px;background:none;border:0;padding:6px 0;color:#fff;font:600 1rem Montserrat,sans-serif;cursor:pointer}
+.fd-av{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;overflow:hidden;background:#38251f;border:1px solid #a8863a}
+.fd-av img{width:100%;height:100%;object-fit:cover}
+.fd-autor .lupa{width:22px;height:22px;margin:0}
+.fd-gv{display:inline-flex;color:#e7bd48}.fd-gv svg{width:26px;height:26px}
+.vd-play::before{content:"";display:inline-block;margin-right:8px;border:7px solid transparent;border-left:11px solid currentColor;border-right:0}

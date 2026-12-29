@@ -47,6 +47,8 @@ window.XiriComentarios = (capitulo, titulo) => {
     a.append(ico('resp', 'Responder', () => { if (corpo.querySelector('.com-novo')) return; const f = enviar(c.pai || c.id, 'Responde a ' + c.nome); a.after(f); f.querySelector('textarea').focus(); }));
     const mais = el('details', 'yc-mais'), menu = el('div'); mais.append(el('summary', '', '⋮'), menu); mais.firstChild.setAttribute('aria-label', 'Mais opções');
     menu.append(bt('Partilhar', () => window.XiriPartilhar('Comentário', titulo, c.texto)));
+    if (raiz.chefe && !c.pai) menu.append(bt(c.fixado ? 'Desafixar' : 'Fixar', async () => { const r = await sb.rpc('fixar_comentario', { p_id: c.id, p_fixar: !c.fixado }); if (r.error) return alert('Não foi possível fixar.'); carregar(); }));
+    if (c.fixado) corpo.append(el('small', 'com-fixado', 'Fixado'));
     if (c.user_id === eu) menu.append(bt('Apagar', async () => { if (!confirm('Apagar este comentário?')) return; await sb.from('comentarios').delete().eq('id', c.id); carregar(); }));
     else menu.append(bt(tem('denuncia') ? 'Retirar denúncia' : 'Denunciar', () => { if (tem('denuncia') || confirm('Denunciar este comentário?')) alterna('denuncia'); }));
     corpo.append(cab, texto, a);
@@ -62,6 +64,7 @@ window.XiriComentarios = (capitulo, titulo) => {
     const q = busca.toLowerCase(), tem = c => (c.nome + ' ' + c.texto).toLowerCase().includes(q);
     let base = todos.filter(c => !c.pai && (tem(c) || todos.some(r => r.pai === c.id && tem(r))));
     if (ordem === 'gostos') base.sort((a, b) => gs(b.id).length - gs(a.id).length);
+    base.sort((a, b) => !!b.fixado - !!a.fixado);
     if (avisos.length) lista.append(bt(avisos.length + ' novidades: ' + avisos[0].texto + ' Marcar como vistas', async () => { await sb.from('comentario_avisos').update({ visto: true }).in('id', avisos.map(a => a.id)); carregar(); }, 'com-aviso'));
     base.slice(0, aberto ? quantos : 1).forEach(c => lista.append(um(c)));
     if (!base.length) lista.append(el('p', '', busca ? 'Nada encontrado.' : 'Sê a primeira pessoa a comentar.'));
@@ -73,6 +76,7 @@ window.XiriComentarios = (capitulo, titulo) => {
     const r = await sb.from('comentarios').select('*').eq('capitulo', capitulo).order('criado', { ascending: false }).limit(500);
     if (r.error) { falha = 'Os comentários não estão disponíveis de momento.'; return desenhar(); }
     todos = r.data;
+    const chefe = (await sb.rpc('xiri_e_admin')).data === true; raiz.chefe = chefe;
     const [g, a] = await Promise.all([todos.length ? sb.from('comentario_gostos').select('comentario,user_id').in('comentario', todos.map(c => c.id)) : { data: [] }, sb.from('comentario_avisos').select('id,texto').eq('capitulo', capitulo).eq('visto', false).order('id', { ascending: false })]);
     reac = todos.length ? (await sb.from('comentario_reaccoes').select('comentario,user_id,tipo').eq('user_id', eu)).data || [] : [];
     gostos = g.data || []; avisos = a.data || []; desenhar();
