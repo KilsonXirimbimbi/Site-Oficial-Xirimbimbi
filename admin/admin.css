@@ -365,3 +365,12 @@ dialog.pg{width:min(92vw,420px);max-height:86vh;overflow:auto;color:inherit}
 dialog.pg>.btn{display:block;width:100%;margin-top:8px}
 dialog.pg label{display:block;margin:8px 0}
 dialog.pg input,dialog.pg textarea{display:block;width:100%;box-sizing:border-box}
+
+/* Comparações em cartões: cabem no telemóvel, sem colunas cortadas. */
+.cmp-p{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.8rem;opacity:.85}.cmp-p i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}.cmp-p .ag{background:#e7bd48}.cmp-p .an{background:#8a7a6a}
+.cmp-c{border-top:1px solid rgba(231,189,72,.25);padding:14px 0}.cmp-c header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.cmp-c h4{margin:0;font-size:1rem}
+.cmp-c em{font-style:normal;font-weight:700;font-size:.8rem;padding:4px 10px;border-radius:20px;border:1px solid currentColor;white-space:nowrap}.cmp-c em.sobe,.cmp-c em.novo{color:#e7bd48}.cmp-c em.desce{color:#ff8a7a}
+.cmp-l{display:grid;grid-template-columns:6.4em minmax(0,1fr) 7.2em;gap:10px;align-items:center;font-size:.85rem;margin-top:6px}.cmp-l i{height:10px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}.cmp-l u{display:block;height:100%;border-radius:6px}.cmp-l.ag u{background:#e7bd48}.cmp-l.an u{background:#8a7a6a}.cmp-l b{white-space:nowrap;text-align:right}
+
+/* Telemóvel: os atalhos ficam numa linha que desliza, sem empurrar o conteúdo. */
+@media(max-width:700px){#gestao .chips{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:8px}#gestao .chips>*{flex:0 0 auto}}

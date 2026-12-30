@@ -1,0 +1,21 @@
+<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta property="og:title" content="Entrar no CLUBI"><meta property="og:description" content="Pede a tua entrada."><meta property="og:image" content="https://xirimbimbi.com/assets/images/xirimbimbi-retrato.jpg"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#3d281f"><title>Entrar no CLUBI</title><meta name="description" content="Formulário único de adesão ao CLUBI."><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/assets/fonts/fontes.css"><link rel="stylesheet" href="/assets/css/clubi.css?v=690"><link rel="stylesheet" href="/assets/css/uniforme.css?v=680"></head><body class="clubi"><header class="c-wrap c-topo"><a class="c-marca" href="/">XIRIMBIMBI</a><a class="c-btn fio mini" href="/clubi/membros/">Login</a></header><main class="c-wrap" style="padding-bottom:50px"><h1>Entrar no CLUBI</h1><div id="estado"></div><form id="f" novalidate><fieldset class="c-escolhas"><legend>Como queres entrar?</legend>
+<label><input type="radio" name="forma" value="convite" required> Tenho um convite</label>
+<label><input type="radio" name="forma" value="abertura"> Quero fazer parte</label>
+<label><input type="radio" name="forma" value="youtube"> Sou membro do YouTube</label></fieldset>
+<label data-so="convite" hidden>Código do convite<input name="codigo" autocomplete="off" autocapitalize="characters"></label>
+<p class="c-muted" data-so="abertura" id="vagas" hidden></p>
+<div data-so="youtube" hidden><label>O teu canal do YouTube (@nome ou ligação)<input name="canal"></label><p class="c-muted">A equipa confirma a tua adesão antes de abrir o acesso. Uma captura de ecrã não chega.</p></div>
+<label>Nome<input name="nome" required maxlength="80" autocomplete="name"></label>
+<label id="l-email">E-mail<input name="email" type="email" required maxlength="160" autocomplete="email"></label>
+<p class="c-muted" id="conta"></p>
+<label>Participo como<select name="tipo"><option value="leitor">Leitor</option><option value="escritor">Escritor</option><option value="ambos">Leitor e escritor</option></select></label>
+<label>País onde estás<input name="pais" required value="Angola" autocomplete="country-name"></label>
+<label>Redes sociais (opcional)<input name="redes" maxlength="300"></label>
+<input name="sitio" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+<fieldset class="c-escolhas" id="apoio" hidden><legend>Queres apoiar o CLUBI?</legend>
+<label><input type="radio" name="apoiar" value="nao" checked> Não, quero apenas ser membro</label>
+<label><input type="radio" name="apoiar" value="sim"> Sim, quero apoiar</label></fieldset>
+<p class="c-muted" data-apoio hidden>Obrigado. Depois de confirmares a entrada, escolhes o valor e o país em "Apoiar o CLUBI". O apoio não muda os teus direitos.</p>
+<label class="c-linha" style="font-weight:400"><input type="checkbox" name="regras" required> Aceito as <a href="/clubi/#regras" target="_blank">regras da comunidade</a></label>
+<p class="c-muted">Ao entrar, o teu nome, e-mail e país ficam guardados para gerir a tua participação.</p>
+<p class="c-erro" id="erro" role="alert" hidden></p><button class="c-btn" type="submit">Pedir entrada</button></form></main><footer class="c-rodape"><img src="/assets/images/assinatura-branca.png" alt="Xirimbimbi"><p>© Xirimbimbi. Todos os direitos reservados.</p></footer><script src="/assets/js/config.js"></script><script src="/assets/js/anti-robos.js?v=1"></script><script src="/assets/vendor/supabase-2.45.4.js"></script><script src="/assets/js/clubi.js?v=480"></script><script src="/assets/js/clubi-entrar.js?v=480"></script></body></html>

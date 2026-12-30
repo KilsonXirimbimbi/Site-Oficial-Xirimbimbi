@@ -1,0 +1,226 @@
+/* CLUBI: castanho, creme, amarelo nos detalhes; vermelho só em avisos. */
+:root{--c-fundo:#2b1a10;--c-castanho:#3d281f;--c-cartao:#38251f;--c-linha:rgba(231,189,72,.35);--c-amarelo:#e7bd48;--c-creme:#fffaf2;--c-vermelho:#c4362b}
+body.clubi{margin:0;background:var(--c-fundo);color:#fff;font:400 16px/1.65 Montserrat,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+.clubi *{box-sizing:border-box}
+.clubi h1,.clubi h2,.clubi h3{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;letter-spacing:.02em;line-height:1.05;margin:0 0 12px;color:inherit}
+.clubi h1{font-size:clamp(2.4rem,9vw,3.4rem)}.clubi h2{font-size:2rem}.clubi h3{font-size:1.45rem}
+.clubi p{margin:0 0 12px}.clubi a{color:var(--c-amarelo)}.clubi img{max-width:100%}
+.clubi [hidden]{display:none!important}
+.c-wrap{width:min(760px,100% - 32px);margin-inline:auto}
+.c-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0}
+.clubi a.c-marca{color:#fff;text-decoration:none;font:400 1.6rem 'Bebas Neue',sans-serif;letter-spacing:.06em}
+.c-hero{text-align:center;padding:36px 0 52px;background:var(--c-castanho)}
+.c-hero img{display:block;width:96px;height:96px;object-fit:contain;margin:0 auto 10px}
+.c-nome{font:400 clamp(5rem,26vw,9rem)/.95 'Bebas Neue',Impact,sans-serif;margin:0;color:#fff}
+.c-nome i{display:inline-block;width:.13em;height:.13em;margin-left:.06em;border-radius:50%;background:var(--c-amarelo)}
+.c-sigla{font-weight:700;margin:6px auto 18px}
+.c-sec{padding:40px 0;border-top:1px solid var(--c-linha)}
+.c-creme{background:var(--c-creme);color:var(--c-castanho)}.clubi .c-creme a{color:#7a4a12}
+.c-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 24px;border:2px solid var(--c-amarelo);border-radius:999px;background:var(--c-amarelo);color:#2b1a00!important;font:700 .95rem Montserrat,sans-serif;text-decoration:none;cursor:pointer;transition:transform .15s}
+.c-btn:active{transform:scale(.97)}.c-btn:disabled{opacity:.55;cursor:default}
+.c-btn.fio{background:transparent;color:#fff!important}.c-creme .c-btn.fio,.c-cartao-claro .c-btn.fio{color:var(--c-castanho)!important}
+.c-btn.mini{min-height:36px;padding:6px 14px;font-size:.82rem}
+.c-cartao{background:var(--c-cartao);border:1px solid var(--c-linha);border-radius:20px;padding:18px;margin:0 0 14px;overflow-wrap:anywhere}
+.c-lista{list-style:none;padding:0;margin:0}.c-lista li{padding:12px 0;border-bottom:1px solid var(--c-linha)}.c-lista li:last-child{border:0}
+.c-linha{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.c-muted{opacity:.75;font-size:.88rem}
+.c-tag{display:inline-block;padding:2px 10px;border:1px solid var(--c-amarelo);border-radius:999px;font-size:.75rem;font-weight:700}
+.c-grelha{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.c-capa{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;background:var(--c-fundo);margin-bottom:10px}
+.c-capa.quadrada{aspect-ratio:1}.c-banner{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin-bottom:12px}
+.clubi form label,.c-campo{display:block;margin:0 0 14px;font-size:.88rem;font-weight:600}
+.clubi input:not([type=radio]):not([type=checkbox]):not([type=file]),.clubi select,.clubi textarea{display:block;width:100%;margin-top:6px;padding:13px 14px;border:1px solid #7a5c2e;border-radius:14px;background:#221409;color:#fff;font:400 16px Montserrat,sans-serif}
+.clubi textarea{min-height:90px;resize:vertical}
+.c-escolhas{display:grid;gap:10px;margin:0 0 16px;padding:0;border:0}
+.c-escolhas legend{font-weight:700;margin-bottom:8px;padding:0}
+.clubi .c-escolhas label{display:flex;gap:12px;align-items:center;margin:0;padding:14px 16px;border:1px solid var(--c-linha);border-radius:16px;cursor:pointer}
+.c-escolhas label:has(input:checked){border-color:var(--c-amarelo);background:var(--c-castanho)}
+.c-escolhas input{accent-color:var(--c-amarelo);width:20px;height:20px;flex:none}
+.c-erro{color:#ffd2cc;border-left:4px solid var(--c-vermelho);padding-left:10px}
+.c-rodape{text-align:center;padding:30px 16px 40px;font-size:.82rem;background:var(--c-castanho)}
+.c-rodape img{display:block;width:130px;margin:0 auto 10px}
+/* Área de membros */
+.c-app{padding-bottom:calc(96px + env(safe-area-inset-bottom));min-height:100vh}
+.c-cab{position:sticky;top:0;z-index:5;background:var(--c-fundo)}
+.c-ic{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--c-linha);background:var(--c-cartao);color:#fff;cursor:pointer;overflow:hidden;padding:0}
+.c-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.c-ic img{width:100%;height:100%;object-fit:cover}
+.c-ic b{position:absolute;top:2px;right:2px;min-width:18px;height:18px;border-radius:9px;background:var(--c-vermelho);font-size:.68rem;line-height:18px}
+.c-barra{position:fixed;z-index:10;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;padding:8px;border-radius:999px;background:var(--c-cartao);border:1px solid var(--c-linha);box-shadow:0 10px 30px rgba(0,0,0,.45);max-width:calc(100% - 16px)}
+.c-barra button{display:flex;align-items:center;gap:8px;height:48px;min-width:48px;justify-content:center;padding:0 12px;border:0;border-radius:999px;background:none;color:#fff;font:700 .8rem Montserrat,sans-serif;cursor:pointer;white-space:nowrap;transition:background .25s}
+.c-barra button span{display:none}.c-barra button[aria-current]{background:var(--c-amarelo);color:#2b1a00}.c-barra button[aria-current] span{display:inline}
+.c-barra svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.c-vista{animation:c-entra .3s ease}
+@keyframes c-entra{from{opacity:0;transform:translateY(12px)}}
+.c-mes{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-bottom:14px}
+.c-mes>*{aspect-ratio:1;display:grid;place-items:center;border-radius:12px;font-size:.85rem;border:0;background:none;color:#fff;padding:0}
+.c-mes small{font-weight:700;opacity:.6}.c-mes .tem{background:var(--c-cartao);border:1px solid var(--c-amarelo);cursor:pointer;font-weight:700}
+.c-mes .hoje{background:var(--c-amarelo);color:#2b1a00}
+.c-resposta{margin-left:22px;border-left:2px solid var(--c-linha);padding-left:12px}
+.c-coment{padding:10px 0}.c-coment img,.c-av{width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--c-castanho);display:inline-grid;place-items:center;font-weight:700}
+.clubi .c-accao{background:none;border:0;padding:6px 8px 6px 0;color:var(--c-amarelo);font:700 .8rem Montserrat,sans-serif;cursor:pointer}
+.c-texto p{margin:0 0 16px}
+@media(prefers-reduced-motion:reduce){.c-vista{animation:none}.c-btn{transition:none}}
+.c-osso{display:block;height:120px;margin:16px 0;border-radius:20px;background:linear-gradient(100deg,var(--c-cartao) 40%,#4d382c 50%,var(--c-cartao) 60%) 0 0/300% 100%;animation:c-brilho 1.3s linear infinite}.c-osso.t{height:42px;width:55%}@keyframes c-brilho{to{background-position:-150% 0}}
+/* Página pública interactiva */
+.c-nav{position:sticky;top:0;z-index:6;display:flex;gap:8px;overflow-x:auto;padding:10px 16px;background:var(--c-fundo);scrollbar-width:none}
+.clubi .c-nav a,.clubi .c-pil{flex:none;padding:8px 16px;border:1px solid var(--c-linha);border-radius:999px;background:none;color:#fff;font:700 .82rem Montserrat,sans-serif;text-decoration:none;cursor:pointer}
+.clubi .c-nav a.on,.clubi .c-pil[aria-selected=true]{background:var(--c-amarelo);border-color:var(--c-amarelo);color:#2b1a00}
+.clubi .c-creme .c-pil{color:var(--c-castanho)}.clubi .c-creme .c-pil[aria-selected=true]{color:#2b1a00}
+.c-letras{display:flex;justify-content:center;gap:4px;margin:0}
+.clubi .c-letras button{border:0;background:none;color:#fff;padding:0 4px;font:400 clamp(4rem,21vw,8rem)/1 'Bebas Neue',sans-serif;cursor:pointer;transition:transform .25s,color .25s}
+.clubi .c-letras button[aria-pressed=true]{color:var(--c-amarelo);transform:translateY(-8px)}
+.c-significa{min-height:5.2em;max-width:420px;margin:10px auto 16px}.c-significa strong{display:block;font:400 2rem 'Bebas Neue',sans-serif;color:var(--c-amarelo)}
+.c-fila{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px}
+.c-montra{display:block;width:min(280px,72vw);aspect-ratio:4/5;object-fit:cover;border-radius:24px;margin:0 auto 22px}
+.c-medidor{height:8px;max-width:280px;margin:0 auto 18px;border-radius:8px;background:#221409;overflow:hidden}.c-medidor i{display:block;height:100%;background:var(--c-amarelo);transition:width 1s}
+.clubi details.c-cartao summary{cursor:pointer;font-weight:700}
+.c-revela{opacity:0;transform:translateY(24px);transition:opacity .6s,transform .6s}.c-revela.visto{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.c-osso{animation:none}.c-revela{opacity:1;transform:none;transition:none}}
+/* cartões escuros dentro de secções claras: texto claro */
+.clubi .c-creme .c-cartao{color:var(--c-creme)}.clubi .c-creme .c-cartao h3{color:#fff}.clubi .c-creme .c-cartao a:not(.c-btn){color:var(--c-amarelo)}
+
+/* Entrada do CLUBI */
+.c-login{min-height:100svh;display:grid;place-items:center;padding:24px 16px;background:linear-gradient(rgba(43,26,16,.72),rgba(43,26,16,.94)),url(/assets/images/estampa-official-1600.webp) center/cover}
+.c-login-caixa{width:min(380px,100%);text-align:center}.c-login-caixa label{display:block;text-align:left}.c-login-caixa .c-btn{width:100%;margin-top:6px}.c-login-caixa p{margin:14px 0 0}
+.c-texto{border:0;background:none;padding:6px;color:var(--c-amarelo);font:inherit;text-decoration:underline;cursor:pointer}
+
+/* Página do CLUBI: tudo em cartões, pouco texto, movimento ao toque. */
+.p-hero{min-height:calc(100svh - 72px);display:grid;place-items:center;padding:12px 0 40px}
+.p-letras{gap:0}.clubi .p-letras button{font-size:clamp(5.4rem,25vw,11rem);padding:0 .02em;position:relative;animation:p-cai .6s cubic-bezier(.2,1.4,.4,1) backwards}
+.p-letras button:nth-child(2){animation-delay:.08s}.p-letras button:nth-child(3){animation-delay:.16s}.p-letras button:nth-child(4){animation-delay:.24s}.p-letras button:nth-child(5){animation-delay:.32s}
+.clubi .p-letras button.vez{color:var(--c-amarelo);animation:p-chama 1.1s ease-in-out infinite}
+.p-letras button.vez::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--c-amarelo);box-shadow:0 0 0 7px rgba(231,189,72,.28)}
+@keyframes p-chama{50%{transform:translateY(-14px) scale(1.08)}}@keyframes p-cai{from{opacity:0;transform:translateY(-60px)}}
+.p-diz{display:grid;place-items:center;min-height:112px;width:min(340px,100%);margin:22px auto 10px;padding:14px;border:1px solid var(--c-linha);border-radius:22px;background:var(--c-cartao)}
+.p-diz strong{display:block;font:400 2.2rem/1.1 'Bebas Neue',sans-serif;color:var(--c-amarelo)}.p-nasce{animation:p-sobe .35s ease-out}@keyframes p-sobe{from{opacity:0;transform:translateY(16px) scale(.9)}}
+.p-pontos{display:flex;justify-content:center;gap:8px;margin-bottom:18px}.p-pontos i{width:8px;height:8px;border-radius:50%;background:var(--c-linha);transition:.3s}.p-pontos i.on{width:22px;border-radius:9px;background:var(--c-amarelo)}
+.c-btn.pronto{animation:p-chama 1.1s ease-in-out 3}
+.p-sec{padding:34px 0;overflow:hidden}.p-titulo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.p-titulo h2{margin:0;font-size:2.3rem}
+.p-etiqueta{display:inline-block;padding:4px 12px;border:1px solid var(--c-linha);border-radius:999px;font-size:.74rem}.p-hero .p-etiqueta{margin:14px 0 0}
+.p-estante{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;perspective:900px}
+.clubi .p-capa{flex:0 0 min(58vw,210px);aspect-ratio:2/3;position:relative;scroll-snap-align:start;border:0;background:none;padding:0;cursor:pointer;color:#f7f4ef;font:inherit;transform-style:preserve-3d;transition:transform .6s}
+.p-capa[aria-pressed=true]{transform:rotateY(180deg)}.p-face,.p-verso{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px;border-radius:16px;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 14px 26px #0006}
+.p-verso{transform:rotateY(180deg);justify-content:center;gap:12px;background:var(--c-amarelo);color:#2b1a00}
+.p-capa small{font-size:.66rem;letter-spacing:.2em;text-transform:uppercase}.p-capa b{font:400 1.7rem/1 'Bebas Neue',sans-serif}.p-capa i{font-size:.72rem;font-style:normal}.p-capa svg{width:78%}
+.livro .p-face{background:#6d2f22;color:#f1dcae;border-left:8px solid #4a1d14}.disco .p-face{background:#e9dcc3;color:#2b1a00}.filme .p-face{background:#1d1410;color:#e9dcc3}.serie .p-face{background:linear-gradient(160deg,#5b4420,#24170c);color:#110b06}.serie b,.serie i,.serie small{color:#f1dcae}
+.p-vinil{width:78%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#e9dcc3 0 3%,#c4362b 4% 24%,#111 25% 30%,#2a2a2a 31% 32%,#111 33% 45%,#2a2a2a 46% 47%,#111 48%);animation:p-gira 9s linear infinite}@keyframes p-gira{to{transform:rotate(360deg)}}
+.p-grelha{display:grid;grid-auto-flow:dense;grid-template-columns:1fr 1fr;gap:12px}
+.clubi .p-card{display:block;margin:0 0 12px;padding:18px;border:1px solid var(--c-linha);border-radius:20px;background:var(--c-cartao);color:#fff;text-decoration:none;transition:transform .2s}
+.p-grelha .p-card{margin:0}.clubi .p-card:active{transform:scale(.97)}.p-card summary{list-style:none;cursor:pointer}.p-card summary::-webkit-details-marker{display:none}.p-card summary b,.p-card>b{display:block;font:400 1.5rem 'Bebas Neue',sans-serif;letter-spacing:.02em}
+.p-card svg{width:30px;height:30px;fill:none;stroke:var(--c-amarelo);stroke-width:1.6;stroke-linejoin:round}.p-card[open]>:not(summary){animation:p-sobe .3s ease-out}.p-grelha .p-card[open]{grid-column:1/-1}.p-card p{margin:8px 0 0}
+.p-vias{display:grid;gap:12px;margin-bottom:12px}.p-vias .p-card{margin:0}.p-vias span{color:var(--c-amarelo);font-weight:700;font-size:.85rem}
+@media(min-width:700px){.p-vias{grid-template-columns:repeat(3,1fr)}.p-estante{justify-content:center}}
+@media(prefers-reduced-motion:reduce){.clubi .p-letras button,.p-vinil,.c-btn.pronto{animation:none}}
+/* Fase 47 */
+.p-hero,.p-sec.textura{background:linear-gradient(rgba(43,26,16,.45),rgba(43,26,16,.8)),var(--textura,url(/assets/images/estampa-official-1600.webp)) center/cover}
+.clubi .p-letras{margin-top:34px}
+.p-letras button.vez::after{content:"toca aqui";left:50%;top:-30px;bottom:auto;width:max-content;height:auto;margin:0;transform:translateX(-50%);background:none;box-shadow:none;border-radius:0;font:600 .72rem Montserrat,sans-serif;color:var(--c-amarelo)}
+.p-letras button.vez::before{content:"";position:absolute;left:50%;top:-6px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--c-amarelo);box-shadow:0 0 10px 4px rgba(231,189,72,.45)}
+.p-diz{min-height:64px;margin:12px auto 6px;padding:0;border:0;background:none}.p-diz strong{font-size:1.6rem}
+.p-face.foto{background-size:cover!important;background-position:center!important;border:0!important}.p-face.foto>*{display:none}
+.c-leitor{display:block;width:100%;border:0;border-radius:14px;margin-top:8px}
+/* Fase 48: CLUBI bem grande */
+.p-hero>.c-wrap{width:100%;max-width:none}
+.clubi .p-letras button{font-size:min(46vw,54vh);line-height:.95}
+
+/* Menu, Palavrões, Termos e capas na área de membros */
+.clubi dialog::backdrop{background:#000a}
+.clubi .c-termos{width:min(520px,92vw);max-height:84vh;border:1px solid #e7bd48;border-radius:18px;background:var(--c-cartao);color:#fff;padding:20px}
+.clubi .c-termos summary{cursor:pointer;padding:10px 0;font-weight:700}
+.clubi .c-via{display:flex;align-items:center;gap:16px;width:100%;text-align:left;color:#fff;font:inherit;cursor:pointer}
+.clubi .c-via svg{width:34px;height:34px;flex:none;fill:none;stroke:#e7bd48;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.clubi .c-via small{display:block;color:#d9cfc7}.clubi .c-via b{font:400 1.8rem/1.1 'Bebas Neue',sans-serif}
+.clubi .c-estante{display:flex;gap:10px;overflow-x:auto;margin:0 0 18px}
+.clubi .c-estante figure{margin:0;flex:0 0 calc((100% - 20px)/3);max-width:180px;text-align:center}
+.clubi .c-estante img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:12px}
+.clubi .c-estante figcaption{font-size:.72rem;color:#d9cfc7;margin-top:4px}
+
+/* Menu como na Jornada */
+.clubi .c-cab .c-linha{position:relative}
+.clubi .c-bt-menu{position:relative;width:42px;height:42px;display:grid;place-items:center;padding:0;border:1px solid #76502a;border-radius:12px;background:none;color:#eee5d8;cursor:pointer}
+.clubi .c-bt-menu i,.clubi .c-bt-menu i:before,.clubi .c-bt-menu i:after{display:block;width:20px;height:2px;background:currentColor}
+.clubi .c-bt-menu i{position:relative}.clubi .c-bt-menu i:before,.clubi .c-bt-menu i:after{content:"";position:absolute;left:0}.clubi .c-bt-menu i:before{top:-6px}.clubi .c-bt-menu i:after{top:6px}
+.clubi .c-bt-menu em{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--c-vermelho)}
+.clubi .c-menu{position:absolute;z-index:20;right:0;top:calc(100% + 8px);width:min(270px,calc(100vw - 24px));max-height:calc(100svh - 100px);overflow:auto;display:grid;gap:2px;padding:8px;background:#38251f;border:1px solid #76502a;border-radius:16px;box-shadow:0 20px 44px #0008}
+.clubi .c-menu button,.clubi .c-menu a{display:flex;align-items:center;gap:14px;text-align:left;padding:11px 12px;border:0;border-radius:10px;background:none;color:#eee5d8;font:500 .88rem Montserrat,sans-serif;text-decoration:none;cursor:pointer}
+.clubi .c-menu button:active,.clubi .c-menu a:active{background:#493129}
+.clubi .c-menu svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* Palavrões: logótipo à direita e troca ao deslizar */
+.clubi .pv-logo{display:flex;flex-direction:column;align-items:flex-end;margin:4px 0 16px;font-family:Montserrat,sans-serif;text-transform:none;letter-spacing:0;line-height:1}
+.clubi .pv-logo small{font:600 .95rem Montserrat,sans-serif;color:#e7bd48}
+.clubi .pv-logo b{font:800 clamp(2.4rem,12vw,3.6rem)/1.05 Montserrat,sans-serif;color:#fff}
+.clubi .pv-troca{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;margin-bottom:14px;border:1px solid #76502a;border-radius:999px;background:#38251f}
+.clubi .pv-troca i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:#e7bd48;transition:transform .25s}
+.clubi .pv-troca.segundo i{transform:translateX(100%)}
+.clubi .pv-troca button{position:relative;border:0;background:none;color:#eee5d8;padding:10px;font:700 .85rem Montserrat,sans-serif;cursor:pointer}
+.clubi .pv-troca button[aria-selected=true]{color:#2b1a00}
+.clubi .pv{touch-action:pan-y;min-height:55svh;overflow-x:clip}
+.clubi .pv section[hidden]{display:none}
+.clubi .pv section.dir{animation:pv-dir .25s ease-out}.clubi .pv section.esq{animation:pv-esq .25s ease-out}
+@keyframes pv-dir{from{transform:translateX(40px);opacity:0}}@keyframes pv-esq{from{transform:translateX(-40px);opacity:0}}
+
+/* Saída do CLUBI */
+.c-deixar{margin-top:34px;text-align:center}
+.c-adeus{min-height:100svh;display:flex;align-items:flex-end;justify-content:center;padding:24px 18px calc(28px + env(safe-area-inset-bottom));background:linear-gradient(rgba(42,27,17,.15),#2a1b11 62%),url(/assets/images/xirimbimbi-retrato.jpg) 50% 0/100% auto no-repeat,#2a1b11}
+.c-adeus>div{display:grid;gap:14px;justify-items:center;text-align:center;max-width:440px;width:100%;padding-top:34svh}
+.c-adeus h1{margin:0;font-size:clamp(2.2rem,9vw,3.2rem);text-wrap:balance}.c-adeus p{margin:0}
+.c-adeus .c-btn{width:100%;text-align:center;text-decoration:none}
+.adeus-foto{width:88px;height:88px;border-radius:50%;object-fit:cover;border:3px solid var(--c-amarelo);display:grid;place-items:center;font:2.6rem 'Bebas Neue',sans-serif;background:#38251f}
+.adeus-num{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;list-style:none;margin:0;padding:0}
+.adeus-num li{display:grid;min-width:96px;padding:10px 12px;border:1px solid rgba(232,189,70,.35);border-radius:16px}
+.adeus-num b{font:2rem 'Bebas Neue',sans-serif;color:var(--c-amarelo)}
+.adeus-ultimo q{display:block;margin-top:6px;font-style:italic;overflow-wrap:anywhere}
+
+/* Palavrões: a marca em Bebas Neue */
+.clubi .pv-logo b{font:400 clamp(3.6rem,19vw,5.6rem)/.95 'Bebas Neue',sans-serif;letter-spacing:.02em;text-transform:uppercase}
+/* Motivo da saída */
+.adeus-porque{border:0;padding:0;margin:0;width:100%;display:grid;gap:10px}.adeus-porque legend{margin:0 auto 10px;font-weight:600}
+.adeus-porque div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.adeus-porque button{min-height:40px;padding:8px 14px;border-radius:99px;border:1px solid #76502a;background:none;color:#eee5d8;font:500 .85rem Montserrat,sans-serif;cursor:pointer;transition:transform .2s,background .2s}
+.adeus-porque button:active{transform:scale(.93)}.adeus-porque button[aria-pressed=true]{background:var(--c-amarelo);border-color:var(--c-amarelo);color:#2a1b11;transform:scale(1.05)}
+.adeus-porque textarea{width:100%;box-sizing:border-box}
+/* Apoiadores */
+.c-permitir{display:flex;align-items:center;gap:10px;margin:12px 0;text-align:left}.clubi .c-permitir input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--c-amarelo)}
+.c-mural{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px;margin:18px 0}
+.c-mural button{display:grid;justify-items:center;gap:8px;padding:14px 6px;background:#38251f;border:1px solid #76502a;border-radius:18px;color:#fff;font:500 .82rem Montserrat,sans-serif;cursor:pointer;overflow-wrap:anywhere;transition:transform .2s}
+.c-mural button:hover{transform:translateY(-4px)}.c-mural button:active{transform:scale(.94)}
+.c-perfil{text-align:center;overflow-wrap:anywhere}.c-perfil .adeus-foto{margin:0 auto}
+/* Movimento */
+@media (prefers-reduced-motion:no-preference){
+.c-adeus>div>*{animation:c-entra .6s ease-out both}
+.c-adeus>div>:nth-child(2){animation-delay:.12s}.c-adeus>div>:nth-child(3){animation-delay:.24s}.c-adeus>div>:nth-child(4){animation-delay:.36s}.c-adeus>div>:nth-child(n+5){animation-delay:.48s}
+.adeus-foto{animation:p-nasce-f .6s cubic-bezier(.3,1.5,.5,1) both}
+.clubi .pv-logo small{animation:pv-dir .5s ease-out both}.clubi .pv-logo b{animation:pv-dir .7s .1s cubic-bezier(.2,1.3,.4,1) both}
+.clubi .pv section>.c-cartao,.c-mural button{animation:c-entra .5s ease-out both}
+.clubi .pv section>.c-cartao:nth-child(2){animation-delay:.1s}.clubi .pv section>.c-cartao:nth-child(n+3){animation-delay:.2s}
+.c-mural button{animation-delay:calc(min(var(--i),12) * 60ms)}
+}
+@keyframes p-nasce-f{from{opacity:0;transform:scale(.4)}}
+
+.c-emblema{width:1.1em;height:1.1em;vertical-align:-.15em;margin-left:4px;fill:none;stroke:#e8bd4a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.c-banner-eu{position:relative;aspect-ratio:3/1;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,#4a2e1f,#2b1800)}.c-banner-eu img{width:100%;height:100%;object-fit:cover}.c-banner-eu .c-trocar{position:absolute;right:8px;top:8px}
+.clubi .c-trocar{display:inline-block;width:auto;margin:0;padding:6px 12px;border-radius:99px;background:#2b1800cc;border:1px solid #e8bd4a;font-size:12px;cursor:pointer}.clubi .c-foto-eu{display:grid;justify-items:center;gap:6px;margin-top:-48px;position:relative;cursor:pointer}
+.c-nome-eu,.c-centro{text-align:center}.c-area{border-top:1px solid #6b4a22;padding:4px 0}.c-area summary{cursor:pointer;padding:14px 0;font:22px "Bebas Neue",sans-serif;letter-spacing:.02em}.c-area[open]{padding-bottom:14px}
+button.c-banner-eu{display:block;width:100%;padding:0;border:0;cursor:pointer}button.c-foto-eu{background:none;border:0;color:inherit;width:100%}
+.c-abas{display:flex;border-bottom:1px solid #6b4a22}.c-abas button{flex:1;background:none;border:0;border-bottom:3px solid transparent;color:inherit;padding:12px 2px;font:18px "Bebas Neue",sans-serif}.c-abas [aria-current=true]{border-color:#e8bd4a;color:#e8bd4a}
+.c-paineis{display:flex!important;flex-direction:row!important;gap:0!important;overflow-x:auto;scroll-snap-type:x mandatory;align-items:flex-start;scrollbar-width:none;max-width:100%}.c-paineis .c-area{flex:0 0 100%;scroll-snap-align:start;border:0;padding:8px 2px;box-sizing:border-box}
+.c-editor{background:#2b1a10;color:#fff;border:1px solid #e8bd4a;border-radius:18px;width:min(92vw,420px);text-align:center}.c-editor>*{margin:6px}.c-editor canvas{width:100%;touch-action:none;border-radius:12px;cursor:move}.c-editor canvas.redonda{border-radius:50%}.c-editor input[type=range]{width:100%}
+.c-conta{border:1px solid #6b4a22;border-radius:18px;padding:14px;text-align:center;margin:12px 0}.c-conta b{display:block;font:54px "Bebas Neue",sans-serif;color:#e8bd4a}
+.c-conta .c-cambio,.c-conta .c-cambio a{color:#fff;font-size:12px;margin:6px 0 0}
+
+/* Linha do apoio: pisca e sobe um pouco enquanto está em zero; a luz mostra onde tocar. */
+.c-linha{display:block;width:100%;padding:18px 9px;margin:0 0 6px;background:none;border:0;cursor:pointer;--p:0}
+.c-linha span{display:block;position:relative;height:6px;border-radius:6px;background:rgba(231,189,72,.22)}
+.c-linha i{display:block;position:relative;height:100%;width:calc(var(--p)*100%);border-radius:6px;background:#e8bd4a}
+.c-linha i::after{content:"";position:absolute;right:-8px;top:-5px;width:16px;height:16px;border-radius:50%;background:#ffe9a3;box-shadow:0 0 10px 4px rgba(232,189,74,.75)}
+.c-linha.zero i{animation:c-induz 4.5s ease-in-out infinite}
+.c-linha.zero i::after{animation:c-pisca .9s ease-in-out infinite}
+.c-linha:focus-visible{outline:2px solid #e8bd4a;border-radius:12px}
+#fa input[name=valor]:placeholder-shown{animation:c-campo 1.1s ease-in-out infinite}
+@keyframes c-induz{0%,100%{width:0}20%{width:8%}30%{width:3%}50%{width:17%}60%{width:10%}80%{width:30%}}
+@keyframes c-pisca{50%{opacity:.25}}
+@keyframes c-campo{50%{border-color:#e8bd4a;box-shadow:0 0 0 3px rgba(232,189,74,.45)}}
+@media(prefers-reduced-motion:reduce){.c-linha.zero i{animation:none;width:12%}.c-linha.zero i::after,#fa input[name=valor]:placeholder-shown{animation:none}}
+
+.c-jornada{display:block;color:inherit;text-decoration:none;margin-bottom:14px;max-width:360px}.c-jornada img{display:block;width:100%;height:auto;border-radius:14px;margin-bottom:10px}.c-jornada h3{margin:8px 0 0}

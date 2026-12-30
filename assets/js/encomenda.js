@@ -1,5 +1,7 @@
 // "Comprar em Angola": quantidade, nomes, referência e só depois o WhatsApp.
 (() => {
+  // Código de quem convidou (guardado ao abrir a ligação), para a equipa o registar.
+  const codigoAmigo = () => { try { const k = localStorage.getItem('ref') || ''; return /^[A-Z0-9]{4}$/.test(k) ? '\nCódigo de amigo: ' + k : ''; } catch { return ''; } };
   const numero = String(window.SITE_CONFIG?.WHATSAPP_NUMBER || '').replace(/\D/g, '');
   const el = (t, k, x) => { const n = document.createElement(t); if (k) n.className = k; if (x != null) n.textContent = x; return n; };
   const botao = (x, f, k = 'en-b') => { const b = el('button', k, x); b.type = 'button'; b.onclick = f; return b; };
@@ -22,10 +24,10 @@
       const seguir = async () => {
         pessoas[i] = { nome: n.value.trim(), email: m?.value.trim() || '' }; if (tel) telefone = tel.value;
         if (!ultimo) return nomes(i + 1);
-        ok.disabled = true; erro.textContent = 'A guardar…';
-        const r = await fetch('/api/encomenda', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo, temporada, quantidade: q, pessoas: pessoas.slice(0, q), telefone }) }).then(x => x.json()).catch(() => null);
+        ok.disabled = true; ok.classList.add('en-gira'); ok.setAttribute('aria-busy', 'true'); erro.textContent = '';
+        const r = await fetch('/api/encomenda', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(20000), body: JSON.stringify({ tipo, temporada, quantidade: q, pessoas: pessoas.slice(0, q), telefone }) }).then(x => x.json()).catch(() => null);
         if (r?.ok) return pronto(r);
-        ok.disabled = false; erro.textContent = r?.error || 'Não foi possível guardar. Tenta outra vez.';
+        ok.disabled = false; ok.classList.remove('en-gira'); ok.removeAttribute('aria-busy'); erro.textContent = r?.error || 'Não foi possível guardar. Tenta outra vez.';
       };
       f.onsubmit = e => { e.preventDefault(); seguir(); };
       const par = el('div', 'en-par'); par.append(botao('Voltar', () => i ? nomes(i - 1) : quantos(), 'en-s'), ...(jornada ? [] : [botao('Saltar', () => { n.value = ''; seguir(); }, 'en-s')]));
@@ -34,12 +36,12 @@
     }
     function pronto(r) {
       const a = el('a', 'en-b', r.pagamento ? 'Enviar comprovativo no WhatsApp' : 'Falar no WhatsApp'); a.target = '_blank'; a.rel = 'noopener';
-      a.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(`Olá! Estou a fazer o pagamento e já vou mandar o comprovativo.\n${q} x ${r.produto}\n${r.lista}${telefone ? '\nTelefone: ' + telefone : ''}`);
-      if (!r.pagamento) return ecra('Pedido guardado', el('p', '', 'A referência de pagamento segue pelo WhatsApp.'), a);
+      a.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(`${r.pagamento ? 'Olá! Estou a fazer o pagamento e já vou mandar o comprovativo.\nReferência: ' + r.pagamento : 'Olá! Fiz um pedido no site e a referência não apareceu.'}\n${q} x ${r.produto}\n${r.lista}${codigoAmigo()}${telefone ? '\nTelefone: ' + telefone : ''}`);
+      if (!r.pagamento) { a.textContent = 'Avisar a equipa'; return ecra('Referência indisponível', el('p', '', 'O teu pedido ficou guardado, mas não há referência para mostrar neste momento.'), a); }
       a.hidden = true;
       const dica = el('p', 'en-dica', 'Copia o código ou faz uma captura de ecrã.'), copiar = botao('', async () => {
-        try { await navigator.clipboard.writeText(r.pagamento); dica.textContent = 'Copiado. Paga na app do banco ou no ATM.'; } catch { dica.textContent = 'Faz uma captura deste ecrã.'; }
-        copiar.classList.remove('pisca'); a.hidden = false; capt.remove(); setTimeout(() => dica.remove(), 5000);
+        try { await navigator.clipboard.writeText(r.pagamento); dica.textContent = 'Copiado. Paga na app do banco ou no ATM. Também podes fazer uma captura de ecrã.'; } catch { dica.textContent = 'Faz uma captura deste ecrã.'; }
+        copiar.classList.remove('pisca'); a.hidden = false; capt.remove();
       }, 'en-copia pisca');
       const capt = botao('Já fiz a captura', () => { copiar.classList.remove('pisca'); a.hidden = false; capt.remove(); dica.remove(); }, 'en-s');
       copiar.setAttribute('aria-label', 'Copiar referência');
@@ -52,8 +54,8 @@
   }
   window.XiriEncomenda = abrir;
   document.addEventListener('click', e => {
-    const a = e.target.closest('#journey-buy-angola, .lv-compra .btn-red, .lj-b .btn-red');
+    const a = e.target.closest('#journey-buy-angola, #portal-buy-angola, #book-buy-angola, [data-buy="angola"], [data-jornada-wa], .lv-compra .btn-red, .lj-b .btn-red');
     if (!a || a.getAttribute('aria-disabled') === 'true') return;
-    e.preventDefault(); e.stopPropagation(); abrir(a.id === 'journey-buy-angola' ? 'journey' : 'book');
+    e.preventDefault(); e.stopPropagation(); abrir(a.id === 'journey-buy-angola' || a.id === 'portal-buy-angola' || a.hasAttribute('data-jornada-wa') ? 'journey' : 'book');
   }, true);
 })();

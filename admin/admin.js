@@ -11,6 +11,8 @@
   const dt = s => (s ? new Date(s).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' }) : '—');
   const num = v => (v === '' || v == null ? null : Number(v));
 
+  // Contacto novo: ainda por tratar e criado nos últimos 7 dias.
+  const eNovo = c => c.status === 'novo_lead' && Date.now() - Date.parse(c.created_at) < 7 * 864e5;
   const CONTACT_ST = [['novo_lead', 'Novo lead'], ['contactado', 'Contactado'], ['interessado', 'Interessado'], ['em_processo_de_compra', 'Em processo de compra'], ['a_aguardar_pagamento', 'A aguardar pagamento'], ['pago', 'Pago'], ['em_preparacao', 'Em preparação'], ['concluido', 'Concluído'], ['perdido', 'Perdido'], ['cancelado', 'Cancelado']];
   const ORDER_ST = [['novo', 'Novo'], ['em_processo_de_compra', 'Em processo de compra'], ['a_aguardar_pagamento', 'A aguardar pagamento'], ['pago', 'Pago'], ['em_preparacao', 'Em preparação'], ['concluido', 'Concluído'], ['cancelado', 'Cancelado']];
   const PAY_ST = [['pendente', 'Pendente'], ['referencia_enviada', 'Referência enviada'], ['pago', 'Pago'], ['reembolsado', 'Reembolsado']];
@@ -21,6 +23,7 @@
   const NAV = [
     { g: 'Hoje', items: [['alertas', 'Alertas'], ['vendas', 'Vendas'], ['agenda', 'Agenda']] },
     { g: 'A Jornada do Criador', items: [['jornada', 'Visão geral'], ['crm-jornada', 'Leads'], ['acessos', 'Membros e Acessos'], ['convites', 'Convites'], ['mestres', 'Mestres da Jornada'], ['especiais', 'Membros especiais'], ['mensagens', 'Mensagens dos membros'], ['comentarios', 'Comentários'], ['estrutura', 'Capítulos'], ['biblioteca', 'Biblioteca Criativa'], ['mapa', 'Mapa do Criador'], ['hotmart', 'Compras na Hotmart'], ['enc-jornada', 'Compras em Angola'], ['pb-jornada', 'Playbook da Jornada']] },
+    { g: 'CLUBI', items: [['clubi', 'CLUBI']] },
     { g: 'Judas Tem Depressão', items: [['crm-livro', 'Leads do livro'], ['enc-livro', 'Pedidos do livro'], ['pb-livro', 'Playbook do livro']] },
     { g: 'Design', items: [['crm-design', 'Leads de design'], ['portfolio', 'Portfólio'], ['pb-design', 'Playbook de design']] },
     { g: 'Direcção criativa', items: [['crm-criativa', 'Leads de direcção criativa'], ['pb-criativa', 'Playbook de direcção criativa']] },
@@ -30,14 +33,14 @@
     { g: 'A minha conta', items: [['conta', 'Perfil e segurança']] }
   ];
   // Seis áreas; cada uma mostra poucos separadores e o resto fica em "Mais".
-  const AREAS = [['Hoje','alertas agenda',''],['Pessoas','contactos crm clientes acessos','mestres especiais convites crm-jornada crm-livro crm-design crm-criativa'],['Vendas','vendas hotmart enc-jornada produtos','enc-livro cupoes'],['Mensagens','mensagens comentarios envios whatsapp','playbook pb-jornada pb-livro pb-design pb-criativa'],['Conteúdo','estrutura conteudo livro',''],['Ajustes','conta integracoes','diag historico']].map(([n,a,b]) => ({ n, top: a.split(' ').filter(Boolean), mais: b.split(' ').filter(Boolean) }));
+  const AREAS = [['Hoje','alertas agenda',''],['Pessoas','contactos crm clientes acessos','mestres especiais convites crm-jornada crm-livro crm-design crm-criativa'],['Vendas','vendas hotmart enc-jornada produtos','enc-livro cupoes'],['Mensagens','mensagens comentarios envios whatsapp','playbook pb-jornada pb-livro pb-design pb-criativa'],['Conteúdo','estrutura conteudo livro',''],['Ajustes','conta integracoes','diag historico'],['CLUBI','clubi','']].map(([n,a,b]) => ({ n, top: a.split(' ').filter(Boolean), mais: b.split(' ').filter(Boolean) }));
   const NOMES = { ...Object.fromEntries(NAV.flatMap(g => g.items)), alertas: 'Alertas', visao: 'Números', contactos: 'Todos', crm: 'Por origem', acessos: 'Membros', vendas: 'Vendas', hotmart: 'Hotmart', 'enc-jornada': 'Angola', produtos: 'Preços', mensagens: 'Membros', envios: 'Enviar', conteudo: 'Site', livro: 'Livro', biblioteca: 'Biblioteca', mapa: 'Mapa', jornada: 'Resumo da Jornada', conta: 'Perfil', painel: 'Indicadores' };
   // Conteúdo por área: Jornada, Site e Livro, cada uma com as suas páginas.
   const CONTEUDO = { estrutura: [['estrutura', 'Capítulos'], ['mapa', 'Mapa'], ['biblioteca', 'Biblioteca'], ['jornada', 'Resumo']], conteudo: [['conteudo', 'Imagens e textos'], ['portfolio', 'Portfólio']] };
   const separador = t => t === 'serie' ? 'estrutura' : ['visao', 'painel'].includes(t) ? 'vendas' : Object.keys(CONTEUDO).find(k => CONTEUDO[k].some(x => x[0] === t)) || t;
   NOMES.estrutura = 'Jornada';
   const grupoDe = t => AREAS.findIndex(a => a.top.includes(t) || a.mais.includes(t));
-  const ICO = ['M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21c0-5 14-5 14 0M17 4a4 4 0 0 1 0 7m2 4c2 1 3 3 3 6', 'M4 20V10m6 10V4m6 16v-7m4 7H2', 'M4 4h16v12H9l-5 4z', 'M4 5h7v15H4zm9 0h7v15h-7z', 'M4 7h10m4 0h2M4 17h2m4 0h10M16 4v6M8 14v6'];
+  const ICO = ['M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21c0-5 14-5 14 0M17 4a4 4 0 0 1 0 7m2 4c2 1 3 3 3 6', 'M4 20V10m6 10V4m6 16v-7m4 7H2', 'M4 4h16v12H9l-5 4z', 'M4 5h7v15H4zm9 0h7v15h-7z', 'M4 7h10m4 0h2M4 17h2m4 0h10M16 4v6M8 14v6', 'M8 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6m8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6M2 20c0-5 12-5 12 0m0-4c3-2 8 0 8 4'];
   let ordKind = 'book';
   const label = (list, c) => (list.find(x => x[0] === c) || [c, c])[1];
   const pill = (list, c) => `<span class="pill ${esc(c)}">${esc(label(list, c))}</span>`;
@@ -55,6 +58,7 @@
     const vendas = m.match(/REGISTO_COM_VENDAS:(\d+)/);
     if (vendas) return `Não apagado: esta pessoa tem ${vendas[1]} venda(s) com pagamento registado. O histórico de vendas é preservado.`;
     if (/admin_apagar_registo|membros_especiais|mestre_config|mestre_compras/.test(m)) return 'Falta correr database/v69.sql no Supabase (SQL Editor).';
+    if (/(subcategory|main_idea|archived|ref_date|library_history)/.test(m)) return 'Falta correr database/fase-32-biblioteca.sql no Supabase (SQL Editor).';
     if (/orders_one_open_per_contact_product/.test(m)) return 'Já existe uma encomenda aberta deste produto para este contacto.';
     if (/phone_norm/.test(m)) return 'Já existe um contacto com este telefone.';
     if (/orders_payment_reference_uq/.test(m)) return 'Esta referência de pagamento já está associada a outra encomenda.';
@@ -84,17 +88,25 @@
       app.innerHTML = '<div class="login"><div class="panel"><h2>Painel</h2><p>Falta ligar o Supabase em <b>assets/js/config.js</b> (SUPABASE_URL e SUPABASE_ANON_KEY).</p></div></div>';
       return;
     }
-    sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { storage: window.sessionStorage } });
+    sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
     const { data } = await sb.auth.getSession();
     if (!data.session) return showLogin();
     await afterLogin();
+  }
+
+  // Botão de texto para a app das senhas. No iPhone só um atalho do próprio aparelho a consegue abrir.
+  function ligacaoSenhas() {
+    const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const link = 'display:inline-block;padding:12px 0;color:#e7bd48;font-weight:700';
+    return ios ? `<p style="text-align:center;margin:6px 0 0"><a style="${link}" href="shortcuts://run-shortcut?name=Senhas">Abrir a app das senhas</a></p>`
+      : `<p style="text-align:center;margin:6px 0 0"><a style="${link}" href="https://passwords.google.com" target="_blank" rel="noopener">Abrir a app das senhas</a></p>`;
   }
 
   function showLogin(msg) {
     $('#app').innerHTML = `<div class="login"><div class="panel"><img class="login-logo" src="../assets/images/logo-xirimbimbi.svg" alt="Xirimbimbi" width="1083" height="664">
       <form id="f-login"><label>E-mail<input name="email" type="email" required autocomplete="username"></label>
       <label>Palavra-passe<input name="password" type="password" required autocomplete="current-password"></label>
-      <button class="btn" type="submit">Entrar</button><p class="hint danger" id="login-msg">${esc(msg || '')}</p></form></div></div>`;
+      <button class="btn" type="submit">Entrar</button><p class="hint danger" id="login-msg">${esc(msg || '')}</p></form>${ligacaoSenhas()}</div></div>`;
     let fails = 0;
     $('#f-login').addEventListener('submit', async e => {
       e.preventDefault();
@@ -120,7 +132,7 @@
       $('#app').innerHTML = '<div class="login"><div class="panel"><h2>Sem acesso</h2><p>Esta conta não tem permissões de administrador.</p><button class="btn ghost" id="out">Sair</button></div></div>';
       $('#out').onclick = logout; return;
     }
-    shell(); if (new URLSearchParams(location.search).has('ver')) run(abrirAviso); else go('alertas'); window.Pagou?.(sb); ouvirAvisos(); badges(); setInterval(badges, 60000);
+    window.XiriPresencaSB = sb; shell(); if (new URLSearchParams(location.search).has('ver')) run(abrirAviso); else go(new URLSearchParams(location.search).get('sec') === 'clubi' ? 'clubi' : 'alertas'); window.Pagou?.(sb); ouvirAvisos(); badges(); setInterval(badges, 60000);
   }
 
   function showMfa() {
@@ -203,21 +215,31 @@
       v.insertAdjacentHTML('beforebegin', `<div class="bar chips" id="cabas">${partes.map(([k, n]) => `<button class="btn" type="button" data-c="${k}" aria-pressed="${k === t || (k === 'estrutura' && t === 'serie')}">${n}</button>`).join('')}</div>`);
       $$('#cabas [data-c]').forEach(b => b.onclick = () => go(b.dataset.c));
     }
+    // Gestão separada: a Jornada e o CLUBI, cada um com os seus atalhos.
+    $('#gestao')?.remove();
+    const JOR = [['jornada', 'Visão geral'], ['crm-jornada', 'Leads'], ['acessos', 'Membros'], ['convites', 'Convites'], ['estrutura', 'Capítulos e capas'], ['enc-jornada', 'Compras'], ['comentarios', 'Comentários']];
+    const naJornada = JOR.some(x => x[0] === t) || t === 'serie';
+    if (naJornada || t === 'clubi' || t === 'alertas') {
+      const botao = (k, n, on) => `<button class="btn" type="button" data-g="${k}" aria-pressed="${!!on}">${n}</button>`;
+      (partes ? $('#cabas') : v).insertAdjacentHTML('beforebegin', `<div id="gestao"><div class="bar chips">${botao('jornada', 'Jornada', naJornada)}${botao('clubi', 'CLUBI', t === 'clubi')}</div>${naJornada ? `<div class="bar chips">${JOR.map(([k, n]) => botao(k, n, k === t)).join('')}</div>` : ''}</div>`);
+      $$('#gestao [data-g]').forEach(b => { b.onclick = () => go(b.dataset.g); });
+      sb.from('clubi_pedidos').select('*', { count: 'exact', head: true }).eq('estado', 'espera').then(r => { const b = $('#gestao [data-g="clubi"]'); if (b && r.count) b.textContent = `CLUBI: ${r.count} à espera`; });
+    }
     // Uma só página de vendas, com três separadores.
     $('#vabas')?.remove();
     if (['vendas', 'visao', 'painel'].includes(t)) {
       v.insertAdjacentHTML('beforebegin', `<div class="bar chips" id="vabas">${[['vendas', 'Vendas'], ['visao', 'Gráficos'], ['painel', 'Indicadores']].map(([k, n]) => `<button class="btn" type="button" data-v="${k}" aria-pressed="${k === t}">${n}</button>`).join('')}</div>`);
       $$('#vabas [data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
     }
-    const fn = { livro: () => viewConteudo('literatura', PAGINAS_LIVRO), conta: viewConta, alertas: viewAlertas, clientes: viewClientes, cupoes: async () => { $('#view').innerHTML = '<h2>Cupões</h2><div id="cupoes-corpo"></div>'; await desenharCupoes($('#cupoes-corpo')); }, vendas: () => window.Vendas({ sb, esc, toast }), visao: async () => { await window.Visao({ sb, $, $$, esc, run })(); }, painel: viewPainel, comentarios: viewComentarios, contactos: viewContactos, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: () => viewMapa(arg), diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, crm: () => viewCrm(arg), mensagens: viewMensagens, mestres: viewMestres, envios: () => viewEnvios(arg), whatsapp: () => viewWhatsApp(arg), 'crm-livro': () => viewCrmProduto('Judas Tem Depressão', /livro|book|judas/i), 'crm-jornada': viewLeads, agenda: viewAgenda, integracoes: viewIntegracoes, especiais: () => viewEspeciais(arg), conteudo: () => viewConteudo(arg), playbook: () => viewPlaybook(), 'pb-jornada': () => viewPlaybook(/jornada|s[eé]rie/i, 'da Jornada', 'Jornada do Criador'), 'pb-livro': () => viewPlaybook(/livro|judas/i, 'do livro', 'Livro'), 'pb-design': () => viewPlaybook(/design/i, 'de design', 'Design'), 'pb-criativa': () => viewPlaybook(/criativa/i, 'de direcção criativa', 'Direcção criativa'), 'crm-design': () => viewCrmProduto('Design', /design/i), 'crm-criativa': () => viewCrmProduto('Direcção criativa', /criativa/i), jornada: viewJornada, convites: viewConvites, historico: viewHistorico, seguranca: viewConta }[t];
+    const fn = { clubi: () => window.ClubiAdmin({ sb, $, $$, esc, q, run, toast, openModal, closeModal, imgField, bindImgFields }, tabArg || 'geral'), livro: () => viewConteudo('literatura', PAGINAS_LIVRO), conta: viewConta, alertas: viewAlertas, clientes: viewClientes, cupoes: async () => { $('#view').innerHTML = '<h2>Cupões</h2><div id="cupoes-corpo"></div>'; await desenharCupoes($('#cupoes-corpo')); }, vendas: () => window.Vendas({ sb, esc, toast }), visao: async () => { await window.Visao({ sb, $, $$, esc, run })(); }, painel: viewPainel, comentarios: viewComentarios, contactos: viewContactos, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: () => viewMapa(arg), diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, crm: async () => { await viewCrm(arg); await window.CrmOrigem(sb, $('#view'), esc); }, mensagens: viewMensagens, mestres: viewMestres, envios: () => viewEnvios(arg), whatsapp: () => viewWhatsApp(arg), 'crm-livro': () => viewCrmProduto('Judas Tem Depressão', /livro|book|judas/i), 'crm-jornada': viewLeads, agenda: viewAgenda, integracoes: viewIntegracoes, especiais: () => viewEspeciais(arg), conteudo: () => viewConteudo(arg), playbook: () => viewPlaybook(), 'pb-jornada': () => viewPlaybook(/jornada|s[eé]rie/i, 'da Jornada', 'Jornada do Criador'), 'pb-livro': () => viewPlaybook(/livro|judas/i, 'do livro', 'Livro'), 'pb-design': () => viewPlaybook(/design/i, 'de design', 'Design'), 'pb-criativa': () => viewPlaybook(/criativa/i, 'de direcção criativa', 'Direcção criativa'), 'crm-design': () => viewCrmProduto('Design', /design/i), 'crm-criativa': () => viewCrmProduto('Direcção criativa', /criativa/i), jornada: viewJornada, convites: viewConvites, historico: viewHistorico, seguranca: viewConta }[t];
     run(fn);
   }
 
   /* ---------- Painel (indicadores) ---------- */
   async function viewComentarios() {
-    const [rows, chs] = await Promise.all([q(sb.from('comentarios').select('*').order('criado', { ascending: false }).limit(200)), q(sb.from('journey_chapters').select('id,title'))]);
+    const [rows, chs, bib] = await Promise.all([q(sb.from('comentarios').select('*').order('criado', { ascending: false }).limit(200)), q(sb.from('journey_chapters').select('id,title')), soft(sb.from('library_items').select('id,title'))]);
     const den = new Set(((await soft(sb.from('comentario_reaccoes').select('comentario').eq('tipo', 'denuncia'))) || []).map(x => x.comentario));
-    const cap = id => chs.find(c => String(c.id) === id)?.title || 'Capítulo';
+    const cap = v => { const id = String(v || ''); return id.startsWith('vid:') ? 'Vídeo no Feed' : id.startsWith('bib:') ? 'Biblioteca: ' + ((bib || []).find(x => 'bib:' + x.id === id)?.title || 'item') : chs.find(c => String(c.id) === id)?.title || 'Capítulo'; };
     $('#view').innerHTML = `<h2>Comentários</h2>${rows.length ? rows.map(c => `<form class="panel" data-id="${esc(c.id)}">${den.has(c.id) ? '<span class="pill">Denunciado</span> ' : ''}<b>${esc(c.nome)}</b> <span class="muted small">${esc(cap(c.capitulo))}, ${new Date(c.criado).toLocaleString('pt-PT')}${c.pai ? ', resposta' : ''}</span><p>${esc(c.texto)}</p><textarea name="r" rows="2" maxlength="2000" aria-label="Resposta" placeholder="Responder"></textarea><div class="bar"><button class="btn">Responder</button><button class="btn ghost" type="button" data-apagar>Apagar</button></div></form>`).join('') : '<p class="muted">Ainda não há comentários.</p>'}`;
     $$('#view form[data-id]').forEach(f => { const c = rows.find(x => x.id === f.dataset.id);
       f.onsubmit = e => { e.preventDefault(); const texto = f.elements.r.value.trim(); if (texto) run(async () => { await q(sb.from('comentarios').insert({ capitulo: c.capitulo, pai: c.pai || c.id, texto })); fetch('/api/avisos-push', { method: 'POST' }).catch(() => {}); toast('Resposta publicada.'); await viewComentarios(); }); };
@@ -246,7 +268,7 @@
       <h3 class="area-h">Judas Tem Depressão</h3><div class="cards">${block(orders.filter(o => kindOf(o) === 'book'))}</div>
       <h3 class="area-h">A Jornada do Criador</h3><div class="cards"><div class="card"><b>${ents.filter(e => e.status === 'active').length}</b><span>Acessos activos</span></div><div class="card"><b>${pubN(chs)} / ${chs.length}</b><span>Capítulos publicados</span></div><div class="card"><b>${pubN(mods)} / ${mods.length}</b><span>Módulos publicados</span></div><div class="card"><b>${pubN(lib)} / ${lib.length}</b><span>Referências publicadas</span></div>${block(orders.filter(o => kindOf(o) === 'journey'))}</div>
       ${badHot ? `<div class="panel warn"><b>${badHot} evento(s) da Hotmart com problemas.</b> Vê Integrações › Eventos Hotmart.</div>` : ''}
-      <h3 class="area-h">Comunicação</h3><div class="cards"><div class="card"><b>${contacts.filter(c => c.status === 'novo_lead').length}</b><span>Novos leads</span></div><div class="card"><b>${contacts.length}</b><span>Contactos</span></div></div>
+      <h3 class="area-h">Comunicação</h3><div class="cards"><div class="card"><b>${contacts.filter(eNovo).length}</b><span>Novos contactos (7 dias)</span></div><div class="card"><b>${contacts.length}</b><span>Contactos</span></div></div>
       <div class="panel"><h3 style="margin-top:0">Funil de contactos</h3><div class="row">${byStatus}</div></div>
       <h3 class="area-h">Últimas encomendas</h3>${ordersTable(orders.slice(0, 10))}`;
     bindOrderRows();
@@ -630,7 +652,7 @@
       <h3>Dedicatórias</h3><form id="fded">${dedRows}<button class="btn" type="submit">Guardar dedicatórias</button></form>
       <h3>Pagamento por referência</h3><div class="panel"><form id="fref" class="row"><label style="flex:1;margin:0">Referência de pagamento enviada ao cliente<input name="ref" value="${esc(o.payment_reference)}" ${o.payment_status === 'pago' ? 'disabled' : ''}></label><button class="btn" type="submit" ${o.payment_status === 'pago' ? 'disabled' : ''}>Registar referência enviada</button></form>
       <p class="hint">É a referência emitida para o cliente pagar. Não é a referência interna (${esc(o.ref)}). Um comprovativo enviado pelo cliente não confirma o pagamento: confirma tu quando o dinheiro estiver na conta.</p>
-      <div class="msgbox" id="msg">${esc(msg)}</div><div class="row"><button class="btn ghost" id="copy">Copiar mensagem</button>${waNum ? `<a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${waNum}?text=${encodeURIComponent(msg)}">Enviar por WhatsApp</a>` : ''}</div>
+      <div class="msgbox" id="msg">${esc(msg)}</div><div class="row"><button class="btn ghost" id="copy">Copiar mensagem</button>${waNum ? `<a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${waNum}?text=${encodeURIComponent(msg)}">Enviar por WhatsApp</a>` : ''}${waNum && o.payment_status !== 'pago' && o.status !== 'cancelado' ? `<a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${waNum}?text=${encodeURIComponent(`Olá! Ficou uma encomenda por concluir (${o.ref}). Já fizeste o pagamento? Se sim, envia o comprovativo. Se precisares de ajuda, responde a esta mensagem.`)}">Perguntar se já pagou</a>` : ''}</div>
       <div class="row" style="margin-top:14px"><button class="btn" id="paid" ${o.payment_status === 'pago' ? 'disabled' : ''}>Confirmar pagamento</button><button class="btn red" id="refund" ${o.payment_status !== 'pago' ? 'disabled' : ''}>Marcar reembolsado</button></div>
       ${o.payment_confirmed_at ? `<p class="hint">Pagamento confirmado em ${dt(o.payment_confirmed_at)}.</p>` : ''}</div>
       ${kind === 'journey' ? `<h3>Acesso à Jornada</h3><div class="panel"><form id="fg" class="row"><label style="flex:1;margin:0">E-mail do comprador<input name="email" type="email" value="${esc(c.email)}" required></label><button class="btn" type="submit">Adicionar novo perfil e conceder acesso</button></form><p class="hint">Só funciona depois de o pagamento estar confirmado. Cria o perfil (ou localiza-o), concede o acesso e envia o e-mail.</p></div>` : ''}
@@ -765,16 +787,17 @@
     return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
   }
   const imgField = (name, label, value, folder) => `<div class="imgf" data-folder="${folder}"><span class="lbl">${esc(label)}</span><div class="imgf-row"><div class="imgf-prev">${value ? `<img src="${esc(value)}" alt="">` : '<em>Sem imagem</em>'}</div><div class="imgf-ctl"><input type="file" accept="image/png,image/jpeg,image/webp" class="imgf-file" aria-label="Carregar imagem"><input name="${name}" type="url" placeholder="ou cola o endereço da imagem (https://…)" value="${esc(value)}"><button type="button" class="btn ghost imgf-clear">Remover imagem</button></div></div><p class="hint imgf-msg" aria-live="polite"></p></div>`;
-  function bindImgFields(root) {
+  function bindImgFields(root, mudou) {
     $$('.imgf', root).forEach(w => {
       const inp = $('input[type=url]', w), prev = $('.imgf-prev', w), msg = $('.imgf-msg', w);
       const show = () => { prev.innerHTML = inp.value ? `<img src="${esc(inp.value)}" alt="">` : '<em>Sem imagem</em>'; };
       inp.addEventListener('change', show);
-      $('.imgf-clear', w).addEventListener('click', () => { inp.value = ''; show(); msg.textContent = ''; });
+      $('.imgf-clear', w).addEventListener('click', () => { inp.value = ''; show(); msg.textContent = ''; mudou?.(inp, msg); });
+      if (mudou) inp.addEventListener('change', () => mudou(inp, msg));
       $('.imgf-file', w).addEventListener('change', async e => {
         const f = e.target.files[0]; if (!f) return;
         msg.className = 'hint imgf-msg'; msg.textContent = 'A enviar a imagem…';
-        try { inp.value = await uploadImage(f, w.dataset.folder); show(); msg.textContent = 'Imagem carregada. Carrega em «Guardar» para a aplicar.'; }
+        try { inp.value = await uploadImage(f, w.dataset.folder); show(); msg.textContent = 'Imagem carregada. Carrega em «Guardar» para a aplicar.'; mudou?.(inp, msg); }
         catch (er) { msg.className = 'hint imgf-msg danger'; msg.textContent = friendly(er); }
         e.target.value = '';
       });
@@ -847,17 +870,7 @@
 
   /* ---------- Biblioteca Criativa ---------- */
   async function viewBiblioteca() {
-    const rows = await q(sb.from('library_items').select('*').order('created_at', { ascending: false }));
-    $('#view').innerHTML = `<h2>Biblioteca Criativa</h2>${previewBar()}<div class="bar"><input id="s" placeholder="Pesquisar título ou autor"><select id="cat">${opts(CATS, '', 'Todas as categorias')}</select><button class="btn" id="new">Nova referência</button></div><div id="tbl"></div>`;
-    const draw = () => { const s = $('#s').value.toLowerCase(), c = $('#cat').value, list = rows.filter(r => (!c || r.category === c) && (!s || ((r.title || '') + ' ' + (r.author || '')).toLowerCase().includes(s)));
-      $('#tbl').innerHTML = list.length ? `<div class="wrap-x"><table><thead><tr><th>Imagem</th><th>Título</th><th>Categoria</th><th>Autor</th><th>Estado</th></tr></thead><tbody>${list.map(r => `<tr class="click" data-li="${r.id}"><td>${thumb(r.image_url)}</td><td><b>${esc(r.title)}</b></td><td>${esc(label(CATS, r.category))}</td><td>${esc(r.author || '—')}</td><td>${pubPill(r.published)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="panel"><p class="muted">Sem referências. Cria a primeira com «Nova referência».</p></div>';
-      $$('tr[data-li]').forEach(tr => tr.addEventListener('click', () => edit(rows.find(x => x.id === tr.dataset.li)))); };
-    ['s', 'cat'].forEach(i => $('#' + i).addEventListener('input', draw)); draw();
-    const form = r => `<form id="f"><div class="grid2"><label>Título<input name="title" required value="${esc(r.title)}"></label><label>Categoria<select name="category" required>${opts(CATS, r.category || 'outras')}</select></label><label>Autor / criador<input name="author" value="${esc(r.author)}"></label><label>Temporada<input name="temporada" type="number" min="1" value="${esc(r.temporada || 1)}"></label><label>Ligação do autor<input name="author_url" type="url" placeholder="https://…" value="${esc(r.author_url)}"></label></div>${imgField('image_url', 'Imagem', r.image_url, 'biblioteca')}<label>Texto alternativo da imagem<input name="image_alt" value="${esc(r.image_alt)}" placeholder="Descreve a imagem em poucas palavras"></label><label>Descrição<textarea name="description" rows="3">${esc(r.description)}</textarea></label><label>Análise (aparece em «Ver análise»)<textarea name="analysis" rows="5">${esc(r.analysis)}</textarea></label><div class="grid2"><label>Ligação para a referência<input name="link_url" type="url" placeholder="https://…" value="${esc(r.link_url)}"></label><label>Etiquetas (separadas por vírgulas)<input name="tags" value="${esc((r.tags || []).join(', '))}"></label></div><label class="chk"><input type="checkbox" name="published" ${r.published ? 'checked' : ''}> Publicado (visível para os participantes)</label><div class="row"><button class="btn" type="submit">Guardar</button>${r.id ? '<button class="btn red" type="button" id="delr">Eliminar</button>' : ''}</div></form>`;
-    const save = id => e => { e.preventDefault(); run(async () => { const f = e.target, row = { title: val(f, 'title'), category: val(f, 'category'), author: val(f, 'author') || null, author_url: val(f, 'author_url') || null, image_url: val(f, 'image_url') || null, image_alt: val(f, 'image_alt') || null, description: el(f, 'description').value.trim() || null, analysis: el(f, 'analysis').value.trim() || null, link_url: val(f, 'link_url') || null, tags: val(f, 'tags').split(',').map(t => t.trim()).filter(Boolean), published: val(f, 'published') };
-      await q(id ? sb.from('library_items').update(row).eq('id', id) : sb.from('library_items').insert(row)); closeModal(); toast('Referência guardada.'); go('biblioteca'); }); };
-    function edit(r) { openModal(`<h2>${r.id ? 'Editar referência' : 'Nova referência'}</h2>` + form(r)); bindImgFields($('#f')); $('#f').addEventListener('submit', save(r.id || null)); const d = $('#delr'); if (d) d.addEventListener('click', () => run(() => confirmDelete('library_items', r.id, 'esta referência', () => { closeModal(); go('biblioteca'); }))); }
-    $('#new').addEventListener('click', () => edit({}));
+    await window.BibliotecaAdmin({ sb, $, $$, esc, q, run, toast, openModal, closeModal, imgField, bindImgFields, cats: CATS, previewBar, thumb });
   }
 
   /* ---------- Mapa do Criador ---------- */
@@ -1090,7 +1103,7 @@
     const dias = c => Math.floor((Date.now() - new Date(c.last_contact_at || c.created_at)) / 864e5), max = semana ? 15 : 5, nome = c => c.name || c.email || c.phone || 'Sem nome';
     const bloco = (titulo, linhas) => `<div class="panel"><h3 style="margin-top:0">${titulo} (${linhas.length})</h3>${linhas.slice(0, max).map(([id, t]) => `<p><button type="button" class="btn ghost" data-al="${esc(id || '')}">${esc(t)}</button></p>`).join('') || '<p class="muted">Nada pendente.</p>'}</div>`;
     const foco = cs.filter(c => /interess|processo|aguarda/.test(c.status) && dias(c) >= (semana ? 0 : 2)).sort((a, b) => dias(b) - dias(a));
-    const novos = cs.filter(c => c.status === 'novo_lead' && (semana || dias(c) <= 7));
+    const novos = cs.filter(c => eNovo(c));
     const receber = (sv || []).filter(s => s.estado !== 'cancelado' && Number(s.pago) < Number(s.valor));
     const activos = (cl || []).filter(x => x.compras > 0).sort((a, b) => b.compras - a.compras);
     const falta = id => cs.find(c => c.id === id) || {};
@@ -1211,12 +1224,18 @@
     const cartoes = [['acessos', 'Alunos activos', n(ac, a => a.status === 'active')], ['acessos', 'Acessos suspensos ou revogados', n(ac, a => a.status !== 'active')], ['crm-jornada', 'Leads', n(leads, c => /jornada|hotmart|s[eé]rie/i.test((c.tags || []).join(' ') + ' ' + (c.origin || '')))], ['enc-jornada', 'Compras em Angola por pagar', n(enc, o => ['pendente', 'referencia_enviada'].includes(o.payment_status) && o.status !== 'cancelado')]];
     $('#view').innerHTML = `<h2>A Jornada do Criador</h2><div class="grid2">${cartoes.map(([t, l, v]) => `<button type="button" class="panel" data-ir="${t}" style="text-align:left;cursor:pointer;color:inherit;font:inherit"><span class="muted small">${l}</span><br><b style="font-size:2rem">${v}</b></button>`).join('')}</div>`;
     $$('#view [data-ir]').forEach(b => b.onclick = () => go(b.dataset.ir));
+    await window.Crescimento.jornada(sb, $('#view'));
   }
   async function viewConvites() {
     const [cv, ind, cp, pf] = await Promise.all([soft(sb.from('convites').select('*').order('criado', { ascending: false }).limit(500)), soft(sb.from('indicacoes').select('*').order('criada', { ascending: false }).limit(500)), soft(sb.from('cupoes_pessoais').select('*').order('expira', { ascending: false }).limit(500)), soft(sb.from('profiles').select('id,email'))]);
     const quem = id => ((pf || []).find(p => p.id === id) || {}).email || '—';
     const falhou = [cv, ind, cp].includes(null) ? '<div class="panel warn">Parte dos dados não pôde ser lida. Vê o Diagnóstico.</div>' : '';
-    $('#view').innerHTML = `<h2>Convites da Jornada</h2>${falhou}<h3>Códigos de convite</h3>${tabela(['E-mail', 'Código', 'Criado'], (cv || []).map(c => [c.email, c.codigo, dt(c.criado)]))}<h3>Compras feitas por convite</h3>${tabela(['Quem convidou', 'Quem comprou', 'Válida', 'Data'], (ind || []).map(i => [quem(i.referrer), i.email, i.valida ? 'Sim' : 'Não', dt(i.criada)]))}<h3>Cupões pessoais</h3>${tabela(['Pessoa', 'Código', 'Desconto', 'Expira', 'Usado'], (cp || []).map(c => [quem(c.user_id), c.codigo, c.percentagem + '%', dt(c.expira), c.usado ? 'Sim' : 'Não']))}`;
+    const rev = await soft(sb.from('pedidos_codigo').select('*').order('criado', { ascending: false }).limit(100));
+    $('#view').innerHTML = `<h2>Convites da Jornada</h2>${falhou}<div class="panel"><h3 style="margin-top:0">Activar o Gavião</h3><form id="gv"><label>E-mail de quem convidou<input name="membro" type="email" required></label><label>E-mail de quem comprou pelo convite<input name="amigo" type="email" required></label><button class="btn">Activar</button></form></div><div class="panel"><h3 style="margin-top:0">Pedidos de revisão</h3>${rev === null ? '<p>Corre o SQL fase-36.</p>' : rev.map(p => `<p><b>${esc(quem(p.user_id))}</b> · código de ${esc(quem(p.referrer))} · partilhado a ${esc(p.data_partilha)} · ${esc(p.estado)}<br><button type="button" class="btn ghost" data-prova="${esc(p.comprovativo)}">Ver comprovativo</button>${p.estado === 'pendente' ? ` <button type="button" class="btn" data-rev="${esc(p.id)}" data-ok="1">Aprovar</button> <button type="button" class="btn ghost" data-rev="${esc(p.id)}">Rejeitar</button>` : ''}</p>`).join('') || '<p class="muted">Sem pedidos.</p>'}</div><h3>Códigos de convite</h3>${tabela(['E-mail', 'Código', 'Criado'], (cv || []).map(c => [c.email, c.codigo, dt(c.criado)]))}<h3>Compras feitas por convite</h3>${tabela(['Quem convidou', 'Quem comprou', 'Válida', 'Data'], (ind || []).map(i => [quem(i.referrer), i.email, i.valida ? 'Sim' : 'Não', dt(i.criada)]))}<h3>Cupões pessoais</h3>${tabela(['Pessoa', 'Código', 'Desconto', 'Expira', 'Usado'], (cp || []).map(c => [quem(c.user_id), c.codigo, c.percentagem + '%', dt(c.expira), c.usado ? 'Sim' : 'Não']))}`;
+    window.Estatuto?.($('#view'), { sb, toast });
+    $('#gv').onsubmit = e => { e.preventDefault(); run(async () => { const m = e.target.membro.value.trim().toLowerCase(), p = (pf || []).find(x => String(x.email || '').toLowerCase() === m); if (!p) return toast('Não há conta com esse e-mail.', true); await q(sb.rpc('indicacao_angola', { p_membro: p.id, p_email: e.target.amigo.value.trim() })); toast('Gavião activado.'); viewConvites(); }); };
+    $$('#view [data-prova]').forEach(b => b.onclick = () => run(async () => { const w = open('', '_blank'); const u = await q(sb.storage.from('comprovativos').createSignedUrl(b.dataset.prova, 120)); if (w) w.location = u.signedUrl; }));
+    $$('#view [data-rev]').forEach(b => b.onclick = () => run(async () => { const sim = !!b.dataset.ok, nota = prompt(sim ? 'Nota para o membro (opcional):' : 'Motivo da rejeição:'); if (nota === null) return; const r = await q(sb.rpc('decidir_codigo', { p_id: b.dataset.rev, p_aprovar: sim, p_nota: nota })); if (r !== 'ok') return toast('Não foi possível: a compra já está atribuída ou o pedido já foi decidido.', true); toast('Decisão guardada.'); viewConvites(); }));
   }
 
   async function viewCrmProduto(nome, regra) {
@@ -1590,7 +1609,7 @@
     if (v === 'contacts') { go('contactos'); await openContact(id); }
     else if (v === 'orders') { go('enc-livro'); await openOrder(id); }
     else if (v === 'agendamentos') { go('agenda'); await agenda().abrirId(id); }
-    else go(v === 'journey_entitlements' ? 'acessos' : 'mensagens');
+    else go(v === 'journey_entitlements' ? 'acessos' : v === 'comentarios' ? 'comentarios' : 'mensagens');
   }
   // Com o painel já aberto, o aviso abre o registo sem recarregar a página.
   let aOuvir = false;

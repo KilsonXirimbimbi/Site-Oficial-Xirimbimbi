@@ -234,3 +234,6 @@ html body #projectos .pj>#hr .lv-info,html body #projectos .pj>article.feature .
 html body #projectos .pj>#hr .lv-info .btn,html body #projectos .pj>article.feature .btn{width:100%;min-width:0;margin:auto 0 0;text-align:center;box-sizing:border-box}
 html body #projectos .pj>article.feature .resumo{text-align:left;margin:0;color:#fff}
 html body #projectos .pj>#hr .lv-sinopse{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;overflow:hidden}
+
+/* Fase 44: a capa do livro usa a própria proporção, sem faixas nem cortes. */
+html body #hr>.lv-card>.lv-capa{aspect-ratio:494/826!important;height:auto!important;background:none!important}

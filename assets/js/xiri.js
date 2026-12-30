@@ -1,4 +1,4 @@
-/* Xirimbimbi v22: subscrição no Substack e ligação directa ao WhatsApp. */
+/* Xirimbimbi v22: ligação directa ao WhatsApp. */
 (() => {
   const c = window.SITE_CONFIG || {};
   const n = String(c.WHATSAPP_NUMBER || '').replace(/\D/g, '');
@@ -6,12 +6,6 @@
     if (!n) { a.hidden = true; return; }
     a.href = 'https://wa.me/' + n + '?text=' + encodeURIComponent('Olá! Vim pelo site xirimbimbi.com.');
   });
-  // Abrir por script: a política de segurança do site não deixa um formulário submeter para outro domínio.
-  document.querySelectorAll('.footer-subscribe').forEach(f => f.addEventListener('submit', e => {
-    e.preventDefault();
-    const base = String(c.SUBSTACK_URL || 'https://xirimbimbi.substack.com').replace(/\/+$/, '');
-    window.open(base + '/subscribe?email=' + encodeURIComponent(f.elements.email.value), '_blank', 'noopener');
-  }));
 })();
 
 /* Animações de entrada ao rolar (respeita "reduzir movimento"). */

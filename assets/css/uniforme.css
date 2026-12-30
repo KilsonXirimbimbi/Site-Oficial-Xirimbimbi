@@ -1,0 +1,26 @@
+/* Camada comum a todo o site, admin e membros: só aparência, sem mexer na estrutura. */
+:root{--u-ouro:#e7bd48;--u-raio:14px;color-scheme:dark}
+::selection{background:var(--u-ouro);color:#2a1800}
+a,button,input,select,textarea,summary{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--u-ouro)!important;outline-offset:3px}
+h1,h2,h3{text-wrap:balance}p{text-wrap:pretty}img,video,canvas,iframe{max-width:100%}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea{border-radius:var(--u-raio)!important;font-size:max(16px,1em)}
+input[type=checkbox],input[type=radio],input[type=range],progress{accent-color:var(--u-ouro)}
+.xbtn,.c-btn,.action,.btn{border-radius:99px!important;min-height:44px}
+button,.xbtn,.c-btn,.action,.btn,summary{cursor:pointer;transition:transform .15s,filter .2s,background-color .2s}
+button:active,.xbtn:active,.c-btn:active,.action:active,.btn:active{transform:scale(.97)}
+button:disabled{opacity:.55;cursor:default}
+@media(hover:hover){button:not(:disabled):hover,.xbtn:hover,.c-btn:hover,.action:hover,.btn:hover{filter:brightness(1.1)}}
+dialog[open]{animation:u-entra .22s ease-out}details[open]>summary~*{animation:u-entra .22s ease-out}
+@keyframes u-entra{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Fase 67: as mesmas cores, botões, campos e movimento em todo o site. */
+html:root{--yellow:#e7bd48;--accent:#e7bd48;--c-amarelo:#e7bd48;--ouro:#e7bd48;--deep:#2a1800;--fundo:#2a1800;--c-fundo:#2a1800}
+html body :is(.btn,.xbtn,.action,.c-btn){border-radius:999px!important;min-height:44px;transition:transform .15s,filter .15s}
+html body :is(.btn,.xbtn,.action,.c-btn):active{transform:scale(.96)}
+html body :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),select,textarea){border-radius:14px}
+html body :is(a,button,input,select,textarea,summary):focus-visible{outline:3px solid #e7bd48;outline-offset:2px}
+html body dialog{border-radius:18px}
+@media (prefers-reduced-motion:no-preference){main,.c-area,dialog[open]{animation:u-surgir .35s ease-out}.gv li.agora svg,.gv-trilho li.agora svg{animation:u-voo 1.8s ease-in-out infinite}}
+@keyframes u-surgir{from{opacity:0}}@keyframes u-voo{50%{transform:translateY(-4px)}}

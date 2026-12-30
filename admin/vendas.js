@@ -54,6 +54,20 @@ window.Vendas = async ({ sb, esc, toast }) => {
   <details class="panel vd-nao"><summary>Registar venda (Amazon, serviços ou outra)</summary><form data-v><label>Data<input type="date" name="dia" value="${iso(new Date())}" required></label><label>Canal<select name="canal">${opc(CANAIS, 'amazon')}</select></label><label>Produto ou serviço<input name="produto" required></label><label>Quantidade<input type="number" name="quantidade" min="1" value="1" required></label><label>Valor total<input type="number" name="valor" min="0" step="0.01" required></label><label>Moeda<select name="moeda">${opc(moedasO, moeda)}</select></label><label>E-mail do cliente<input type="email" name="email"></label><button class="btn">Guardar venda</button></form><p class="muted small">Hotmart e encomendas pagas de Angola entram sozinhas. Não as registes outra vez.</p></details>
   </div>`;
   const de = () => window.Vendas({ sb, esc, toast }), q = s => view.querySelector(s);
+  // Relatório por produto: este período contra o anterior, na moeda escolhida.
+  const agora = grupo(act, v => v.produto), dantes = grupo(ant, v => v.produto);
+  const cmp = [...new Set([...Object.keys(agora), ...Object.keys(dantes)])].map(p => [p, agora[p] || 0, dantes[p] || 0]).sort((x, y) => y[1] - x[1]);
+  const varia = (x, y) => !y ? 'novo' : `${x >= y ? '+' : ''}${Math.round((x - y) / y * 100)}%`;
+  // Cada produto num cartão: agora (amarelo) contra antes (cinzento), na mesma escala.
+  const teto = Math.max(1, ...cmp.flatMap(([, x, y]) => [x, y])), per = (i, f) => i.getTime() === f.getTime() ? i.toLocaleDateString('pt-PT') : `${i.toLocaleDateString('pt-PT')} a ${f.toLocaleDateString('pt-PT')}`;
+  const linha = (r, v, k) => `<div class="cmp-l ${k}"><span>${r}</span><i><u style="width:${v / teto * 100}%"></u></i><b>${fmt(v)}</b></div>`;
+  const cartao = (p, x, y) => `<article class="cmp-c"><header><h4>${esc(p)}</h4><em class="${!y ? 'novo' : x < y ? 'desce' : 'sobe'}">${!y ? 'Novo' : !x ? 'Sem vendas agora' : varia(x, y)}</em></header>${linha('Agora', x, 'ag')}${linha('Antes', y, 'an')}</article>`;
+  (q('.vd') || view).insertAdjacentHTML('beforeend', `<details class="panel vd-nao" data-cmp open><summary>Comparar produtos</summary>${cmp.length ? `<p class="cmp-p"><span><i class="ag"></i>Agora: ${per(a, b)}</span><span><i class="an"></i>Antes: ${per(pa, pb)}</span></p>${cmp.map(c => cartao(...c)).join('')}<button class="btn ghost" type="button" data-csv>Descarregar (CSV)</button>` : '<p class="muted">Sem vendas nos dois períodos.</p>'}</details>`);
+  const csv = q('[data-csv]');
+  if (csv) csv.onclick = () => {
+    const texto = [['Produto', 'Agora', 'Antes', 'Moeda'], ...cmp.map(([p, x, y]) => [p, x, y, moeda])].map(l => l.map(c => `"${String(c).replace(/^[=+@-]/, "'$&").replace(/"/g, '""')}"`).join(';')).join('\n');
+    const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob(['\ufeff' + texto], { type: 'text/csv' })); l.download = `produtos-${iso(a)}-${iso(b)}.csv`; l.click(); URL.revokeObjectURL(l.href);
+  };
   q('[data-t]').onchange = e => { tipo = e.target.value; de(); };
   q('[data-r]').onchange = e => { if (e.target.value) { ref = e.target.value; de(); } };
   q('[data-m]').onchange = e => { moeda = e.target.value; de(); };

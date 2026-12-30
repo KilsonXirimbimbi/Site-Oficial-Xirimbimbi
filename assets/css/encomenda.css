@@ -23,3 +23,5 @@ dialog.en::backdrop{background:rgba(26,15,0,.8)}
 @keyframes en-pisca{50%{box-shadow:0 0 0 8px rgba(231,189,72,.22)}}
 .en-dica{text-align:center;margin:10px 0 0}
 @media(prefers-reduced-motion:reduce){.pisca,dialog.en{animation:none}}
+.en-gira{position:relative;color:transparent!important}.en-gira::after,.xspin::after{content:"";width:20px;height:20px;border-radius:50%;border:3px solid rgba(231,189,72,.35);border-top-color:#e7bd48;animation:xgira .8s linear infinite}
+.en-gira::after{position:absolute;left:calc(50% - 13px);top:calc(50% - 13px);border-color:rgba(43,26,0,.3);border-top-color:#2b1a00}.xspin{display:flex;justify-content:center;padding:28px}@keyframes xgira{to{transform:rotate(360deg)}}

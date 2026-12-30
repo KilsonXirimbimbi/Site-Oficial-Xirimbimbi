@@ -1,5 +1,5 @@
 // Links de acesso/recuperação que caiam fora da área reservada são levados para /jornada/.
-if (!location.pathname.startsWith('/jornada/') && /[#&](type=(invite|recovery)|error_code=)/.test(location.hash)) location.replace('/jornada/' + location.hash);
+if (!location.pathname.startsWith('/jornada/') && !location.pathname.startsWith('/clubi/membros') && /[#&](type=(invite|recovery)|error_code=)/.test(location.hash)) location.replace('/jornada/' + location.hash);
 // Configuração central. Preencher apenas quando os serviços estiverem publicados.
 window.SITE_CONFIG = {
   JORNADA_LEADS_ENDPOINT: '/api/form', // função do Cloudflare que grava no CRM (Supabase)
@@ -12,7 +12,6 @@ window.SITE_CONFIG = {
   WHATSAPP_NUMBER: '244935077875', // WhatsApp de encomendas em Angola (+244 935 077 875), só dígitos, com indicativo
   WHATSAPP_MESSAGE: 'Olá! Quero encomendar o livro Judas Tem Depressão.',
   WHATSAPP_MESSAGE_JORNADA: 'Olá! Quero entrar na Jornada do Criador (compra em Angola).',
-  SUBSTACK_URL: 'https://xirimbimbi.substack.com', // confirmar: endereço da publicação
   HOTMART_URL: 'https://pay.hotmart.com/C108396890E', // checkout da Jornada do Criador
   JUDAS_ANGOLA_URL: '',       // gateway de pagamento de Angola. Vazio = todos os visitantes (incl. Angola) vão para a Amazon. Preenchido = visitantes em Angola vão para o gateway
   JUDAS_SYNOPSIS: [

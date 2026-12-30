@@ -1,0 +1,82 @@
+/* Comentários e partilhas do CLUBI: o mesmo desenho da Jornada. */
+.clubi .com-i{display:inline-flex;align-items:center;gap:5px;min-width:40px;min-height:40px;justify-content:center;background:none;border:0;color:inherit;cursor:pointer;font:inherit;font-size:.8rem}
+.clubi .com-i svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.clubi .com-i.on{color:#e7bd48}
+.clubi .com-i.on svg{fill:currentColor}
+.clubi .com-um{position:relative;padding-left:46px}
+.clubi .com-um .com-um{margin-left:0;border:0;padding-bottom:0}
+.clubi .com-av{position:absolute;left:0;top:12px;width:34px;height:34px;border-radius:50%;background:#e7bd48 center/cover;color:#2a1800;display:grid;place-items:center;font-weight:800;cursor:pointer}
+.clubi .com-novo textarea{flex:1;min-width:0;border-radius:22px!important;padding:11px 16px}
+.clubi .com-dados{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.clubi .com-dados>h3,.clubi .com-dados>p,.clubi .com-dados>.com-rede{flex-basis:100%;margin:2px 0}
+.clubi .com-perfil>.action{margin-top:8px}
+.clubi .com-dados>.com-rede{flex-basis:auto;display:grid;place-items:center;width:46px;height:46px;border:1px solid #e7bd48;border-radius:50%}
+.clubi .com-rede svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.clubi .com-videos{flex-basis:100%}
+.clubi .com-editar{width:56px;height:56px;border-radius:50%;border:1px solid #e7bd48;background:none;color:#e7bd48;display:grid;place-items:center;cursor:pointer}
+.clubi .com-editar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.clubi .com-perfil .com-dados>h3{font:400 2rem/1.1 'Bebas Neue',Impact,sans-serif;letter-spacing:.03em;margin:8px 0 2px}
+.clubi .com-perfil .com-dados>p{margin:0;font-size:.85rem;color:#d0c0b1}
+.clubi .com-perfil .com-videos:empty{display:none}
+.clubi .com-perfil .com-editar{width:46px;height:46px;margin-top:6px}
+.clubi .com-perfil>.action{display:block;margin:4px auto 0;border:0;background:none;color:#e7bd48}
+.clubi .com-fixado{display:block;color:#e7bd48;font-weight:700}
+.clubi .yc-cab .lupa{width:18px;height:18px;margin:0 0 0 4px;vertical-align:middle}
+.clubi .yc-cab .fd-gv svg{width:18px;height:18px}
+.clubi .yc-cab .fd-gv{vertical-align:middle;margin-left:4px}
+.clubi .com-novo,.clubi .com-topo{display:flex;gap:8px;margin:10px 0;align-items:flex-end}
+.clubi .com-topo[hidden]{display:none}
+.clubi .com textarea,.clubi .com input,.clubi .com select{flex:1;min-width:0;background:#38251f;color:#fff;border:1px solid #76502a;border-radius:18px;padding:12px 14px;font:inherit;font-size:16px}
+.clubi .com-um{padding:12px 0;border-top:1px solid rgba(231,189,72,.25)}
+.clubi .com-um .com-um{margin-left:22px}
+.clubi .com-um p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.clubi .com-ac{display:flex;flex-wrap:wrap;gap:4px}
+.clubi .com-b,.clubi .com-aviso{background:none;border:0;color:#e7bd48;font:inherit;font-size:.85rem;padding:8px 10px 8px 0;cursor:pointer}
+.clubi .com-nome{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.clubi .com-perfil{width:min(420px,92vw);padding:0 0 16px;border:1px solid #e7bd48;border-radius:12px;background:#2b1a12;color:#fff;text-align:center}
+.clubi .com-perfil::backdrop{background:#000a}
+.clubi .com-capa{height:130px;background:#4a2e1f center/cover}
+.clubi .com-foto{width:88px;height:88px;margin:-44px auto 0;border-radius:50%;border:3px solid #e7bd48;background:#2b1a12 center/cover;display:grid;place-items:center;font-size:2rem}
+.clubi .com-dados{padding:0 16px 8px}
+.clubi .com-rede{display:block;color:#e7bd48;margin:6px 0}
+.clubi .yc-chip{flex:none;background:#4a342b;color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;font-size:.82rem}
+.clubi .yc-chip[aria-pressed=true]{background:#f7f4ef;color:#261814}
+.clubi .yc{display:grid;grid-template-columns:36px minmax(0,1fr) 24px;gap:10px;padding:10px 0;align-items:start}
+.clubi .yc>.com-av{width:36px;height:36px;margin:0}
+.clubi .yc.resposta{grid-template-columns:26px minmax(0,1fr) 20px}
+.clubi .yc.resposta>.com-av{width:26px;height:26px;font-size:.75rem}
+.clubi .yc-cab{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.clubi .yc-cab small{color:#b9aca3}
+.clubi .yc-nome,.clubi .yc-ver{background:none!important;border:0!important;padding:0!important;min-height:0!important;color:#d9cfc7;font:inherit;font-size:.85rem}
+.clubi .yc-texto{margin:4px 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;white-space:pre-line;overflow-wrap:anywhere}
+.clubi .yc-texto.todo{display:block}
+.clubi .yc-ac{display:flex;gap:18px}
+.clubi .yc-ac button{display:flex;align-items:center;gap:6px;background:none!important;border:0!important;padding:6px 0!important;min-height:0!important;width:auto!important;color:#f7f4ef}
+.clubi .yc-ac button.on{color:#e7bd48}
+.clubi .yc-ac svg{width:18px;height:18px}
+.clubi .yc-ver{color:#e7bd48!important;font-weight:700;padding:6px 0!important}
+.clubi .yc-mais{position:relative}
+.clubi .yc-mais summary{list-style:none;text-align:center}
+.clubi .yc-mais summary::-webkit-details-marker{display:none}
+.clubi .yc-mais div{position:absolute;right:0;z-index:5;background:#4a342b;border-radius:10px;padding:4px;display:grid;min-width:150px}
+.clubi .yc-mais div button{background:none;border:0;color:#fff;text-align:left;padding:10px;font:inherit}
+.clubi .yc>.com-av{position:static;top:auto;left:auto}
+.clubi .yc>.yc-corpo{width:auto!important;height:auto!important;border-radius:0}
+.clubi .com{margin-top:24px}.clubi .com h2{margin-bottom:8px}
+.clubi .com textarea,.clubi .com input[type=search]{display:block;width:auto;margin:0;flex:1;min-width:0;border-radius:22px}.clubi .com textarea{min-height:44px}
+.clubi .yc-texto{margin:4px 0}.clubi .c-reagir{margin:14px 0}
+.clubi dialog .action{min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid #e7bd48;background:none;color:#fff;font:700 .9rem Montserrat,sans-serif;cursor:pointer}.clubi dialog .action.primary{background:#e7bd48;color:#2b1a00}
+.clubi .c-reagir svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}.clubi .c-reagir button.on svg{fill:currentColor}
+.clubi .c-reagir button{font:inherit;font-size:.85rem;cursor:pointer}.clubi .com{padding-bottom:96px}.clubi .c-carta{margin-bottom:12px}
+.clubi .c-carta p{margin:0 0 16px}
+
+/* Caixa fechada: título pequeno, abre ao toque. */
+.clubi .com-caixa{margin:12px 0;background:#38251f;border-radius:14px;padding:12px;text-align:left}
+.clubi .com-caixa-topo{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;width:100%;min-height:36px;text-align:left;background:none;border:0;padding:0;color:#fff;font:inherit;font-size:.9rem;cursor:pointer}
+.clubi .com-caixa-topo span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d9cfc7;font-size:.85rem}
+.clubi .com-caixa-topo span:empty,.clubi .com-caixa.aberto .com-caixa-topo span{display:none}
+.clubi .com-caixa .com{margin:0;padding:0}
+.clubi .com-caixa .com h2{display:none}
+.clubi .com-caixa .com[hidden]{display:none}
+.clubi .c-cartao .com-caixa{margin:12px 0 0;padding:10px 0 0;background:none;border-radius:0;border-top:1px solid rgba(231,189,72,.25)}
+.clubi .com-caixa .com-topo{flex-wrap:wrap}.clubi .com-caixa .com-topo input{flex-basis:100%}
