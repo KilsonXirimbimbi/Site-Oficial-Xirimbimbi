@@ -32,7 +32,9 @@ export async function enviarPush(env, aviso, para) {
   const c = await configuracao(env);
   const chave = await crypto.subtle.importKey('jwk', c.privada, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
   const subs = (await db(env, '/rest/v1/push_subs?select=*&user_id=' + (para ? 'eq.' + encodeURIComponent(para) : 'is.null'))).j || [];
-  const res = await Promise.all(subs.map(async s => {
+  // Aparelho com a área aberta não recebe (o teste e a segurança passam sempre).
+  const fora = aviso.sempre ? subs : subs.filter(s => !(Date.parse(s.aberto_ate) > Date.now()));
+  const res = await Promise.all(fora.map(async s => {
     try {
       const corpo = [{ typ: 'JWT', alg: 'ES256' }, { aud: new URL(s.endpoint).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: 'https://xirimbimbi.com' }].map(x => b64(te.encode(JSON.stringify(x)))).join('.');
       const jwt = corpo + '.' + b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, chave, te.encode(corpo)));

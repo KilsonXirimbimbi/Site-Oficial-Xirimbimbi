@@ -27,11 +27,11 @@ export async function findUserId(env, email) {
 }
 
 // type: 'invite' (conta nova) | 'recovery' (conta existente). Gera o link mas NÃO envia nada.
-export async function generateLink(env, { type, email, name }) {
+export async function generateLink(env, { type, email, name, redirectTo }) {
   const c = cfg(env);
   const r = await fetch(`${c.url}/auth/v1/admin/generate_link`, {
     method: 'POST', headers: { ...svcHeaders(c.service), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type, email, redirect_to: redirectUrl(env), data: { ...(name ? { display_name: name } : {}), ...(type === 'invite' ? { password_set: false } : {}) } })
+    body: JSON.stringify({ type, email, redirect_to: redirectTo || redirectUrl(env), data: { ...(name ? { display_name: name } : {}), ...(type === 'invite' ? { password_set: false } : {}) } })
   });
   const data = await readJson(r);
   if (!r.ok || !data || !data.action_link) return { ok: false, status: r.status, detail: (data && (data.msg || data.message || data.error_description)) || '' };

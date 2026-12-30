@@ -131,3 +131,15 @@ dialog[open]{animation:subir .3s cubic-bezier(.2,.8,.2,1)}
 .yc>.com-av{position:static;top:auto;left:auto}.yc>.yc-corpo{width:auto!important;height:auto!important;border-radius:0}
 
 .yt-ep{display:block;margin:2px 0 8px;color:#e7bd48;font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+
+.content .yt-titulo{color:#fff;font-size:clamp(1.9rem,7vw,2.5rem);line-height:1.05}
+.yt-autor{display:block;color:#e7bd48;margin:4px 0}
+
+/* Comentários fechados no Feed e na Biblioteca: abrem ao toque. */
+.com-caixa{margin:10px 0 0;padding:10px 0 0;border-top:1px solid rgba(231,189,72,.25);text-align:left}
+.com-caixa-topo{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;width:100%;min-height:36px;text-align:left;background:none;border:0;padding:0;color:#fff;font:inherit;font-size:.9rem;cursor:pointer}
+.com-caixa-topo span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d9cfc7;font-size:.85rem}
+.com-caixa-topo span:empty,.com-caixa.aberto .com-caixa-topo span{display:none}
+.com-caixa .com{margin:0;padding:0}
+.com-caixa .com h2,.com-caixa .com[hidden]{display:none}
+.com-caixa .com-topo{flex-wrap:wrap}.com-caixa .com-topo input{flex-basis:100%}

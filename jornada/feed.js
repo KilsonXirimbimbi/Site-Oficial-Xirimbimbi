@@ -29,9 +29,11 @@ window.XiriFeed = async c => {
   }
   function desenhar() { lista.textContent = ''; const vistos = new Set(), vs = r.data.filter(regras[filtro]).sort((a, b) => String(b.criado).localeCompare(a.criado)).filter(v => !vistos.has(v.url) && vistos.add(v.url)); mais.hidden = vs.length <= n; [...barra.children].forEach(b => b.setAttribute('aria-pressed', b.textContent === filtro));
     if (!vs.length) lista.append(el('p', '', r.data.length ? 'Nada neste filtro.' : 'Ainda não há vídeos. Publica o primeiro.'));
-    vs.slice(0, n).forEach(v => { const i = window.XiriLerVideo(v.url); if (!i) return; const largo = i.rede === 'YouTube' && !/shorts/.test(v.url) ? ' largo' : '', a = el('article', 'fd-um'), p = el('button', 'vd-play' + largo, i.rede); p.type = 'button'; p.style.backgroundImage = 'url(' + (i.capa || '/api/capa?u=' + encodeURIComponent(v.url)) + '), url(/assets/images/jornada-lupa-horizontal.jpg)'; p.style.backgroundSize = 'cover';
+    const previas = [];
+    vs.slice(0, n).forEach(v => { const i = window.XiriLerVideo(v.url); if (!i) return; const largo = i.rede === 'YouTube' && !/shorts/.test(v.url) ? ' largo' : '', a = el('article', 'fd-um'), p = el('button', 'vd-play' + largo, i.rede); p.type = 'button'; p.style.backgroundImage = (i.capa ? 'url(' + i.capa + '), ' : '') + 'url(/assets/images/jornada-lupa-horizontal.jpg)'; p.style.backgroundSize = 'cover';
       p.onclick = () => { const f = el('iframe', largo.trim()); f.src = i.src; f.allow = 'autoplay; encrypted-media; fullscreen'; f.title = 'Vídeo'; p.replaceWith(f); };
-      a.append(autor(v), p, el('p', '', v.legenda || '')); lista.append(a); }); }
+      a.append(autor(v), p, el('p', '', v.legenda || ''), window.XiriComentariosCaixa('vid:' + v.id, v.legenda || 'Vídeo no Feed')); lista.append(a); previas.push({ v, b: p, i }); });
+    window.XiriPrevias(previas); }
   desenhar();
 };
 window.XiriNovidades = async ir => {

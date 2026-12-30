@@ -46,23 +46,13 @@ async function pedirCodigo(email,aviso=''){
  codigoView(email,aviso);
 }
 function codigoView(email,aviso='',tentativas=0){
- app.innerHTML=`<main class="auth"><div class="auth-box"><h1>Escreve o código</h1><div class="panel-box"><p id="relogio" style="font-size:2rem;text-align:center;margin:0" role="timer">6:00</p><p>Se o e-mail estiver registado, o código vai a caminho. Vê também o spam.</p>${aviso?`<div class="notice" role="status">${esc(aviso)}</div>`:''}<form id="codigo"><label class="field"><span>Código</span><input name="c" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required></label><button class="action primary" type="submit">Confirmar</button></form><p><button class="link" type="button" id="outro">Enviar outro código</button> <button class="link" type="button" id="voltar">Voltar</button></p></div></div></main>`;
+ app.innerHTML=`<main class="auth"><div class="auth-box"><h1>Escreve o código</h1><div class="panel-box"><p>Se o e-mail estiver registado, o código vai a caminho. Vê também o spam.</p>${aviso?`<div class="notice" role="status">${esc(aviso)}</div>`:''}<form id="codigo"><label class="field"><span>Código</span><input name="c" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required></label><button class="action primary" type="submit">Confirmar</button></form><p><button class="link" type="button" id="outro">Enviar outro código</button> <button class="link" type="button" id="voltar">Voltar</button></p></div></div></main>`;
  app.querySelector('#voltar').onclick=()=>authView();
- contar(email);
- app.querySelector('#outro').onclick=()=>(prazoCodigo.ate=0,pedirCodigo(email,'Pedimos um código novo. O anterior deixa de funcionar.'));
- app.querySelector('#codigo').onsubmit=async e=>{e.preventDefault();if(prazoCodigo.ate<Date.now())return;const token=e.target.c.value.trim();e.target.querySelector('button').disabled=true;
-  const {data,error}=await sb.auth.verifyOtp({email,token,type:'recovery'});
+ app.querySelector('#outro').onclick=()=>pedirCodigo(email,'Pedimos um código novo. O anterior deixa de funcionar.');
+ app.querySelector('#codigo').onsubmit=async e=>{e.preventDefault();const token=e.target.c.value.trim();e.target.querySelector('button').disabled=true;
+  emCodigo=true;const {data,error}=await sb.auth.verifyOtp({email,token,type:'recovery'});emCodigo=false;
   if(error)return tentativas>=4?authView('Demasiadas tentativas. Pede um código novo.'):codigoView(email,'Código errado ou expirado.',tentativas+1);
   needsPassword=true;await sb.rpc('libertar_sessao',{p_todas:true});user=data.user;setPasswordView();};
-}
-// O código só se pode escrever durante 6 minutos; um novo pedido ou um engano não recomeça a contagem.
-let prazoCodigo={email:'',ate:0};
-function contar(email){
- if(prazoCodigo.email!==email||prazoCodigo.ate<Date.now())prazoCodigo={email,ate:Date.now()+360000};
- const passo=()=>{const el=app.querySelector('#relogio');if(!el)return;const s=Math.max(0,Math.round((prazoCodigo.ate-Date.now())/1000));
-  el.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-  if(!s){app.querySelectorAll('#codigo input,#codigo button').forEach(x=>x.disabled=true);el.textContent='Expirou. Pede outro código.';return;}
-  setTimeout(passo,1000);};passo();
 }
 // Dispositivos: regista este e avisa por e-mail se for novo. Uma falha aqui nunca impede a entrada.
 let dispositivoFeito='',registo=Promise.resolve();
@@ -128,7 +118,7 @@ function setPasswordView(message=''){
    loading('A guardar a tua palavra-passe…');
   const {error}=await sb.auth.updateUser({password:pw,data:{password_set:true}});
    if(!error&&/^[A-Za-z0-9]{4}$/.test(pin)){const {data:v,error:ev}=await sb.rpc('usar_pin',{p_pin:pin});if(ev||!v)alert('A palavra-passe foi guardada, mas o código de convite não foi aceite. Confirma-o em Minha conta, nos convites.');}
-  if(error)return setPasswordView('Não foi possível guardar a palavra-passe. Pede um novo link e tenta outra vez.');
+  if(error)return setPasswordView({same_password:'Essa já era a tua palavra-passe. Escolhe outra.',weak_password:'Palavra-passe demasiado fraca. Junta letras e números.',session_not_found:'A sessão terminou. Volta a pedir o código.',reauthentication_needed:'Por segurança, volta a pedir o código e tenta outra vez.'}[error.code]||'Não foi possível guardar. Motivo: '+(error.message||'desconhecido'));
   needsPassword=false;await sb.rpc('libertar_sessao',{p_todas:true});await sb.auth.signOut({scope:'others'});await bootSession();};
 }
 async function loadData(){
@@ -173,9 +163,8 @@ function render(){
  const chaveNav=section+'|'+(libCat||'')+'|'+(activeChapter||'');if(chaveNav!==marca){history[marca===null?'replaceState':'pushState']({s:section,l:libCat,c:activeChapter},'');marca=chaveNav;}
  const items=[['conta','Minha conta'],['biblioteca','Biblioteca'],['avisos','Notificações e alertas'],['proximas','Aceder a novas temporadas'],['favoritos','Favoritos'],['ajuda','Ajuda'],['rever','Rever a visita']];
  const current=section==='inicio'||section==='episodio'?'temporadas':section;
- app.innerHTML=`<div class="shell"><header class="top"><div class="brand">XIRIMBIMBI</div><nav class="top-nav" aria-label="Navegação"><button class="icon-btn" id="member-toggle" aria-label="Menu" aria-expanded="false" aria-controls="member-menu"><span class="burger" aria-hidden="true"></span><em class="sino-bola" hidden></em></button></nav><div class="member-menu" id="member-menu" hidden>${items.map(([k,t])=>`<button data-section="${k}" class="${current===k?'active':''}">${k==='conta'&&avatar&&avatarDe===user.id?`<img class="topo-foto" src="${avatar}" alt="">`:navIcon(k==='avisos'?'sino':k)}<span>${t}</span>${k==='mensagens'?'<em class="bola" hidden></em>':''}</button>`).join('')}<a href="../">${navIcon('site')}<span>Site</span></a><small>${esc(user.email||'')}</small>${btn('Sair','logout')}</div></header><nav class="barra-baixo" aria-label="Atalhos">${[['inicio','Casa'],['feed','Feed'],['mais','Adicionar'],['mensagens','Mensagens'],['notas','Notas']].map(([k,t])=>k==='mais'?`<button type="button" id="mais" aria-label="Adicionar">+</button>`:`<button data-section="${k}" aria-label="${t}" class="${current===k||(k==='inicio'&&current==='temporadas')?'active':''}">${navIcon(k)}<span>${t}</span>${k==='mensagens'?'<em class="bola" hidden></em>':''}</button>`).join('')}</nav>${previewMode?'<div class="preview-bar" role="status">Pré-visualização do administrador: vês o que o participante vê (só o conteúdo publicado). <a href="../admin/">Voltar ao painel</a></div>':''}<div class="layout"><main class="content" id="content"></main></div><footer class="m-foot"></footer></div>`;
+ app.innerHTML=`<div class="shell"><header class="top"><div class="brand">XIRIMBIMBI</div><nav class="top-nav" aria-label="Navegação"><button class="icon-btn" id="member-toggle" aria-label="Menu" aria-expanded="false" aria-controls="member-menu"><span class="burger" aria-hidden="true"></span><em class="sino-bola" hidden></em></button></nav><div class="member-menu" id="member-menu" hidden>${items.map(([k,t])=>`<button data-section="${k}" class="${current===k?'active':''}">${k==='conta'&&avatar&&avatarDe===user.id?`<img class="topo-foto" src="${avatar}" alt="">`:navIcon(k==='avisos'?'sino':k)}<span>${t}</span>${k==='mensagens'?'<em class="bola" hidden></em>':''}</button>`).join('')}<a href="../">${navIcon('site')}<span>Site</span></a><small>${esc(user.email||'')}</small>${btn('Sair','logout')}</div></header><nav class="barra-baixo" aria-label="Atalhos">${[['inicio','Casa'],['feed','Feed'],['mais','Adicionar'],['mensagens','Mensagens'],['notas','Notas']].map(([k,t])=>k==='mais'?`<button type="button" id="mais" aria-label="Adicionar">+</button>`:`<button data-section="${k}" aria-label="${t}" class="${current===k||(k==='inicio'&&current==='temporadas')?'active':''}">${navIcon(k)}<span>${t}</span>${k==='mensagens'?'<em class="bola" hidden></em>':''}</button>`).join('')}</nav>${previewMode?'<div class="preview-bar" role="status">Pré-visualização do administrador: vês o que o participante vê (só o conteúdo publicado).</div>':''}<div class="layout"><main class="content" id="content"></main></div><footer class="m-foot"></footer></div>`;
  
- sb.from('admins').select('user_id').eq('user_id',user.id).limit(1).then(({data})=>{const m=app.querySelector('#member-menu small');if(data?.length&&m&&!app.querySelector('.menu-admin'))m.insertAdjacentHTML('beforebegin',`<a class="menu-admin" href="../admin/">${navIcon('site')}<span>Painel</span></a>`);});
   document.getElementById('member-toggle').onclick=()=>setMenu(!menuOpen);
  document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{if(b.dataset.section==='rever'){section='inicio';activeChapter=null;render();window.scrollTo(0,0);window.XiriRever();return;}if(b.dataset.section==='avisos')window.XiriAba='avisos';section=b.dataset.section==='avisos'?'mensagens':b.dataset.section==='temporadas'?'inicio':b.dataset.section;activeChapter=null;libCat=null;render();window.scrollTo(0,0);});
  const c=document.getElementById('content');
@@ -207,7 +196,7 @@ function render(){
  function aviso(txt){
   document.querySelector('.aviso-topo')?.remove();
   const d=document.createElement('div');d.className='aviso-topo';d.setAttribute('role','status');d.textContent=txt;document.body.append(d);
-  setTimeout(()=>document.addEventListener('click',()=>d.remove(),{once:true}),0);
+  setTimeout(()=>d.remove(),4000);
  }
  async function novas(){
   const {data,error}=await sb.rpc('temporadas_loja');
@@ -220,7 +209,8 @@ function render(){
  function adicionar(){
   const d=document.createElement('dialog');d.className='leque';d.setAttribute('aria-label','Adicionar');
   d.innerHTML='<button type="button" data-novo="nota">Nota</button><button type="button" data-novo="video">Vídeo no Feed</button>';
-  d.onclick=e=>{const b=e.target.closest('button');if(!b&&e.target!==d)return;d.close();const n=b?.dataset.novo;if(n==='nota')window.XiriNotas.abrir({});else if(n){document.querySelector(`.barra-baixo [data-section="${n==='video'?'feed':n}"]`).click();if(n==='video')setTimeout(()=>document.querySelector('.fd-publicar, #content .action.primary')?.click(),100);}};
+  const fechar=()=>{d.classList.add('sai');setTimeout(()=>d.close(),160);};d.oncancel=e=>{e.preventDefault();fechar();};
+  d.onclick=e=>{const b=e.target.closest('button');if(!b&&e.target!==d)return;if(!b)return fechar();d.close();const n=b?.dataset.novo;if(n==='nota')window.XiriNotas.abrir({});else if(n){document.querySelector(`.barra-baixo [data-section="${n==='video'?'feed':n}"]`).click();if(n==='video')setTimeout(()=>document.querySelector('.fd-publicar, #content .action.primary')?.click(),100);}};
   d.onclose=()=>d.remove();document.body.append(d);d.showModal();
  }
  if(!window.__barra)window.__barra=true,document.addEventListener('click',e=>{if(e.target.closest('#mais'))adicionar();else if(e.target.closest('#sino')){window.XiriAba='avisos';section='mensagens';activeChapter=null;render();window.scrollTo(0,0);}});
@@ -235,13 +225,13 @@ function abrirOrigem(n){
  section='biblioteca';libCat=item.category||'outras';render();document.querySelector(`[data-ref="${CSS.escape(n.ref_id)}"]`)?.scrollIntoView({block:'center'});
 }
 const verNotas=()=>{section='notas';activeChapter=null;render();window.scrollTo(0,0);};
-function messagesView(c){c.innerHTML=`<h1>${window.XiriAba==='avisos'?'Notificações':'Mensagens e amigos'}</h1><div id="chat-box">A carregar…</div>`;window.XiriSocial.chat(c.querySelector('#chat-box'),{sb,user,aoLer:contador});}
+function messagesView(c){c.innerHTML=`<h1>${window.XiriAba==='avisos'?'Notificações':'Mensagens e amigos'}</h1><div id="chat-box"><span class="xspin" role="status" aria-label="A carregar"></span></div>`;window.XiriSocial.chat(c.querySelector('#chat-box'),{sb,user,aoLer:contador});}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false);});
 document.addEventListener('click',e=>{if(menuOpen&&!e.target.closest('#member-menu,#member-toggle'))setMenu(false);});
 
 document.addEventListener('click',e=>{if(!e.target.closest('#ver-termos'))return;e.stopPropagation();document.querySelector('body > button[data-terms-open]')?.click();},true);
  function supportView(c){
- c.innerHTML=`<div class="eyebrow">Apoio e acompanhamento</div><h1>Precisas de reportar alguma coisa?</h1><button type="button" id="ver-termos" class="liga">Termos e serviços</button><p>Conta-me o que aconteceu. Podes anexar uma imagem para ajudar a explicar o problema.</p><form id="support-form" class="card" style="max-width:760px"><label class="field"><span>Assunto</span><input name="subject" maxlength="140" required placeholder="Ex.: Não consigo abrir um módulo"></label><label class="field"><span>Mensagem</span><textarea name="message" minlength="10" maxlength="5000" rows="6" required placeholder="Explica o que aconteceu…"></textarea></label><label class="field"><span>Imagem (opcional, JPG, PNG ou WebP até 5 MB)</span><input name="attachment" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="action primary" type="submit">Enviar pedido</button><p class="notice" id="support-status" role="status" hidden></p></form><h2 style="margin-top:2rem">Os teus pedidos</h2><div id="support-history">A carregar…</div>`;
+ c.innerHTML=`<div class="eyebrow">Apoio e acompanhamento</div><h1>Precisas de reportar alguma coisa?</h1><button type="button" id="ver-termos" class="liga">Termos e serviços</button><p>Conta-me o que aconteceu. Podes anexar uma imagem para ajudar a explicar o problema.</p><form id="support-form" class="card" style="max-width:760px"><label class="field"><span>Assunto</span><input name="subject" maxlength="140" required placeholder="Ex.: Não consigo abrir um módulo"></label><label class="field"><span>Mensagem</span><textarea name="message" minlength="10" maxlength="5000" rows="6" required placeholder="Explica o que aconteceu…"></textarea></label><label class="field"><span>Imagem (opcional, JPG, PNG ou WebP até 5 MB)</span><input name="attachment" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="action primary" type="submit">Enviar pedido</button><p class="notice" id="support-status" role="status" hidden></p></form><h2 style="margin-top:2rem">Os teus pedidos</h2><div id="support-history"><span class="xspin" role="status" aria-label="A carregar"></span></div>`;
  if(supportSubject){c.querySelector('#support-form [name=subject]').value=supportSubject;supportSubject='';}
  const form=c.querySelector('#support-form'),status=c.querySelector('#support-status'),history=c.querySelector('#support-history');
  sb.from('journey_support_requests').select('id,subject,status,created_at,resposta').order('created_at',{ascending:false}).then(({data,error})=>{history.innerHTML=error?empty('Não foi possível carregar os pedidos.'):data?.length?data.map(x=>`<article class="card"><div class="row"><b>${esc(x.subject)}</b><span class="pill">${esc(x.status.replace('_',' '))}</span></div>${x.resposta?`<p>${esc(x.resposta)}</p>`:''}<small>${new Date(x.created_at).toLocaleString('pt-PT')}</small></article>`).join(''):empty('Ainda não enviaste nenhum pedido.');});
@@ -282,6 +272,15 @@ function mapView(c){
 }
 const ICONS={filmes:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 12h4M17 12h4"/>',series:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="m8 3 4 4 4-4"/>',reels:'<rect x="6" y="3" width="12" height="18" rx="3"/><path d="m10 9 5 3-5 3z"/>',livros:'<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14"/>',musica:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',artes_plasticas:'<path d="M12 3a9 9 0 1 0 0 18c2 0 2-1.5 1.3-2.5-.8-1.3 0-2.5 1.700-2.5H18a3 3 0 0 0 3-3c0-5.500-4-10-9-10z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.500" r="1"/>',outras:'<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>'};
 const svg=(d,cls='')=>`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+// Formatação simples e segura das análises: o texto é escapado antes de ganhar estrutura.
+const editorial=t=>String(t||'').split(/\n{2,}/).map(b=>{const out=[];let lista=[],par=[];
+ const fecha=()=>{if(lista.length){out.push('<ul>'+lista.map(x=>'<li>'+x+'</li>').join('')+'</ul>');lista=[];}if(par.length){out.push('<p>'+par.join('<br>')+'</p>');par=[];}};
+ for(const l of b.split('\n').map(x=>x.trim()).filter(Boolean)){const s=esc(l).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');let m;
+  if((m=/^(#{2,3}) (.+)/.exec(s))){fecha();const n=m[1].length+2;out.push(`<h${n}>${m[2]}</h${n}>`);}
+  else if(/^- /.test(l)){if(par.length)fecha();lista.push(s.slice(2));}
+  else if(/^> /.test(l)){fecha();out.push('<blockquote>'+s.replace(/^&gt; /,'')+'</blockquote>');}
+  else{if(lista.length)fecha();par.push(s);}}
+ fecha();return out.join('');}).join('');
 const STAR='<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>';
 let libCat=null,vistaAnterior='';
 function libraryView(c,onlyFav){
@@ -294,8 +293,8 @@ function libraryView(c,onlyFav){
  // Sem tela de entrada: abre logo o primeiro tipo que tem referências.
  if(!keys.includes(libCat))libCat=keys.find(k=>items.some(x=>cat(x)===k))||keys[0];
  c.innerHTML=`${title}<nav class="cat-bar" aria-label="Tipos de referência">${keys.map(k=>`<button data-action="cat:${esc(k)}" class="${k===libCat?'active':''}" aria-pressed="${k===libCat}">${svg(ICONS[k]||ICONS.outras)}<span>${esc(name(k))}</span></button>`).join('')}</nav><div class="toolbar"><input id="search" type="search" placeholder="Pesquisar em ${esc(name(libCat))}" aria-label="Pesquisar em ${esc(name(libCat))}"></div><div class="grid" id="library-grid"></div>`;
- const draw=()=>{const term=document.getElementById('search').value.toLowerCase();const found=items.filter(x=>cat(x)===libCat&&[x.title,x.author,x.description,x.analysis,(x.tags||[]).join(' ')].join(' ').toLowerCase().includes(term));document.getElementById('library-grid').innerHTML=found.length?found.map(x=>{const fav=favorites.includes(x.id);return `<article class="card" data-ref="${esc(x.id)}">${x.image_url?`<img class="lib-img" src="${safeUrl(x.image_url)}" alt="${esc(x.image_alt||x.title)}">`:''}<h3>${esc(x.title)}</h3>${x.author?`<p class="muted">${esc(x.author)}</p>`:''}<p>${esc(x.description||'')}</p>${x.analysis?`<details><summary>Ver análise</summary><p>${esc(x.analysis)}</p></details>`:''}<div class="row"><button class="action fav${fav?' on':''}" data-action="favorite:${x.id}" aria-pressed="${fav}">${svg(STAR)}${fav?'Guardado':'Guardar'}</button>${x.link_url?`<a class="link" href="${safeUrl(x.link_url)}" target="_blank" rel="noopener">Abrir referência</a>`:''}</div></article>`;}).join(''):empty(term?'Nada encontrado com essa pesquisa.':'Ainda não há referências neste tipo.');};
- const comNotas=()=>{draw();if(window.XiriPartilhar)document.querySelectorAll('#library-grid [data-ref]').forEach(el=>{const x=library.find(i=>String(i.id)===el.dataset.ref),linha=el.querySelector('.row');if(!x||!linha)return;const b=document.createElement('button');b.type='button';b.className='action';b.textContent='Partilhar';b.onclick=()=>window.XiriPartilhar('Biblioteca',x.title,[x.author,x.description].filter(Boolean).join('. '));linha.append(b);});if(!window.XiriNotas)return;document.querySelectorAll('#library-grid [data-ref]').forEach(a=>{const x=library.find(i=>String(i.id)===a.dataset.ref);if(x)a.append(window.XiriNotas.barra('biblioteca',x.id,x.title,comNotas,verNotas));});};
+ const draw=()=>{const term=document.getElementById('search').value.toLowerCase();const found=items.filter(x=>cat(x)===libCat&&[x.title,x.author,x.subcategory,x.description,x.main_idea,x.analysis,(x.tags||[]).join(' ')].join(' ').toLowerCase().includes(term));document.getElementById('library-grid').innerHTML=found.length?found.map(x=>{const fav=favorites.includes(x.id);return `<article class="card" data-ref="${esc(x.id)}">${x.image_url?`<img class="lib-img" src="${safeUrl(x.image_url)}" alt="${esc(x.image_alt||x.title)}">`:''}<h3>${esc(x.title)}</h3>${x.author?`<p class="muted">${safeUrl(x.author_url)?`<a class="link" href="${safeUrl(x.author_url)}" target="_blank" rel="noopener">${esc(x.author)}</a>`:esc(x.author)}</p>`:''}<p>${esc(x.description||'')}</p>${[['Contexto',x.context],['Ideia principal',x.main_idea],['Análise',x.analysis],['Aprendizagem criativa',x.learning],['Aplicação prática',x.application]].some(p=>p[1])?`<details class="editorial"><summary>Ver análise</summary>${[['Contexto',x.context],['Ideia principal',x.main_idea],['Análise',x.analysis],['Aprendizagem criativa',x.learning],['Aplicação prática',x.application]].filter(p=>p[1]).map(p=>`<section><h3>${p[0]}</h3>${editorial(p[1])}</section>`).join('')}</details>`:''}<div class="row"><button class="action fav${fav?' on':''}" data-action="favorite:${x.id}" aria-pressed="${fav}">${svg(STAR)}${fav?'Guardado':'Guardar'}</button>${x.link_url?`<a class="link" href="${safeUrl(x.link_url)}" target="_blank" rel="noopener">Abrir referência</a>`:''}</div></article>`;}).join(''):empty(term?'Nada encontrado com essa pesquisa.':'Ainda não há referências neste tipo.');};
+ const comNotas=()=>{draw();if(window.XiriPartilhar)document.querySelectorAll('#library-grid [data-ref]').forEach(el=>{const x=library.find(i=>String(i.id)===el.dataset.ref),linha=el.querySelector('.row');if(!x||!linha)return;const b=document.createElement('button');b.type='button';b.className='action partilha-ico';b.setAttribute('aria-label','Partilhar');b.title='Partilhar';b.innerHTML=svg('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/>');b.onclick=()=>window.XiriPartilharJa('Biblioteca',x.title,[x.author,x.description].filter(Boolean).join('. '));linha.append(b);});if(window.XiriComentariosCaixa)document.querySelectorAll('#library-grid [data-ref]').forEach(el=>{const x=library.find(i=>String(i.id)===el.dataset.ref);if(x)el.append(window.XiriComentariosCaixa('bib:'+x.id,x.title));});if(!window.XiriNotas)return;document.querySelectorAll('#library-grid [data-ref]').forEach(a=>{const x=library.find(i=>String(i.id)===a.dataset.ref);if(x)a.append(window.XiriNotas.barra('biblioteca',x.id,x.title,comNotas,verNotas));});};
  document.getElementById('search').oninput=comNotas;comNotas();
 }
 const ORIGEM={hotmart:'Hotmart',angola_order:'Compra em Angola',manual:'Acesso dado pela equipa'};
@@ -307,7 +306,7 @@ function umPerfil(c){
   const barra=document.createElement('div');barra.className='eu-acoes';
  const bt=(rot,d,f)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',rot);b.title=rot;b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>';b.onclick=()=>f(b);barra.append(b);};
  bt('Ver o meu perfil','M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6',()=>{if(!window.XiriPerfil)window.XiriComentarios('0','');window.XiriPerfil(user.id);});
- bt('Partilhar o meu distintivo','M14 5l7 7-7 7v-4C8 15 5 17 3 20c1-7 5-10 11-11z',async()=>{const {data}=await sb.rpc('meu_desconto');if(!data?.pin)return alert('Ainda não é possível partilhar.');const url=location.origin+'/distintivo/?c='+encodeURIComponent(data.pin),text='Estou arrasando na Jornada do Criador.';if(navigator.share)navigator.share({text,url}).catch(()=>{});else{await navigator.clipboard?.writeText(url);alert('Ligação copiada.');}});
+ bt('Partilhar o meu distintivo','M14 5l7 7-7 7v-4C8 15 5 17 3 20c1-7 5-10 11-11z',async()=>{const {data}=await sb.rpc('meu_desconto');if(!data?.pin)return alert('Ainda não é possível partilhar.');const url=location.origin+'/distintivo/?c='+encodeURIComponent(data.pin),text='Estou arrasando na Jornada do Criador. O meu código é '+data.pin+'. Copia-o e usa-o quando comprares.';if(navigator.share)navigator.share({text,url}).catch(()=>{});else{await navigator.clipboard?.writeText(url);alert('Ligação copiada.');}});
  bt('Editar o perfil','M4 20h4L19 9l-4-4L4 16zM13 7l4 4',editarPerfil);
  c.querySelector('header.me').after(barra);
  if(aEditar){aEditar=false;editarPerfil();}
@@ -377,24 +376,24 @@ function account(c){
  c.innerHTML=`<header class="me">${avatar&&avatarDe===user.id?`<img class="avatar" src="${avatar}" alt="A tua foto">`:`<span class="avatar" aria-hidden="true">${esc((nome||user.email||'C').trim().charAt(0).toUpperCase())}</span>`}<div><h1>${esc(nome||'Cria')}</h1><span id="titulo-mestre"></span><p>${esc(user.email||'')}</p><small>Na Jornada desde ${desde}</small></div></header>
  <div id="photo" hidden></div>
  <h2 class="group">O meu progresso</h2>
- <div class="convite" id="progresso"><p>A carregar…</p></div>
+ <div class="convite" id="progresso"><p><span class="xspin" role="status" aria-label="A carregar"></span></p></div>
  <div id="respostas"></div>
  <h2 class="group">Convites e descontos</h2>
- <div class="convite" id="partilha"><p>A carregar…</p></div>
+ <div class="convite" id="partilha"><p><span class="xspin" role="status" aria-label="A carregar"></span></p></div>
  <h2 class="group">Segurança</h2><div id="seg-aparelhos"></div>
  <h2 class="group">Informações adicionais: conversas</h2><button type="button" class="action conversas-abrir" aria-label="Conversas privadas: abrir, importar e exportar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM9 9v4M9 13l-2-2m2 2 2-2M15 13V9m0 0-2 2m2-2 2 2"/></svg> Conversas</button>
  <h2 class="group">Segurança</h2>
  ${fold('Mudar a palavra-passe','Pede a palavra-passe actual',`<form id="password"><label class="field"><span>Palavra-passe actual</span><input name="current" type="password" required autocomplete="current-password"></label><label class="field"><span>Nova palavra-passe (mínimo 8)</span><input name="password" type="password" minlength="8" required autocomplete="new-password"></label><label class="field"><span>Repete a nova</span><input name="again" type="password" minlength="8" required autocomplete="new-password"></label><button class="action primary">Guardar</button><p class="notice" role="status" hidden></p></form>`)}
  ${fold('Sessões','Sair em todos os dispositivos',`<p>Usa isto se entraste num telefone ou computador que não é teu.</p><button class="action" type="button" id="out-all">Terminar todas as sessões</button>`)}
  <h2 class="group">Informações adicionais</h2>
- ${fold('Notificações','O que queres receber e onde','<div id="avisos-conta">A carregar…</div>')}
+ ${fold('Notificações','O que queres receber e onde','<div id="avisos-conta"><span class="xspin" role="status" aria-label="A carregar"></span></div>')}
  <h2 class="group">O meu acesso</h2>
  ${fold('Detalhes do acesso','Estado e origem',`<div class="account-details"><div><span>Estado</span><strong>${entitlement?'Activo':'Pré-visualização'}</strong></div><div><span>Origem</span><strong>${esc(ORIGEM[entitlement?.source]||'—')}</strong></div></div>`)}
  ${fold('Ajuda e privacidade','Reclamações, termos e os teus dados',`<div class="opt-actions"><button class="action" type="button" data-help="">Falar com a equipa</button><button class="action" type="button" id="terms">Termos e serviços</button><button class="action" type="button" data-help="Apagar a minha conta e os meus dados">Pedir para apagar os meus dados</button></div>`)}
  <p class="cancel-line"><button class="link" type="button" id="cancel">Cancelar assinatura</button></p>`;
  arrumarConta(c);umPerfil(c);
  const say=(form,text)=>{const n=form.querySelector('.notice');n.hidden=false;n.textContent=text;};
- c.querySelectorAll('[data-help]').forEach(b=>b.onclick=()=>{supportSubject=b.dataset.help;section='ajuda';render();window.scrollTo(0,0);});
+ c.querySelectorAll('[data-help]').forEach(b=>b.onclick=()=>{if(b.dataset.help.startsWith('Apagar'))return farewellView(true);supportSubject=b.dataset.help;section='ajuda';render();window.scrollTo(0,0);});
  c.querySelector('#terms').onclick=e=>{e.stopPropagation();document.querySelector('body > button[data-terms-open]')?.click();};
  c.querySelector('#cancel').onclick=farewellView;
  const eu=c.querySelector('header.me .avatar');if(eu){eu.style.cursor='pointer';eu.title='Editar o perfil';eu.onclick=editarPerfil;}
@@ -418,15 +417,18 @@ c.querySelector('#out-all').onclick=async()=>{loading('A fechar as tuas sessões
 }
 // Despedida antes de cancelar. Cada origem segue o seu caminho:
 // Angola: o site retira o acesso e abre o WhatsApp. Hotmart: cancela-se lá e o webhook retira o acesso.
-function farewellView(){
+function farewellView(apagar){apagar=apagar===true;
  const src=entitlement?.source,num=String(cfg.WHATSAPP_NUMBER||'').replace(/\D/g,'');
  const como={angola_order:'Ao confirmares, o teu acesso termina já. Depois abre o WhatsApp para avisares a equipa.',hotmart:'A tua compra foi pela Hotmart, por isso cancelas lá, em «Minhas compras». O acesso é retirado quando a Hotmart confirmar.'}[src]||'O teu acesso foi dado pela equipa. Envia o pedido e tratamos dele.';
- const botao=src==='hotmart'?'<a class="action" href="https://consumer.hotmart.com" target="_blank" rel="noopener">Continuar para a Hotmart</a>':src==='angola_order'?'<button class="action" type="button" id="stop">Cancelar a minha assinatura</button>':'<button class="action" type="button" id="ask">Pedir cancelamento à equipa</button>';
- document.getElementById('content').innerHTML=`<section class="farewell" style="--foto:${foto('foto_despedida')}"><div><h1>Foi bom estar contigo durante a Jornada, meu cria.</h1><p>${como}</p><button class="action primary" type="button" id="stay">Quero ficar</button>${botao}<p class="notice" role="status" hidden></p></div></section>`;
+ const botao=apagar?'<button class="action" type="button" id="ask">Continuar o pedido para apagar</button>':src==='hotmart'?'<a class="action" href="https://consumer.hotmart.com" target="_blank" rel="noopener">Continuar para a Hotmart</a>':src==='angola_order'?'<button class="action" type="button" id="stop">Cancelar a minha assinatura</button>':'<button class="action" type="button" id="ask">Pedir cancelamento à equipa</button>';
+ document.getElementById('content').innerHTML=`<section class="farewell" style="--foto:${foto('foto_despedida')}"><div><h1>Foi bom estar contigo durante a Jornada, meu cria.</h1><p>${apagar?'A equipa trata do pedido para apagar a tua conta e os teus dados.':como}</p><fieldset><legend>Queres contar-nos porquê?</legend>${['Falta de tempo','Já não me identifico','Esperava outra coisa','Avisos a mais','Outro motivo'].map(x=>`<label style="display:block"><input type="radio" name="motivo" value="${x}"> ${x}</label>`).join('')}<textarea id="porque" rows="3" maxlength="1000" aria-label="O teu motivo" placeholder="Se quiseres, escreve aqui"></textarea></fieldset><button class="action primary" type="button" id="stay">Quero ficar</button>${botao}<p class="notice" role="status" hidden></p></div></section>`;
  window.scrollTo(0,0);
  document.getElementById('stay').onclick=()=>{section='inicio';render();};
- const ask=document.getElementById('ask');if(ask)ask.onclick=()=>{supportSubject='Cancelar a minha assinatura';section='ajuda';render();};
- const stop=document.getElementById('stop');if(stop)stop.onclick=async()=>{stop.disabled=true;const n=document.querySelector('.farewell .notice');n.hidden=false;n.textContent='A cancelar a tua assinatura…';
+ // O motivo chega ao painel como pedido da equipa. Se falhar, não impede a saída.
+ const contar=async()=>{const m=document.querySelector('.farewell [name=motivo]:checked')?.value||'',t=document.getElementById('porque')?.value.trim()||'';if(!m&&!t)return;await sb.from('journey_support_requests').insert({user_id:user.id,email:user.email,subject:'Motivo de saída',message:('Motivo: '+(m||'não indicado')+'. '+t).slice(0,5000)});};
+ document.querySelector('.farewell a[href*=hotmart]')?.addEventListener('click',()=>{contar();});
+ const ask=document.getElementById('ask');if(ask)ask.onclick=async()=>{await contar();supportSubject=apagar?'Apagar a minha conta e os meus dados':'Cancelar a minha assinatura';section='ajuda';render();};
+ const stop=document.getElementById('stop');if(stop)stop.onclick=async()=>{stop.disabled=true;await contar();const n=document.querySelector('.farewell .notice');n.hidden=false;n.textContent='A cancelar a tua assinatura…';
   const {error}=await sb.rpc('cancelar_acesso_angola');
   if(error){stop.disabled=false;n.textContent='Não foi possível cancelar agora. Fala com a equipa em Reclamações.';return;}
   const wa=num?'https://wa.me/'+num+'?text='+encodeURIComponent('Olá! Cancelei a minha assinatura da Jornada do Criador. E-mail da conta: '+user.email):'';
@@ -464,8 +466,8 @@ async function init(){
  if(!cfg.SUPABASE_URL||!cfg.SUPABASE_ANON_KEY||!window.supabase){app.innerHTML='<main class="center"><div><h1>Área reservada</h1><p>O Supabase ainda não está configurado em assets/js/config.js.</p></div></main>';return;}
  const hp=new URLSearchParams(location.hash.replace(/^#/,'')),flow=hp.get('type'),linkErr=hp.get('error_description')||hp.get('error');
  needsPassword=flow==='invite'||flow==='recovery';
- sb=window.XiriSB=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{auth:{storage:window.sessionStorage}});
- sb.auth.onAuthStateChange((event,session)=>{if(!session){const tinha=!!user;user=null;if(!emCodigo)authView(tinha?'A tua sessão terminou. Entra outra vez para continuar.':'');return;}if(event==='PASSWORD_RECOVERY'){needsPassword=true;setPasswordView();}});
+ sb=window.XiriSB=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
+ sb.auth.onAuthStateChange((event,session)=>{if(!session){const tinha=!!user;user=null;if(!emCodigo)authView(tinha?'A tua sessão terminou. Entra outra vez para continuar.':'');return;}if(event==='PASSWORD_RECOVERY'&&!emCodigo){needsPassword=true;setPasswordView();}});
  if(linkErr){history.replaceState(null,'',location.pathname);expiredView();return;}
  try{const {data:{session}}=await sb.auth.getSession();if(session&&!needsPassword)loading('A abrir a tua Jornada, cria…');if(session&&needsPassword){history.replaceState(null,'',location.pathname);setPasswordView();}else if(session)await bootSession();else authView();}catch(e){console.error(e);authView('Não foi possível carregar a área reservada. Verifica a configuração e as permissões da base de dados.');}
 }

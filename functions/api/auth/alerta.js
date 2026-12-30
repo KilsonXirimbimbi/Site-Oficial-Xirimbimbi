@@ -23,7 +23,7 @@ export async function onRequestPost({ request, env }) {
   const m = await enviar(env, env.EMAIL_REPLY_TO || 'contacto@xirimbimbi.com', 'Segurança: entrada não reconhecida', texto);
   try {
     const a = await rest(env, 'admins', { query: '?select=user_id' });
-    for (const adm of a.data || []) await enviarPush(env, { titulo: 'Segurança', corpo: `${user.email} não reconhece uma entrada.`, url: '/admin/' }, adm.user_id);
+    for (const adm of a.data || []) await enviarPush(env, { titulo: 'Segurança', corpo: `${user.email} não reconhece uma entrada.`, url: '/admin/', sempre: true }, adm.user_id);
   } catch (e) { console.log('alerta push:', e.message); }
   // Só diz que avisou se o aviso ficou mesmo registado ou enviado.
   return g.ok || m.ok ? json({ ok: true }) : json({ ok: false }, 500);

@@ -101,7 +101,9 @@ function abrir({ nota, tipo = 'livre', ref = null, nome = null, aoFechar, lista 
 /* ---------- Botões no Mapa e na Biblioteca ---------- */
 function barra(tipo, ref, nome, aoFechar, verTodas) {
   const d = el('div', 'nota-barra'), n = contar(tipo, ref);
-  d.append(botao('Escrever nota', 'action', e => { e.stopPropagation(); abrir({ tipo, ref, nome, aoFechar }); }));
+  const bn = botao('Escrever nota', 'action', e => { e.stopPropagation(); abrir({ tipo, ref, nome, aoFechar }); });
+  bn.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;vertical-align:middle;margin-right:6px"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg>');
+  d.append(bn);
   if (n) d.append(botao(n === 1 ? '1 nota' : n + ' notas', 'link', e => { e.stopPropagation(); filtro = { q: '', tipo, ref: tipo + ':' + ref }; verTodas(); }));
   return d;
 }

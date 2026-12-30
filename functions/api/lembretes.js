@@ -14,7 +14,7 @@ export async function enviarLembretes(env, agora = Date.now()) {
     const meu = await db(env, este + '&lembrete_enviado=is.null', { method: 'PATCH', prefer: 'return=representation', body: { lembrete_enviado: new Date(agora).toISOString() } });
     if (!meu.ok || !meu.j?.length) continue;
     const quando = new Date(a.inicio).toLocaleString('pt-PT', { timeZone: 'Africa/Luanda', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-    const n = await enviarPush(env, { titulo: 'Lembrete', corpo: [a.assunto, a.nome, quando].filter(Boolean).join(' · '), url: '/admin/' }).catch(() => 0);
+    const n = await enviarPush(env, { titulo: 'Lembrete', corpo: [a.assunto, a.nome, quando].filter(Boolean).join(' · '), url: '/admin/?ver=agendamentos&id=' + encodeURIComponent(a.id) }).catch(() => 0);
     // Nenhum aparelho recebeu: liberta, para tentar no minuto seguinte.
     if (n) enviados++; else await db(env, este, { method: 'PATCH', body: { lembrete_enviado: null } });
   }

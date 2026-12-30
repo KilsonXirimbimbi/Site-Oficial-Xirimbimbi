@@ -448,3 +448,29 @@ button.xis{display:block;position:sticky;top:0;z-index:2;margin:0 0 4px auto;wid
 .fd-autor .lupa{width:22px;height:22px;margin:0}
 .fd-gv{display:inline-flex;color:#e7bd48}.fd-gv svg{width:26px;height:26px}
 .vd-play::before{content:"";display:inline-block;margin-right:8px;border:7px solid transparent;border-left:11px solid currentColor;border-right:0}
+
+/* Fase 44: "+" com dois botões pequenos; aviso que se fecha. */
+dialog.leque[open]{display:flex;justify-content:center;gap:8px;width:fit-content;max-width:calc(100vw - 24px);height:fit-content;top:auto;padding:0;border:0;background:none;box-shadow:none;animation:nasce .2s ease-out}
+dialog.leque button{width:auto;padding:10px 14px;border:1px solid #76502a;border-radius:10px!important;background:#38251f;color:#f7f4ef;font-size:.82rem;animation:none}
+dialog.leque::backdrop{background:#0004}
+dialog.leque.sai{animation:recolhe .16s ease-in forwards}
+@keyframes recolhe{to{opacity:0;transform:translateY(24px) scale(.4)}}
+.aviso-topo{pointer-events:none;animation:balao 4s ease forwards}
+@keyframes balao{0%{opacity:0;transform:translate(-50%,-12px)}8%,90%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-12px)}}
+
+#library-grid .card h3{font-size:clamp(1.9rem,6vw,2.4rem);line-height:1.05}
+.partilha-ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;vertical-align:middle}
+.editorial section{margin-top:1.4rem;text-align:left}.editorial section+section{border-top:1px solid #76502a;padding-top:1rem}
+.editorial section>h3{font-size:1.5rem;margin:0 0 .5rem}.editorial h4{font-size:1.05rem;color:#f7f4ef;margin:1.1rem 0 .4rem}.editorial h5{font-size:.92rem;color:#e7bd48;margin:.9rem 0 .3rem}
+.editorial p,.editorial ul{margin:0 0 .8rem;line-height:1.7}.editorial ul{padding-left:1.1rem}.editorial blockquote{margin:.8rem 0;padding:.2rem 0 .2rem 1rem;border-left:3px solid #e7bd48}
+.rev{display:grid;gap:10px}.rev label{display:grid;gap:4px}.rev input{width:100%;box-sizing:border-box}
+
+/* Fase 51: miniatura própria dos vídeos. */
+.vd-um{position:relative}.vd-capa{position:absolute;left:4px;bottom:4px;padding:5px 10px;border-radius:20px;background:#000b;color:#fff;font-size:.75rem;cursor:pointer}
+.vd-escolher{display:grid;gap:4px;font-size:.8rem;width:100%}.vd-escolher input{max-width:100%}
+/* Fase 52: símbolos junto ao nome nos comentários e na conversa. */
+.yc-cab .lupa,.ch-quem .lupa{width:18px;height:18px;margin:0 0 0 4px;vertical-align:middle}.yc-cab .fd-gv svg,.ch-quem .fd-gv svg{width:18px;height:18px}.yc-cab .fd-gv,.ch-quem .fd-gv{vertical-align:middle;margin-left:4px}
+.vd-um iframe{aspect-ratio:9/16}
+
+/* Cores da marca, iguais ao resto do site. */
+:root{--bg:#2a1800;--panel:#38251f;--panel2:#452f24;--ink:#f7f4ef;--muted:#cfc0b2;--accent:#e7bd48;--line:rgba(231,189,72,.28);--red:#c83b32}

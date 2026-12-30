@@ -128,10 +128,9 @@ $('#comentar').onclick=comentarios;
 function parar(t){document.body.innerHTML='';const s=document.createElement('p');s.style.cssText='padding:40px;text-align:center';s.textContent=t+' ';const a=document.createElement('a');a.href='/jornada/';a.textContent='Ir para a Jornada';a.style.color='#e7bd48';s.append(a);document.body.append(s)}
 // arranca depois de o editor.js estar carregado
 addEventListener('DOMContentLoaded',async()=>{try{
- sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{auth:{storage:window.sessionStorage}});
+ sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
  const{data:{session}}=await sb.auth.getSession();if(!session)return parar('Entra primeiro na tua conta.');eu=session.user;
  souAdmin=!EMB&&(await sb.rpc('is_admin')).data===true;$('#admin').hidden=true;
- if(!souAdmin&&!EMB){const{data:a}=await sb.from('admins').select('user_id').eq('user_id',eu.id).limit(1);if(a?.length){const b=$('#admin');b.hidden=false;b.textContent='Editar (entrar no painel)';b.onclick=()=>location.href='/admin/'}}
  const ler=async q=>{const{data,error}=await q;if(error)throw error;return data};
  const[caps,mapas,notas]=await Promise.all([
   ler(sb.from('journey_chapters').select(souAdmin?'id,title,published,summary,body':'id,title,published').order('season').order('sort')),

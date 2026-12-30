@@ -1,16 +1,26 @@
 // Comentários por baixo do vídeo. O texto entra sempre com textContent.
-window.XiriComentarios = (capitulo, titulo) => {
+window.XiriSimbolos = (p, alvo) => {
+  if (!p) return;
+  if (p.mestre) alvo.insertAdjacentHTML('beforeend', window.XiriLupa?.('') || '');
+  const g = Math.min(5, p.gaviao || 0), fase = window.XiriConta?.FASES[g];
+  if (g && fase) { const s = document.createElement('span'); s.className = 'fd-gv'; s.innerHTML = '<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">' + fase[1] + '</svg>'; s.title = 'Gavião: ' + fase[0]; s.setAttribute('aria-label', s.title); alvo.append(s); }
+};
+// "area" permite usar o mesmo desenho noutra área (CLUBI), com as suas próprias tabelas.
+window.XiriComentarios = (capitulo, titulo, area) => {
+  const T = area || { tabela: 'comentarios', chave: 'capitulo', gostos: 'comentario_gostos', reaccoes: 'comentario_reaccoes' };
   const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
   const bt = (x, f, c) => { const b = el('button', c || 'com-b', x); b.type = 'button'; b.onclick = f; return b; };
   const I = { gosto: 'M7 11v9H4v-9zm0 0 4-8c2 0 3 1 2.5 3L13 9h6c1.500 0 2 1 1.700 2.500l-1.500 7c-.3 1-1 1.500-2 1.500H7', resp: 'M4 5h16v11H9l-5 4z', part: 'M14 5l7 7-7 7v-4C8 15 5 17 3 20c1-7 5-10 11-11z', lixo: 'M5 7h14M9 7V4h6v3m-9 0 1 13h10l1-13', nao: 'M7 13V4H4v9zm0 0 4 8c2 0 3-1 2.500-3L13 15h6c1.500 0 2-1 1.700-2.500l-1.500-7c-.3-1-1-1.500-2-1.500H7', den: 'M5 21V4h13l-2 4 2 4H5', env: 'M3 11 21 3l-8 18-2-8z' };
   const ico = (n, rot, f, num) => { const b = bt('', f, 'com-i'); b.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + I[n] + '"/></svg>'; if (num) b.append(String(num)); b.setAttribute('aria-label', rot); b.title = rot; return b; };
-  const fotos = {}, avatar = c => { const a = el('span', 'com-av', (c.nome || '?').charAt(0).toUpperCase()); (fotos[c.user_id] ||= window.XiriSB.storage.from('avatars').download(c.user_id + '/foto.jpg').then(r => r.data && URL.createObjectURL(r.data))).then(u => { if (u) { a.textContent = ''; a.style.backgroundImage = 'url(' + u + ')'; } }); return a; };
+  const fotos = {}, avatar = c => { const a = el('span', 'com-av', (c.nome || '?').charAt(0).toUpperCase()); if (area) { if (/^https:\/\/[^"\s)]+$/.test(c.foto_url || '')) { a.textContent = ''; a.style.backgroundImage = 'url("' + c.foto_url + '")'; } return a; } (fotos[c.user_id] ||= window.XiriSB.storage.from('avatars').download(c.user_id + '/foto.jpg').then(r => r.data && URL.createObjectURL(r.data))).then(u => { if (u) { a.textContent = ''; a.style.backgroundImage = 'url(' + u + ')'; } }); return a; };
   const raiz = el('section', 'com'), sb = window.XiriSB;
+  const dados = {}, simbolos = (id, alvo) => (dados[id] ||= sb.rpc('perfil_membro', { p_user: id }).then(r => r.data?.[0])).then(p => window.XiriSimbolos(p, alvo));
   let reac = [], todos = [], gostos = [], avisos = [], eu, aberto = true, quantos = 5, busca = '', ordem = 'novos', falha = '';
   const lista = el('div'), topo = el('div', 'com-topo');
   const enviar = (pai, dica) => { const f = el('div', 'com-novo'), t = el('textarea'); t.rows = 1; t.maxLength = 2000; t.placeholder = dica; t.setAttribute('aria-label', dica);
-    const b = ico('env', 'Publicar', async () => { const texto = t.value.trim(); if (!texto) return; b.disabled = true; const r = await sb.from('comentarios').insert({ capitulo, pai, texto }); b.disabled = false; if (r.error) return void alert('Não foi publicado. Tenta de novo.'); t.value = ''; aberto = true; fetch('/api/avisos-push', { method: 'POST' }).catch(() => {}); carregar(); }); f.append(t, b); return f; };
+    const b = ico('env', 'Publicar', async () => { const texto = t.value.trim(); if (!texto) return; b.disabled = true; const r = await sb.from(T.tabela).insert({ [T.chave]: capitulo, pai, texto }); b.disabled = false; if (r.error) return void alert('Não foi publicado. Tenta de novo.'); t.value = ''; aberto = true; if (!area) fetch('/api/avisos-push', { method: 'POST' }).catch(() => {}); carregar(); }); f.append(t, b); return f; };
   async function perfil(id) {
+    if (area) return;
     const d = el('dialog', 'com-perfil'), capa = el('div', 'com-capa'), foto = el('div', 'com-foto'), corpo = el('div', 'com-dados');
     d.append(capa, foto, corpo, bt('Fechar', () => d.close(), 'action')); d.onclose = () => d.remove(); document.body.append(d); d.showModal();
     const r = await sb.rpc('perfil_membro', { p_user: id }), p = r.data?.[0];
@@ -29,7 +39,7 @@ window.XiriComentarios = (capitulo, titulo) => {
     if (id !== eu) return;
     const ed = bt('', () => window.XiriEditarPerfil(), 'com-editar'); ed.setAttribute('aria-label', 'Editar o perfil'); ed.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>'; corpo.append(ed);
   }
-  window.XiriPerfil = async id => { eu ||= (await sb.auth.getSession()).data.session?.user.id; return perfil(id); };
+  if (!area) window.XiriPerfil = async id => { eu ||= (await sb.auth.getSession()).data.session?.user.id; return perfil(id); };
   const gs = id => gostos.filter(g => g.comentario === id);
   // Como no YouTube: nome e tempo, texto, ícones por baixo, resto em "mais opções", respostas recolhidas.
   const abertas = new Set();
@@ -37,19 +47,19 @@ window.XiriComentarios = (capitulo, titulo) => {
   function um(c) {
     const d = el('article', 'yc' + (c.pai ? ' resposta' : '')), corpo = el('div', 'yc-corpo'), a = el('div', 'yc-ac'), meu = gs(c.id).some(g => g.user_id === eu);
     const av = avatar(c); av.onclick = () => perfil(c.user_id);
-    const cab = el('div', 'yc-cab'); cab.append(bt(c.nome, () => perfil(c.user_id), 'yc-nome'), el('small', '', '• ' + ha(c.criado)));
+    const cab = el('div', 'yc-cab'); cab.append(bt(c.nome, () => perfil(c.user_id), 'yc-nome'), el('small', '', '• ' + ha(c.criado))); if (!area) simbolos(c.user_id, cab.firstChild); else if (area.emblema) cab.firstChild.insertAdjacentHTML('beforeend', area.emblema(c.user_id));
     const texto = el('p', 'yc-texto', c.texto); texto.onclick = () => texto.classList.toggle('todo');
     const tem = t => reac.some(r => r.comentario === c.id && r.user_id === eu && r.tipo === t);
-    const alterna = async t => { const q = sb.from('comentario_reaccoes'); const r = await (tem(t) ? q.delete().eq('comentario', c.id).eq('user_id', eu).eq('tipo', t) : q.insert({ comentario: c.id, tipo: t })); if (r.error) return alert('Não foi possível.'); carregar(); };
-    a.append(ico('gosto', meu ? 'Retirar gosto' : 'Gostar', async () => { const q = sb.from('comentario_gostos'); await (meu ? q.delete().eq('comentario', c.id).eq('user_id', eu) : q.insert({ comentario: c.id })); carregar(); }, gs(c.id).length || ''));
+    const alterna = async t => { const q = sb.from(T.reaccoes); const r = await (tem(t) ? q.delete().eq('comentario', c.id).eq('user_id', eu).eq('tipo', t) : q.insert({ comentario: c.id, tipo: t })); if (r.error) return alert('Não foi possível.'); carregar(); };
+    a.append(ico('gosto', meu ? 'Retirar gosto' : 'Gostar', async () => { const q = sb.from(T.gostos); await (meu ? q.delete().eq('comentario', c.id).eq('user_id', eu) : q.insert({ comentario: c.id })); carregar(); }, gs(c.id).length || ''));
     if (meu) a.lastChild.classList.add('on');
     a.append(ico('nao', 'Não gosto', () => alterna('nao'))); if (tem('nao')) a.lastChild.classList.add('on');
     a.append(ico('resp', 'Responder', () => { if (corpo.querySelector('.com-novo')) return; const f = enviar(c.pai || c.id, 'Responde a ' + c.nome); a.after(f); f.querySelector('textarea').focus(); }));
     const mais = el('details', 'yc-mais'), menu = el('div'); mais.append(el('summary', '', '⋮'), menu); mais.firstChild.setAttribute('aria-label', 'Mais opções');
-    menu.append(bt('Partilhar', () => window.XiriPartilhar('Comentário', titulo, c.texto)));
-    if (raiz.chefe && !c.pai) menu.append(bt(c.fixado ? 'Desafixar' : 'Fixar', async () => { const r = await sb.rpc('fixar_comentario', { p_id: c.id, p_fixar: !c.fixado }); if (r.error) return alert('Não foi possível fixar.'); carregar(); }));
+    menu.append(bt('Partilhar', () => window.XiriPartilhar(area ? 'CLUBI: comentário' : 'Comentário', titulo, c.texto)));
+    if (raiz.chefe && !c.pai) menu.append(bt(c.fixado ? 'Desafixar' : 'Fixar', async () => { const r = area ? await sb.from(T.tabela).update({ fixado: !c.fixado }).eq('id', c.id) : await sb.rpc('fixar_comentario', { p_id: c.id, p_fixar: !c.fixado }); if (r.error) return alert('Não foi possível fixar.'); carregar(); }));
     if (c.fixado) corpo.append(el('small', 'com-fixado', 'Fixado'));
-    if (c.user_id === eu) menu.append(bt('Apagar', async () => { if (!confirm('Apagar este comentário?')) return; await sb.from('comentarios').delete().eq('id', c.id); carregar(); }));
+    if (c.user_id === eu || (area && raiz.chefe)) menu.append(bt('Apagar', async () => { if (!confirm('Apagar este comentário?')) return; await sb.from(T.tabela).delete().eq('id', c.id); carregar(); }));
     else menu.append(bt(tem('denuncia') ? 'Retirar denúncia' : 'Denunciar', () => { if (tem('denuncia') || confirm('Denunciar este comentário?')) alterna('denuncia'); }));
     corpo.append(cab, texto, a);
     const resp = c.pai ? [] : todos.filter(r => r.pai === c.id).reverse();
@@ -73,12 +83,12 @@ window.XiriComentarios = (capitulo, titulo) => {
   }
   async function carregar() {
     eu = (await sb.auth.getSession()).data.session?.user.id;
-    const r = await sb.from('comentarios').select('*').eq('capitulo', capitulo).order('criado', { ascending: false }).limit(500);
+    const r = await sb.from(T.tabela).select('*').eq(T.chave, capitulo).order('criado', { ascending: false }).limit(500);
     if (r.error) { falha = 'Os comentários não estão disponíveis de momento.'; return desenhar(); }
     todos = r.data;
-    const chefe = (await sb.rpc('xiri_e_admin')).data === true; raiz.chefe = chefe;
-    const [g, a] = await Promise.all([todos.length ? sb.from('comentario_gostos').select('comentario,user_id').in('comentario', todos.map(c => c.id)) : { data: [] }, sb.from('comentario_avisos').select('id,texto').eq('capitulo', capitulo).eq('visto', false).order('id', { ascending: false })]);
-    reac = todos.length ? (await sb.from('comentario_reaccoes').select('comentario,user_id,tipo').eq('user_id', eu)).data || [] : [];
+    const chefe = area ? area.admin : (await sb.rpc('xiri_e_admin')).data === true; raiz.chefe = chefe;
+    const [g, a] = await Promise.all([todos.length ? sb.from(T.gostos).select('comentario,user_id').in('comentario', todos.map(c => c.id)) : { data: [] }, area ? { data: [] } : sb.from('comentario_avisos').select('id,texto').eq('capitulo', capitulo).eq('visto', false).order('id', { ascending: false })]);
+    reac = todos.length ? (await sb.from(T.reaccoes).select('comentario,user_id,tipo').eq('user_id', eu)).data || [] : [];
     gostos = g.data || []; avisos = a.data || []; desenhar();
   }
   const s = el('input'); s.type = 'search'; s.placeholder = 'Pesquisar'; s.setAttribute('aria-label', 'Pesquisar comentários'); s.oninput = () => { busca = s.value; desenhar(); };
@@ -87,4 +97,22 @@ window.XiriComentarios = (capitulo, titulo) => {
   topo.append(...chips, s);
   raiz.append(el('h2', 'ep-titulo', 'Comentários'), topo, lista, enviar(null, 'Adiciona um comentário')); carregar();
   return raiz;
+};
+
+// Fechada por defeito: mostra o número e o último comentário; abre ao toque.
+window.XiriComentariosCaixa = (id, titulo, area) => {
+  const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
+  const cartao = el('div', 'com-caixa'), topo = el('button', 'com-caixa-topo'), nome = el('b', '', 'Comentários'), ultimo = el('span');
+  let corpo;
+  const contar = n => { nome.textContent = 'Comentários (' + n + ')'; };
+  topo.type = 'button'; topo.setAttribute('aria-expanded', 'false'); topo.append(nome, ultimo); cartao.append(topo);
+  topo.onclick = () => {
+    if (!corpo) { corpo = window.XiriComentarios(id, titulo, area); corpo.addEventListener('total', e => contar(e.detail)); cartao.append(corpo); }
+    else corpo.hidden = !corpo.hidden;
+    topo.setAttribute('aria-expanded', String(!corpo.hidden)); cartao.classList.toggle('aberto', !corpo.hidden);
+  };
+  const t = area || { tabela: 'comentarios', chave: 'capitulo' };
+  window.XiriSB.from(t.tabela).select(t.emblema ? 'nome,texto,user_id' : 'nome,texto', { count: 'exact' }).eq(t.chave, id).order('criado', { ascending: false }).limit(1)
+    .then(r => { if (r.error) return; contar(r.count || 0); ultimo.textContent = r.data[0] ? r.data[0].nome + (t.emblema?.(r.data[0].user_id) ? ' 🫶' : '') + ': ' + r.data[0].texto : ''; });
+  return cartao;
 };

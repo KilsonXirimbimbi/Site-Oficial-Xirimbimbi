@@ -87,12 +87,12 @@ function ver(c, { sb, chapters, id, abrirLogo, hot, texto, extras, voltar, irPar
   if (n) video.append(n);
   else { video.classList.add('sem'); if (/^https:\/\//.test(ch.cover_url || '')) video.style.backgroundImage = `url("${ch.cover_url.replace(/"/g, '%22')}")`; video.append(el('p', 'ep-vazio', 'O vídeo deste episódio ainda não foi colocado.')); }
   col.append(video);
-  if (hot) { const a = el('a', 'action primary ep-integra', 'Ver o episódio na íntegra'); a.href = hot; a.target = '_blank'; a.rel = 'noopener noreferrer'; col.append(a); }
 
   // Como no YouTube: título, descrição recolhida, gostos e partilha; comentários num cartão que abre ao tocar.
   const ico = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, DEDO = 'M7 10v11H3V10zM7 10l4-7c2 0 3 1 2.5 3L13 9h6c1.5 0 2.3 1.3 2 2.7l-1.6 7c-.3 1.4-1.2 2.3-2.7 2.3H7';
   const info = el('div', 'yt-info'), barra = el('div', 'yt-barra');
   info.append(el('h2', 'yt-titulo', ch.title), el('small', 'yt-ep', 'Episódio ' + String(i + 1).padStart(2, '0')));
+  const autor = el('a', 'yt-autor', 'Por Xirimbimbi'); autor.href = '/sobre/'; info.append(autor);
   const gosto = botao('', 'yt-b', () => reagir(1)), nao = botao('', 'yt-b', () => reagir(-1)), envia = botao('', 'yt-b', () => window.XiriPartilhar('Episódio', ch.title, ch.summary || ''));
   gosto.setAttribute('aria-label', 'Gosto'); nao.setAttribute('aria-label', 'Não gosto'); envia.setAttribute('aria-label', 'Partilhar');
   nao.innerHTML = `<span class="yt-baixo">${ico(DEDO)}</span>`; envia.innerHTML = ico('M14 4l8 8-8 8v-5C8 15 5 17 2 20c1-7 5-10 12-11z');

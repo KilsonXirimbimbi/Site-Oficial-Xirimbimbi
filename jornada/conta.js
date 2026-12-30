@@ -33,9 +33,9 @@ const ninho='<path d="M6 32h36c-2 8-9 12-18 12S8 40 6 32z"/><path d="M5 31l13 5M
 const FASES=[
  ['No ninho',ninho+'<ellipse cx="24" cy="25" rx="7" ry="8" opacity=".55"/>'],
  ['A chocar','<path d="M24 8c-8 0-13 12-13 19 0 8 6 13 13 13s13-5 13-13c0-7-5-19-13-19z"/><path d="M11 25l7 4 5-6 6 7 8-5" fill="none" stroke="#2a1800" stroke-width="2.4"/>'],
- ['Pequeno',ave(.75)+'<path d="M18 36v7M28 36v7" stroke="currentColor" stroke-width="2"/>'],
- ['Médio',ave(1.05)],
- ['Grande',ave(1.35)],
+  ['Pequeno','<circle cx="24" cy="29" r="10"/><circle cx="24" cy="17" r="8"/><path d="M22 9l2-5 2 5M31 16l6 3-6 2M19 38v6M29 38v6" stroke="currentColor" stroke-width="2"/><circle cx="27" cy="15" r="1.8" fill="#2a1800"/>'],
+ ['Médio','<path d="M29 7c6 0 9 4 9 8l6 2-7 3c0 11-6 17-13 18L8 47l7-15c-2-9 3-15 9-16 0-5 1-9 5-9z"/><path d="M19 24c8 0 11 5 8 11-5 0-9-4-8-11z" fill="#2a1800" opacity=".55"/><path d="M22 38v7M29 36v8M5 45h38" stroke="currentColor" stroke-width="2"/><circle cx="32" cy="13" r="1.6" fill="#2a1800"/>'],
+ ['Grande','<path d="M24 3c5 0 7 4 7 8l-2 4c9 1 16 9 17 22l-6-5 1 9-6-6-2 8-3-6-2 9h-8l-2-9-3 6-2-8-6 6 1-9-6 5C3 24 10 16 19 15c-3-6-1-12 5-12z"/><path d="M24 9l5 1c0 4-2 6-4 6z" fill="#2a1800"/><circle cx="21" cy="9" r="1.6" fill="#2a1800"/><path d="M20 46h-4M28 46h4" stroke="currentColor" stroke-width="2"/>'],
  ['A voar',ave(1,true)]];
 
 function convites(box,d,{sb,aoMudar,temCodigo}){
@@ -52,9 +52,8 @@ function convites(box,d,{sb,aoMudar,temCodigo}){
  const p=add(linha,'button','Partilhar','xbtn');p.type='button';p.onclick=()=>navigator.share?navigator.share({text:texto}).catch(()=>{}):copiar(p);
  const comoD=add(box,'details','','gv-info');add(comoD,'summary','Como funciona');const como=add(comoD,'ol','','gv-como');['Envia o teu código (4 letras e números) a um amigo','O amigo compra a Jornada e escreve o teu código','Recebes um aviso, sobes uma fase e ganhas mais 10% (máximo 50%)','Quando quiseres usar o desconto, geras o teu cupão: vale 48 horas e voltas ao ninho'].forEach(t=>add(como,'li',t));
  add(box,'p','O código é para os amigos. O cupão é o teu desconto.','gv-nota');window.XiriHistorico?.(add(box,'div'));
- const cf=add(box,'div','','ch-codigo'),ci=add(cf,'input'),cb=add(cf,'button','Ligar','xbtn'),cm=add(cf,'small');ci.placeholder='Código de um amigo';cb.type='button';
- cb.onclick=async()=>{const {data,error}=await window.XiriSB.rpc('usar_codigo_amigo',{p_codigo:ci.value});cm.textContent=error?'Não foi possível ligar.':data==='ok'?'Ligado. Já são amigos.':data;};
- const sd=add(box,'button','Partilhar o meu distintivo','xbtn');sd.type='button';sd.onclick=()=>{const u=location.origin+'/distintivo/?c='+encodeURIComponent(d.pin),t='Ganhei um distintivo na Jornada do Criador.';navigator.share?navigator.share({text:t,url:u}).catch(()=>{}):navigator.clipboard.writeText(t+' '+u).then(()=>{sd.textContent='Copiado';});};
+ const sd=add(box,'button','Partilhar o meu distintivo','xbtn');sd.type='button';sd.onclick=()=>{const u=location.origin+'/distintivo/?c='+encodeURIComponent(d.pin),t='Ganhei um distintivo na Jornada do Criador. O meu código é '+d.pin+'. Copia-o e usa-o quando comprares.';navigator.share?navigator.share({text:t,url:u}).catch(()=>{}):navigator.clipboard.writeText(t+' '+u).then(()=>{sd.textContent='Copiado';});};
+ revisao(add(box,'details','','gv-info'),sb,d.user_id);
  add(box,'h4','Onde usas o desconto');const onde=add(box,'div','','gv-onde');[['Começo do Cria','A plataforma para definires a tua comunicação e a tua oferta'],['Jornada para oferecer','Um acesso para dares a alguém'],['Próximo capítulo','Quando sair a continuação']].forEach(([t,s])=>{const k=add(onde,'div');add(k,'b',t);add(k,'span',s);});
  const out=add(box,'p','','cv-cupao');const mostra=k=>out.textContent='O teu cupão: '+k.codigo+' ('+k.percentagem+'%), válido até '+new Date(k.expira).toLocaleString('pt-PT')+'. Cola-o na Hotmart.';
  if(d.cupao_activo)mostra(d.cupao_activo);
@@ -64,6 +63,26 @@ function convites(box,d,{sb,aoMudar,temCodigo}){
   f.onsubmit=async e=>{e.preventDefault();b.disabled=true;const {data,error}=await sb.rpc('usar_pin',{p_pin:i.value.trim()});b.disabled=false;if(error||!data){m.textContent='Código não encontrado. Confirma as 4 letras e números (não pode ser o teu).';return;}m.textContent='Código aplicado. O teu amigo já subiu de fase.';i.disabled=b.disabled=true;aoMudar?.();};}
  const info=add(box,'details','','gv-info');add(info,'summary','O que é o Começo do Cria?');add(info,'p','Mapeia os teus interesses, o que sabes, o que já fazes, concorrentes e clientes, para definir como comunicar e o que vender. Serve para quem começa e para quem já tem negócio.');
  const w=add(info,'button','Pedir acesso ao Começo do Cria','xbtn');w.type='button';w.onclick=async()=>{const {error}=await sb.from('espera_cria').upsert({user_id:d.user_id});w.textContent=error?'Não foi possível. Tenta de novo.':'Estás na lista de espera';};
+}
+// Pedido de revisão de um código de amigo que não entrou: decide o administrador.
+const ERROS_REV={codigo:'Esse código não existe.',proprio:'Não podes usar o teu próprio código.',data:'A data tem de ser anterior à tua compra.',ja_atribuido:'A tua compra já está atribuída a um convite.',repetido:'Esse comprovativo já foi enviado.',pendente:'Já tens um pedido em análise.',sem_acesso:'Só quem já tem acesso pode pedir.'};
+async function revisao(box,sb,uid){
+ box.append(el('summary','O código do teu amigo não entrou?'));
+ const r=await sb.from('pedidos_codigo').select('estado,nota').order('criado',{ascending:false}).limit(1);
+ if(r.error)return box.append(el('p','Os pedidos ainda não estão disponíveis.'));
+ const u=r.data[0];
+ if(u)box.append(el('p','Último pedido: '+({pendente:'em análise',aprovado:'aprovado',rejeitado:'rejeitado'})[u.estado]+(u.nota?'. '+u.nota:'')));
+ if(u&&u.estado!=='rejeitado')return;
+ const f=el('form','','rev'),campo=(t,i)=>{const l=el('label',t);l.append(i);f.append(l);return i;};
+ const c=campo('Código do amigo',el('input')),dt=campo('Quando partilhou contigo (ou tu o partilhaste)',el('input')),ft=campo('Captura que o comprove',el('input')),ok=el('button','Pedir revisão','xbtn'),m=el('p');
+ c.required=dt.required=ft.required=true;dt.type='date';dt.max=new Date().toISOString().slice(0,10);ft.type='file';ft.accept='image/jpeg,image/png,image/webp';f.append(ok,m);box.append(f);
+ f.onsubmit=async e=>{e.preventDefault();const x=ft.files[0];if(x.size>5e6)return void(m.textContent='A imagem passa de 5 MB.');ok.disabled=true;m.textContent='A enviar…';
+  const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await x.arrayBuffer()))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  const caminho=uid+'/'+crypto.randomUUID()+'.'+x.type.split('/')[1];
+  const up=await sb.storage.from('comprovativos').upload(caminho,x);if(up.error){ok.disabled=false;return void(m.textContent='Não foi possível enviar a imagem.');}
+  const g=await sb.rpc('pedir_codigo',{p_codigo:c.value,p_data:dt.value,p_caminho:caminho,p_hash:hash});
+  if(g.error||g.data!=='ok'){ok.disabled=false;return void(m.textContent=ERROS_REV[g.data]||'Não foi possível enviar o pedido.');}
+  f.replaceWith(el('p','Pedido enviado. A equipa vai analisar.'));};
 }
 // Avisos: o estado mostrado é o real deste aparelho; a permissão só é pedida quando a pessoa toca no botão.
 async function notificacoes(box,{sb,user}){
