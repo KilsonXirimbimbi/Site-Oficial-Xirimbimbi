@@ -1,3 +1,15 @@
 /database/* / 302
 /docs/* / 302
 /email-acesso-jornada.html / 302
+/admin/clubi /admin/?sec=clubi 302
+/clubi/membros/newsletter /clubi/membros/ 200
+/clubi/membros/newsletter/* /clubi/membros/ 200
+/clubi/membros/leitura /clubi/membros/ 200
+/clubi/membros/lancamentos /clubi/membros/ 200
+/clubi/membros/podcast /clubi/membros/ 200
+/clubi/membros/calendario /clubi/membros/ 200
+/clubi/membros/perfil /clubi/membros/ 200
+/clubi/membros/notificacoes /clubi/membros/ 200
+/clubi/membros/youtube /clubi/membros/ 200
+/clubi/membros/apoiar /clubi/membros/ 200
+/clubi/membros/regras /clubi/membros/ 200
