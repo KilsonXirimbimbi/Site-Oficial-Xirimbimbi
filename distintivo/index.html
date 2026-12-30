@@ -1,13 +1,22 @@
 <!doctype html><html lang="pt"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Distintivo da Jornada | Xirimbimbi</title>
+<meta property="og:description" content="Estou arrasando na Jornada do Criador.">
 <meta property="og:title" content="Distintivo da Jornada do Criador"><meta property="og:image" content="https://xirimbimbi.com/assets/images/jornada-lupa-horizontal.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@500;700&display=swap" rel="stylesheet">
-<style>body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;background:#2b1800;color:#fff;font:16px Montserrat,system-ui,sans-serif}
-h1,h2{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;margin:0;letter-spacing:.02em}h1{font-size:42px}h2{font-size:30px;color:#e8bd4a}
-#pessoa{display:grid;justify-items:center;gap:14px}#pessoa[hidden]{display:none}
-#foto{width:168px;height:168px;border-radius:50%;border:4px solid #e8bd4a;background:#4a2e1f center/cover;display:grid;place-items:center;font:64px 'Bebas Neue',sans-serif}
-#mestre{display:grid;justify-items:center;gap:6px;color:#e8bd4a;font-weight:700}#mestre[hidden]{display:none}#mestre svg{width:64px;height:64px;fill:none;stroke:currentColor;stroke-width:2}#ave{color:#e8bd4a}#ave svg{width:96px;height:96px}
-a{display:inline-block;padding:15px 44px;border-radius:99px;background:#e8bd4a;color:#2b1800;font-weight:700;text-decoration:none}</style>
-<h2>Estou arrasando na Jornada do Criador</h2>
-<div id="pessoa" hidden><div id="foto"></div><h1 id="nome"></h1><div id="mestre" hidden></div><div id="ave"></div><h2 id="fase"></h2></div>
-<a id="mais" href="/jornada-do-criador/">Ver mais</a>
-<script src="d.js"></script></html>
+<link rel="stylesheet" href="/assets/css/uniforme.css?v=680"><style>*{box-sizing:border-box}body{margin:0;background:#2b1800;color:#fff;font:16px Montserrat,system-ui,sans-serif;text-align:center}
+main{max-width:440px;margin:auto;padding-bottom:32px}h1,h2,b{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;margin:0;letter-spacing:.02em}
+.capa{height:190px;background:linear-gradient(transparent 35%,#2b1800),url(/assets/images/jornada-lupa-horizontal.jpg) center/cover}
+#foto{width:172px;height:172px;margin:-96px auto 12px;position:relative;border-radius:50%;border:5px solid #e8bd4a;background:#4a2e1f center/cover;display:grid;place-items:center;font:72px 'Bebas Neue',sans-serif}
+h1{font-size:34px;padding:0 20px;overflow-wrap:anywhere}#titulo{font-size:clamp(52px,16vw,68px);line-height:.95;color:#e8bd4a;padding:14px 20px 4px}
+.sub{margin:0;color:#e9dccb;font-size:14px}.ganhos{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:22px 20px}
+.ganhos>*{border:1px solid #6b4a22;border-radius:18px;padding:16px 8px;color:#fff;text-decoration:none;display:grid;justify-items:center;align-content:center;gap:4px;font-size:13px}
+.ganhos b{font-size:40px;line-height:1;color:#e8bd4a}#ave svg{width:52px;height:52px;color:#e8bd4a}#desc{background:#452b08;border-color:#e8bd4a}
+#mais{background:#c8261d!important;color:#fff!important;display:inline-block;padding:15px 44px;border-radius:99px;background:#e8bd4a;color:#2b1800;font-weight:700;text-decoration:none;margin-top:6px}[hidden]{display:none!important}#titulo{font-size:26px!important;white-space:nowrap;display:flex;justify-content:center;align-items:center;gap:8px;padding-top:8px!important}#titulo svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4}
+.gv{margin:20px;padding:16px 10px;border:1px solid #6b4a22;border-radius:18px}.gv b{font-size:28px;color:#e8bd4a}.gv p{font-size:13px;line-height:1.5;color:#e9dccb;margin:10px 4px 0}
+#trilho{list-style:none;display:flex;padding:0;margin:14px 0 0}#trilho li{flex:1;opacity:.35;color:#e8bd4a;font-size:10px}#trilho li.feito{opacity:.7}#trilho li.agora{opacity:1;font-weight:700}#trilho svg{width:100%;max-width:44px}
+.ganhos{grid-template-columns:1fr!important;padding-top:0!important}#cod{font-size:52px!important;letter-spacing:.2em}#copiar{margin-top:8px;min-height:46px;padding:10px 24px;border-radius:99px;border:2px solid #e8bd4a;background:none;color:#fff;font:700 15px Montserrat,sans-serif}#convite ol{text-align:left;font-size:14px;line-height:1.8}</style>
+<main><div class="capa"></div>
+<div id="pessoa" hidden><div id="foto"></div><h1 id="nome"></h1><h2 id="titulo"></h2>
+<section class="gv"><b id="fase"></b><ol id="trilho"></ol><p>O gavião é o passarinho que cresce a cada amigo que compra a Jornada com o meu código. Cada fase dá mais 10% de desconto.</p></section><div class="ganhos"><a id="desc"></a></div></div>
+<section class="gv" id="convite" hidden><p>Usa o meu código</p><b id="cod"></b><br><button type="button" id="copiar">Copiar código</button><ol><li>Copia o código.</li><li>Toca no botão vermelho e compra a Jornada.</li><li>Em Angola, confirma que o código vai na mensagem do WhatsApp. Se não for, cola-o.</li></ol></section>
+<a id="mais" href="/jornada-do-criador/">Queres fazer parte também?</a></main>
+<script src="d.js?v=710"></script></html>
