@@ -24,3 +24,22 @@ html body :is(a,button,input,select,textarea,summary):focus-visible{outline:3px 
 html body dialog{border-radius:18px}
 @media (prefers-reduced-motion:no-preference){main,.c-area,dialog[open]{animation:u-surgir .35s ease-out}.gv li.agora svg,.gv-trilho li.agora svg{animation:u-voo 1.8s ease-in-out infinite}}
 @keyframes u-surgir{from{opacity:0}}@keyframes u-voo{50%{transform:translateY(-4px)}}
+
+/* Fase 80: cartões com toque elástico. */
+@media(prefers-reduced-motion:no-preference){
+.c-card,.p-card,.card,.hj-cartoes button,.panel.click{transition:scale .35s cubic-bezier(.3,2,.5,1)}
+.c-card:active,.p-card:active,.card:active,.hj-cartoes button:active,.panel.click:active{scale:.96;transition-duration:.1s}
+}
+
+/* Fase 85: movimento elástico nos cartões. */
+.hj-cartoes>*,.card{transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
+@media(hover:hover){.hj-cartoes>*:hover,.card:hover{transform:translateY(-4px)}}
+.hj-cartoes>*:active,.card:active{transform:scale(.97)}
+
+/* Fase 90: resposta ao toque e entrada de janelas. Usa scale/translate para não mexer nos transform existentes. */
+:where(button,.btn,.xbtn,[role=button]){transition:scale .3s cubic-bezier(.34,1.56,.64,1),background-color .2s,border-color .2s,color .2s,opacity .2s,transform .3s cubic-bezier(.2,.8,.2,1)}
+:where(button,.btn,.xbtn,[role=button]):active:not(:disabled){scale:.95;transition-duration:.08s}
+:where(a,button,input,select,textarea):focus-visible{outline:2px solid #e7bd48;outline-offset:2px}
+.modal:not([hidden]) .dialog,dialog[open]{animation:xf-abre .34s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes xf-abre{from{opacity:0;translate:0 18px;scale:.97}}
+@media (prefers-reduced-motion:reduce){:where(button,.btn,.xbtn,[role=button]){transition:none}:where(button,.btn,.xbtn,[role=button]):active{scale:none}.modal:not([hidden]) .dialog,dialog[open]{animation:none}}

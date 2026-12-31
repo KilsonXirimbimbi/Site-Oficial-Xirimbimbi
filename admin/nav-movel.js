@@ -1,4 +1,4 @@
-/* Navegação no telemóvel. Usa os botões que o painel já tem: não cria rotas nem dados. */
+/* Barra de tarefas (telemóvel e PC). Usa os botões que o painel já tem: não cria rotas nem dados. */
 (() => {
   const movel = matchMedia('(max-width:800px)'), q = (s, r = document) => r.querySelector(s), body = document.body;
   const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -6,14 +6,15 @@
   const ir = (area, tab, sel, fn) => { q(`#side [data-area="${area}"]`).click(); q(`#sub [data-tab="${tab}"]`).click(); if (sel) esperar(sel, fn); };
   const abrir = el => { const d = el.closest('details'); if (d) d.open = true; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus({ preventScroll: true }); };
 
-  const novaVenda = () => ir(2, 'vendas', '#view form[data-v] input', abrir);
-  const novoCliente = () => ir(1, 'contactos', '#view #new', b => b.click());
+  const novaVenda = () => ir(3, 'vendas', '#view form[data-v] input', abrir);
+  const novoCliente = () => ir(2, 'contactos', '#view #new', b => b.click());
   const compromisso = () => ir(0, 'agenda', '.ag [data-novo]', b => b.click());
   const relatorio = () => { const b = [...document.querySelectorAll('button')].find(x => x.textContent.trim().startsWith('Baixar relatório')); if (b) b.click(); };
-  const buscar = () => ir(1, 'clientes', '#cl-q', () => setTimeout(() => q('.nm-busca')?.focus(), 50));
-  const ACOES = [['Novo pedido', novaVenda], ['Compromisso', compromisso], ['Relatório', relatorio], ['Cliente', novoCliente]];
-  const ATALHOS = [['Nova venda', novaVenda], ['Buscar cliente', buscar], ['Últimos pedidos', () => ir(2, 'vendas')]];
-  const ABAS = [[0, 'Hoje', 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18'], [1, 'Pessoas', 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-7 16-7 16 0'], null, [2, 'Vendas', 'M4 20V10m6 10V4m6 16v-7m4 7H2'], [3, 'Mensagens', 'M4 4h16v12H9l-5 4z']];
+  const buscar = () => ir(2, 'clientes', '#cl-q', () => setTimeout(() => q('.nm-busca')?.focus(), 50));
+  const enviarVarios = () => { if (window.XiriVarios) return window.XiriVarios(); const sc = document.createElement('script'); sc.src = '/admin/envio-varios.js?v=800'; sc.onload = () => window.XiriVarios(); document.head.append(sc); };
+  const ACOES = [['Enviar a várias pessoas', enviarVarios], ['Novo pedido', novaVenda], ['Compromisso', compromisso], ['Relatório', relatorio], ['Cliente', novoCliente]];
+  const ATALHOS = [['Nova venda', novaVenda], ['Buscar cliente', buscar], ['Últimos pedidos', () => ir(3, 'vendas')]];
+  const ABAS = [[0, 'Hoje', 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18'], [2, 'Pessoas', 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-7 16-7 16 0'], null, [3, 'Vendas', 'M4 20V10m6 10V4m6 16v-7m4 7H2'], [8, 'Mensagens', 'M4 4h16v12H9l-5 4z']];
 
   let barra, menu;
   const fechar = () => { if (menu) menu.hidden = true; barra?.classList.remove('aberta'); };
@@ -30,7 +31,7 @@
   }
   function montar() {
     barra = document.createElement('nav'); barra.className = 'nm'; barra.setAttribute('aria-label', 'Navegação');
-    barra.innerHTML = '<i class="nm-marca"></i>' + ABAS.map(a => a ? `<button type="button" data-a="${a[0]}">${svg(a[2])}<span>${a[1]}</span></button>` : `<button type="button" class="nm-mais" aria-label="Criar">${svg('M12 5v14M5 12h14')}</button>`).join('');
+    barra.innerHTML = '<i class="nm-marca"></i>' + ABAS.map(a => a ? `<button type="button" data-a="${a[0]}">${svg(a[2])}<span>${a[1]}</span></button>` : `<button type="button" class="nm-mais" aria-label="Mais">${svg('M12 5v14M5 12h14')}<span>Mais</span></button>`).join('');
     menu = document.createElement('div'); menu.className = 'nm-menu'; menu.hidden = true;
     body.append(menu, barra);
     let t, longo = false;
@@ -63,10 +64,10 @@
 
   let antes = 0;
   addEventListener('scroll', () => {
-    if (!barra || !movel.matches) return;
+    if (!barra) return;
     const y = scrollY, marca = q('.top .brand'), aba = q('#sub [data-tab].on');
-    if (Math.abs(y - antes) > 6) { barra.classList.toggle('min', y > antes && y > 80); antes = y; fechar(); }
-    if (marca) { const t = y > 70 && aba ? aba.firstChild.textContent : 'XIRIMBIMBI'; if (marca.textContent !== t) marca.textContent = t; marca.classList.toggle('nm-titulo', t !== 'XIRIMBIMBI'); }
+    if (Math.abs(y - antes) > 6) { antes = y; fechar(); }
+    if (marca && movel.matches) { const t = y > 70 && aba ? aba.firstChild.textContent : 'XIRIMBIMBI'; if (marca.textContent !== t) marca.textContent = t; marca.classList.toggle('nm-titulo', t !== 'XIRIMBIMBI'); }
   }, { passive: true });
   addEventListener('pointerdown', e => { if (!e.target.closest('.nm, .nm-menu')) fechar(); });
 
@@ -85,3 +86,7 @@
     n.click(); q('#view').animate([{ transform: `translateX(${dx < 0 ? 40 : -40}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'ease-out' });
   }, { passive: true });
 })();
+document.head.append(Object.assign(document.createElement('script'), { src: '/admin/camada81.js?v=810' }));
+
+/* Fase 85 */
+document.head.append(Object.assign(document.createElement('script'), { src: '/admin/camada85.js?v=850' }));

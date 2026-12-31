@@ -67,7 +67,7 @@ function convites(box,d,{sb,aoMudar,temCodigo}){
 // Pedido de revisão de um código de amigo que não entrou: decide o administrador.
 const ERROS_REV={codigo:'Esse código não existe.',proprio:'Não podes usar o teu próprio código.',data:'A data tem de ser anterior à tua compra.',ja_atribuido:'A tua compra já está atribuída a um convite.',repetido:'Esse comprovativo já foi enviado.',pendente:'Já tens um pedido em análise.',sem_acesso:'Só quem já tem acesso pode pedir.'};
 async function revisao(box,sb,uid){
- box.append(el('summary','O código do teu amigo não entrou?'));
+ box.append(el('summary','Não puseste o código do teu amigo? Pede aqui'));
  const r=await sb.from('pedidos_codigo').select('estado,nota').order('criado',{ascending:false}).limit(1);
  if(r.error)return box.append(el('p','Os pedidos ainda não estão disponíveis.'));
  const u=r.data[0];

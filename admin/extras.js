@@ -3,7 +3,7 @@
   const q = s => document.querySelector(s);
   const botao = (texto, fazer) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = texto; b.onclick = fazer; return b; };
   function diagnostico() {
-    q('#side [data-area="5"]').click();
+    q('#side [data-area="9"]').click();
     const t = q('#sub [data-tab="diag"]'); if (t) return t.click();
     const s = [...document.querySelectorAll('#sub select')].find(x => x.querySelector('[value="diag"]')); if (s) { s.value = 'diag'; s.dispatchEvent(new Event('change', { bubbles: true })); }
   }

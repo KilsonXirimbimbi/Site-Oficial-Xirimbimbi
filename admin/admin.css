@@ -374,3 +374,21 @@ dialog.pg input,dialog.pg textarea{display:block;width:100%;box-sizing:border-bo
 
 /* Telemóvel: os atalhos ficam numa linha que desliza, sem empurrar o conteúdo. */
 @media(max-width:700px){#gestao .chips{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:8px}#gestao .chips>*{flex:0 0 auto}}
+
+.hj-topo{flex-wrap:wrap;gap:8px}.hj-topo h2{white-space:nowrap}
+
+@media(min-width:900px){.cl-g{display:grid;grid-template-columns:190px minmax(0,1fr);gap:20px;align-items:start}.cl-menu{flex-direction:column;align-items:stretch;flex-wrap:nowrap}}@media(max-width:899px){.cl-menu{flex-wrap:nowrap;overflow-x:auto}.cl-menu>*{flex:0 0 auto}}
+
+.panel[hidden]{display:none!important}.cl-menu>*{width:100%;text-align:left}@media(max-width:899px){.cl-menu>*{width:auto}}
+.hj-linha>button.btn{flex:0 0 auto;text-align:center;border:1px solid #76502a;padding:10px 16px}
+
+/* Fase 89: números antes das tarefas; toque com resposta (só na aba Hoje) */
+.hj-cartoes{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:12px}
+.hj-cartoes button{min-height:76px;padding:12px 0;font-size:11px;transition:transform .35s cubic-bezier(.34,1.56,.64,1),border-color .2s,background-color .2s}
+.hj-cartoes button:active{transform:scale(1.04,.92);transition-duration:.08s}
+.hj-cartoes button.on{transform:translateY(-3px)}
+#hj-lista .hj-linha{animation:hj-entra .32s cubic-bezier(.2,.8,.2,1) both}
+#hj-lista .hj-linha:nth-child(2){animation-delay:.04s}#hj-lista .hj-linha:nth-child(3){animation-delay:.08s}
+#hj-extra{margin-top:18px}
+@keyframes hj-entra{from{opacity:0;transform:translate(-6px,8px)}}
+@media (prefers-reduced-motion:reduce){.hj-cartoes button{transition:none}#hj-lista .hj-linha{animation:none}}

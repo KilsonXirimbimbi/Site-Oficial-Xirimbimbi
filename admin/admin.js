@@ -33,14 +33,14 @@
     { g: 'A minha conta', items: [['conta', 'Perfil e segurança']] }
   ];
   // Seis áreas; cada uma mostra poucos separadores e o resto fica em "Mais".
-  const AREAS = [['Hoje','alertas agenda',''],['Pessoas','contactos crm clientes acessos','mestres especiais convites crm-jornada crm-livro crm-design crm-criativa'],['Vendas','vendas hotmart enc-jornada produtos','enc-livro cupoes'],['Mensagens','mensagens comentarios envios whatsapp','playbook pb-jornada pb-livro pb-design pb-criativa'],['Conteúdo','estrutura conteudo livro',''],['Ajustes','conta integracoes','diag historico'],['CLUBI','clubi','']].map(([n,a,b]) => ({ n, top: a.split(' ').filter(Boolean), mais: b.split(' ').filter(Boolean) }));
+  const AREAS = [['Hoje','alertas agenda',''],['Geral','geral',''],['Pessoas','leitores contactos crm clientes','especiais'],['Vendas','vendas hotmart enc-jornada','cupoes'],['Produtos','livro amazon enc-livro crm-livro produtos','pb-livro'],['Serviços','projectos portfolio crm-criativa crm-design','pb-criativa pb-design'],['CLUBI','clubi',''],['Jornada','jornada acessos estrutura crm-jornada','convites mestres comentarios biblioteca mapa pb-jornada'],['Mensagens','mensagens envios whatsapp','playbook'],['Definições','conta integracoes conteudo','diag historico']].map(([n,a,b]) => ({ n, top: a.split(' ').filter(Boolean), mais: b.split(' ').filter(Boolean) }));
   const NOMES = { ...Object.fromEntries(NAV.flatMap(g => g.items)), alertas: 'Alertas', visao: 'Números', contactos: 'Todos', crm: 'Por origem', acessos: 'Membros', vendas: 'Vendas', hotmart: 'Hotmart', 'enc-jornada': 'Angola', produtos: 'Preços', mensagens: 'Membros', envios: 'Enviar', conteudo: 'Site', livro: 'Livro', biblioteca: 'Biblioteca', mapa: 'Mapa', jornada: 'Resumo da Jornada', conta: 'Perfil', painel: 'Indicadores' };
   // Conteúdo por área: Jornada, Site e Livro, cada uma com as suas páginas.
-  const CONTEUDO = { estrutura: [['estrutura', 'Capítulos'], ['mapa', 'Mapa'], ['biblioteca', 'Biblioteca'], ['jornada', 'Resumo']], conteudo: [['conteudo', 'Imagens e textos'], ['portfolio', 'Portfólio']] };
+  const CONTEUDO = {};
   const separador = t => t === 'serie' ? 'estrutura' : ['visao', 'painel'].includes(t) ? 'vendas' : Object.keys(CONTEUDO).find(k => CONTEUDO[k].some(x => x[0] === t)) || t;
-  NOMES.estrutura = 'Jornada';
+  Object.assign(NOMES, { leitores: 'Leitores', amazon: 'Amazon', projectos: 'Projectos', geral: 'Geral', estrutura: 'Capítulos', jornada: 'Visão geral', livro: 'Página do livro', 'enc-livro': 'Pedidos', 'crm-livro': 'Leads do livro', comentarios: 'Comentários' });
   const grupoDe = t => AREAS.findIndex(a => a.top.includes(t) || a.mais.includes(t));
-  const ICO = ['M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21c0-5 14-5 14 0M17 4a4 4 0 0 1 0 7m2 4c2 1 3 3 3 6', 'M4 20V10m6 10V4m6 16v-7m4 7H2', 'M4 4h16v12H9l-5 4z', 'M4 5h7v15H4zm9 0h7v15h-7z', 'M4 7h10m4 0h2M4 17h2m4 0h10M16 4v6M8 14v6', 'M8 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6m8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6M2 20c0-5 12-5 12 0m0-4c3-2 8 0 8 4'];
+  const ICO = ['M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18', 'M4 19V5m0 14h16M8 15l3-4 3 2 5-6', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21c0-5 14-5 14 0M17 4a4 4 0 0 1 0 7m2 4c2 1 3 3 3 6', 'M4 20V10m6 10V4m6 16v-7m4 7H2', 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11', 'M4 8h16v12H4zM9 8V5h6v3', 'M8 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6m8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6M2 20c0-5 12-5 12 0m0-4c3-2 8 0 8 4', 'M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12m4.5 10.5L20 20', 'M4 4h16v12H9l-5 4z', 'M4 7h10m4 0h2M4 17h2m4 0h10M16 4v6M8 14v6'];
   let ordKind = 'book';
   const label = (list, c) => (list.find(x => x[0] === c) || [c, c])[1];
   const pill = (list, c) => `<span class="pill ${esc(c)}">${esc(label(list, c))}</span>`;
@@ -215,23 +215,15 @@
       v.insertAdjacentHTML('beforebegin', `<div class="bar chips" id="cabas">${partes.map(([k, n]) => `<button class="btn" type="button" data-c="${k}" aria-pressed="${k === t || (k === 'estrutura' && t === 'serie')}">${n}</button>`).join('')}</div>`);
       $$('#cabas [data-c]').forEach(b => b.onclick = () => go(b.dataset.c));
     }
-    // Gestão separada: a Jornada e o CLUBI, cada um com os seus atalhos.
-    $('#gestao')?.remove();
-    const JOR = [['jornada', 'Visão geral'], ['crm-jornada', 'Leads'], ['acessos', 'Membros'], ['convites', 'Convites'], ['estrutura', 'Capítulos e capas'], ['enc-jornada', 'Compras'], ['comentarios', 'Comentários']];
-    const naJornada = JOR.some(x => x[0] === t) || t === 'serie';
-    if (naJornada || t === 'clubi' || t === 'alertas') {
-      const botao = (k, n, on) => `<button class="btn" type="button" data-g="${k}" aria-pressed="${!!on}">${n}</button>`;
-      (partes ? $('#cabas') : v).insertAdjacentHTML('beforebegin', `<div id="gestao"><div class="bar chips">${botao('jornada', 'Jornada', naJornada)}${botao('clubi', 'CLUBI', t === 'clubi')}</div>${naJornada ? `<div class="bar chips">${JOR.map(([k, n]) => botao(k, n, k === t)).join('')}</div>` : ''}</div>`);
-      $$('#gestao [data-g]').forEach(b => { b.onclick = () => go(b.dataset.g); });
-      sb.from('clubi_pedidos').select('*', { count: 'exact', head: true }).eq('estado', 'espera').then(r => { const b = $('#gestao [data-g="clubi"]'); if (b && r.count) b.textContent = `CLUBI: ${r.count} à espera`; });
-    }
+    sb.from('clubi_pedidos').select('*', { count: 'exact', head: true }).eq('estado', 'espera').then(r => { const b = $('#side [data-area="6"]'); if (!b) return; b.querySelector('.bola')?.remove(); if (r.count) b.insertAdjacentHTML('beforeend', ` <b class="bola" style="background:#c0392b;color:#fff;border-radius:9px;padding:0 6px">${r.count}</b>`); });
     // Uma só página de vendas, com três separadores.
     $('#vabas')?.remove();
     if (['vendas', 'visao', 'painel'].includes(t)) {
       v.insertAdjacentHTML('beforebegin', `<div class="bar chips" id="vabas">${[['vendas', 'Vendas'], ['visao', 'Gráficos'], ['painel', 'Indicadores']].map(([k, n]) => `<button class="btn" type="button" data-v="${k}" aria-pressed="${k === t}">${n}</button>`).join('')}</div>`);
       $$('#vabas [data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
     }
-    const fn = { clubi: () => window.ClubiAdmin({ sb, $, $$, esc, q, run, toast, openModal, closeModal, imgField, bindImgFields }, tabArg || 'geral'), livro: () => viewConteudo('literatura', PAGINAS_LIVRO), conta: viewConta, alertas: viewAlertas, clientes: viewClientes, cupoes: async () => { $('#view').innerHTML = '<h2>Cupões</h2><div id="cupoes-corpo"></div>'; await desenharCupoes($('#cupoes-corpo')); }, vendas: () => window.Vendas({ sb, esc, toast }), visao: async () => { await window.Visao({ sb, $, $$, esc, run })(); }, painel: viewPainel, comentarios: viewComentarios, contactos: viewContactos, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: () => viewMapa(arg), diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, crm: async () => { await viewCrm(arg); await window.CrmOrigem(sb, $('#view'), esc); }, mensagens: viewMensagens, mestres: viewMestres, envios: () => viewEnvios(arg), whatsapp: () => viewWhatsApp(arg), 'crm-livro': () => viewCrmProduto('Judas Tem Depressão', /livro|book|judas/i), 'crm-jornada': viewLeads, agenda: viewAgenda, integracoes: viewIntegracoes, especiais: () => viewEspeciais(arg), conteudo: () => viewConteudo(arg), playbook: () => viewPlaybook(), 'pb-jornada': () => viewPlaybook(/jornada|s[eé]rie/i, 'da Jornada', 'Jornada do Criador'), 'pb-livro': () => viewPlaybook(/livro|judas/i, 'do livro', 'Livro'), 'pb-design': () => viewPlaybook(/design/i, 'de design', 'Design'), 'pb-criativa': () => viewPlaybook(/criativa/i, 'de direcção criativa', 'Direcção criativa'), 'crm-design': () => viewCrmProduto('Design', /design/i), 'crm-criativa': () => viewCrmProduto('Direcção criativa', /criativa/i), jornada: viewJornada, convites: viewConvites, historico: viewHistorico, seguranca: viewConta }[t];
+    const extra = m => window.Leitores({ sb, $, $$, esc, q, run, toast, openModal, closeModal }, m);
+    const fn = { leitores: () => extra('leitores'), amazon: () => extra('amazon'), clubi: () => window.ClubiAdmin({ sb, $, $$, esc, q, run, toast, openModal, closeModal, imgField, bindImgFields, abrirApoio }, tabArg || 'geral'), livro: () => viewConteudo('literatura', PAGINAS_LIVRO), conta: viewConta, projectos: () => window.Servicos($('#view'), { sb, esc, toast, abrirContacto: id => run(() => openContact(id)) }), geral: () => window.Geral($('#view'), { sb, esc }), alertas: viewAlertas, clientes: viewClientes, cupoes: async () => { $('#view').innerHTML = '<h2>Cupões</h2><div id="cupoes-corpo"></div>'; await desenharCupoes($('#cupoes-corpo')); }, vendas: () => window.Vendas({ sb, esc, toast }), visao: async () => { await window.Visao({ sb, $, $$, esc, run })(); }, painel: viewPainel, comentarios: viewComentarios, contactos: viewContactos, portfolio: viewPortfolio, 'enc-livro': () => viewEncomendas('book'), 'enc-jornada': () => viewEncomendas('journey'), estrutura: viewEstrutura, acessos: viewAcessos, serie: () => viewSerie(arg), biblioteca: viewBiblioteca, mapa: () => viewMapa(arg), diag: viewDiag, hotmart: viewHotmart, produtos: viewProdutos, crm: async () => { await viewCrm(arg); await window.CrmOrigem(sb, $('#view'), esc); }, mensagens: viewMensagens, mestres: viewMestres, envios: () => viewEnvios(arg), whatsapp: () => viewWhatsApp(arg), 'crm-livro': () => viewCrmProduto('Judas Tem Depressão', /livro|book|judas/i), 'crm-jornada': viewLeads, agenda: viewAgenda, integracoes: viewIntegracoes, especiais: () => viewEspeciais(arg), conteudo: () => viewConteudo(arg), playbook: () => viewPlaybook(), 'pb-jornada': () => viewPlaybook(/jornada|s[eé]rie/i, 'da Jornada', 'Jornada do Criador'), 'pb-livro': () => viewPlaybook(/livro|judas/i, 'do livro', 'Livro'), 'pb-design': () => viewPlaybook(/design/i, 'de design', 'Design'), 'pb-criativa': () => viewPlaybook(/criativa/i, 'de direcção criativa', 'Direcção criativa'), 'crm-design': () => viewCrmProduto('Design', /design/i), 'crm-criativa': () => viewCrmProduto('Direcção criativa', /criativa/i), jornada: viewJornada, convites: viewConvites, historico: viewHistorico, seguranca: viewConta }[t];
     run(fn);
   }
 
@@ -370,6 +362,17 @@
     com.querySelector('h3')?.remove();
     $('#ab-com').addEventListener('click', () => p[0].b.click());
     await servicos(c, caixa);
+    await relacoes(c, caixa);
+  }
+  // Ficha única: tudo o que liga a pessoa ao negócio, pelo e-mail.
+  async function relacoes(c, caixa) {
+    const mail = String(c.email || '').toLowerCase(); if (!mail) return;
+    const [cl, mem] = await Promise.all([soft(sb.from('clubi_membros').select('user_id,estado,entrou_em').ilike('email', mail.replace(/[\\%_]/g, '\\$&'))), soft(sb.rpc('admin_membros'))]);
+    const conta = (mem || []).find(x => String(x.email).toLowerCase() === mail), uid = cl?.[0]?.user_id || conta?.user_id;
+    const [ac, ap] = uid ? await Promise.all([soft(sb.from('journey_entitlements').select('status').eq('user_id', uid)), soft(sb.from('clubi_apoios').select('valor,moeda').eq('user_id', uid).eq('estado', 'confirmado'))]) : [null, null];
+    const linha = (t, v) => `<p><b>${t}:</b> ${esc(v)}</p>`;
+    caixa.parentElement.querySelector('.relacoes')?.remove();
+    caixa.insertAdjacentHTML('afterend', `<div class="panel relacoes"><h3 style="margin-top:0">Relação com o negócio</h3>${linha('Conta no site', conta || uid ? 'sim' : 'não')}${linha('CLUBI', cl?.[0]?.estado || 'não é membro')}${linha('Jornada', ac?.some(x => x.status === 'active') ? 'acesso activo' : 'sem acesso activo')}${linha('Apoio confirmado', ap?.length ? ap.map(x => `${x.valor} ${x.moeda}`).join(', ') : 'nenhum')}</div>`);
   }
   async function servicos(c, caixa) {
     const rows = await soft(sb.from('contacto_servicos').select('*').eq('contact_id', c.id).order('criado'));
@@ -513,6 +516,7 @@
   async function playbookNa(campo, contexto) {
     if (!campo) return;
     const rows = (await soft(sb.from('playbook').select('*').eq('active', true).order('sort').order('title'))) || [];
+    rows.splice(0, rows.length, ...rows.filter(r => r.category !== 'Grupos WhatsApp'));
     if (!campo.isConnected) return;
     const caixa = document.createElement('div'); caixa.className = 'panel';
     if (!rows.length) { caixa.innerHTML = '<p class="muted small">Playbook sem respostas activas.</p>'; campo.closest('label').before(caixa); return; }
@@ -589,8 +593,8 @@
     await playbookNa(el(f, 'texto'), fio.filter(x => x.de !== eu).slice(-3).map(x => x.texto).join(' '));
   }
 
-  function abrirApoio(r) {
-    openModal(`<h2>${esc(r.subject)}</h2><p class="muted small">${esc(r.email)} · ${dt(r.created_at)} · Origem: pedido de apoio (A Jornada do Criador)</p>
+  function abrirApoio(r, volta = () => go('mensagens')) {
+    openModal(`<h2>${esc(r.subject)}</h2><p class="muted small">${esc(r.email)} · ${dt(r.created_at)} · Origem: pedido de apoio (${r.area === 'clubi' ? 'CLUBI' : 'A Jornada do Criador'})</p>
       <div class="panel"><p style="white-space:pre-wrap">${esc(r.message)}</p>${r.attachment_path ? '<button type="button" class="btn ghost" id="ap-anexo">Ver anexo</button>' : ''}</div>
       ${r.resposta ? `<div class="panel note"><p class="muted small">Resposta anterior${r.respondido_em ? ' · ' + dt(r.respondido_em) : ''}</p><p style="white-space:pre-wrap">${esc(r.resposta)}</p></div>` : ''}
       <form id="ap-resp"><label>Resposta<textarea name="resposta" rows="5" required></textarea></label><button class="btn" type="submit">Enviar por e-mail e área de membros</button><p class="estado-envio" role="status"></p></form>
@@ -603,7 +607,7 @@
       const { ok, j } = await chamar('/api/responder-apoio', { id: r.id, resposta: val(f, 'resposta') }); b.disabled = false;
       p.textContent = !ok ? 'Não enviada. ' + (j.erro || '') : j.email ? 'Enviada por e-mail e visível na conta do membro.' : 'Guardada na conta do membro, mas o e-mail não saiu. ' + (j.motivo || '');
       if (ok) f.reset(); }); };
-    $('#support-edit').onsubmit = e => { e.preventDefault(); run(async () => { await q(sb.from('journey_support_requests').update({ status: val(e.target, 'status'), admin_note: el(e.target, 'admin_note').value.trim() || null, updated_at: new Date().toISOString() }).eq('id', r.id)); toast('Pedido actualizado.'); closeModal(); go('mensagens'); }); };
+    $('#support-edit').onsubmit = e => { e.preventDefault(); run(async () => { await q(sb.from('journey_support_requests').update({ status: val(e.target, 'status'), admin_note: el(e.target, 'admin_note').value.trim() || null, updated_at: new Date().toISOString() }).eq('id', r.id)); toast('Pedido actualizado.'); closeModal(); volta(); }); };
     run(() => playbookNa(el(f, 'resposta'), 'jornada ' + r.subject + ' ' + r.message));
   }
 
@@ -1098,30 +1102,38 @@
     return rows.filter(r => !ids.has(r.id) && !mails.has((r.email || '').toLowerCase()));
   }
   // Alertas do dia e da semana: foco, prospecção, valores por receber e clientes mais activos.
-  async function viewAlertas(semana = false) {
+  async function viewAlertas(per = 'hoje') {
     const [cs, sv, cl] = await Promise.all([todosContactos(), soft(sb.from('contacto_servicos').select('*')), soft(sb.rpc('admin_clientes'))]);
+    const ini = new Date(); ini.setHours(0, 0, 0, 0);
+    const agenda = await soft(sb.from('agendamentos').select('*').gte('inicio', ini.toISOString()).lt('inicio', new Date(+ini + ({ semana: 7, mes: 31, ano: 365 }[per] || 1) * 864e5).toISOString()).neq('estado', 'cancelado').order('inicio').limit(30));
+    const pend = await soft(sb.from('orders').select('contact_id,ref,amount_kz,contacts(name),products(name)').eq('payment_status', 'pendente').neq('status', 'cancelado').limit(200));
+    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    const desde = per === 'semana' ? new Date(hoje - 6 * 864e5) : per === 'mes' ? new Date(hoje.getFullYear(), hoje.getMonth(), 1) : per === 'ano' ? new Date(hoje.getFullYear(), 0, 1) : hoje;
+    const semana = per !== 'hoje';
     const dias = c => Math.floor((Date.now() - new Date(c.last_contact_at || c.created_at)) / 864e5), max = semana ? 15 : 5, nome = c => c.name || c.email || c.phone || 'Sem nome';
     const bloco = (titulo, linhas) => `<div class="panel"><h3 style="margin-top:0">${titulo} (${linhas.length})</h3>${linhas.slice(0, max).map(([id, t]) => `<p><button type="button" class="btn ghost" data-al="${esc(id || '')}">${esc(t)}</button></p>`).join('') || '<p class="muted">Nada pendente.</p>'}</div>`;
     const foco = cs.filter(c => /interess|processo|aguarda/.test(c.status) && dias(c) >= (semana ? 0 : 2)).sort((a, b) => dias(b) - dias(a));
-    const novos = cs.filter(c => eNovo(c));
+    const novos = cs.filter(c => new Date(c.created_at) >= desde);
     const receber = (sv || []).filter(s => s.estado !== 'cancelado' && Number(s.pago) < Number(s.valor));
     const activos = (cl || []).filter(x => x.compras > 0).sort((a, b) => b.compras - a.compras);
     const falta = id => cs.find(c => c.id === id) || {};
     const grupos = [
       ['Retomar', foco.map(c => [c.id, nome(c), `há ${dias(c)} dias`])],
+      ['Confirmar', (pend || []).map(o => [o.contact_id, o.contacts?.name || 'Sem nome', `${o.products?.name || 'encomenda'} · ${o.ref || ''}`])],
       ['Novos', novos.map(c => [c.id, nome(c), c.origin || ''])],
       ['Receber', receber.map(x => [x.contact_id, nome(falta(x.contact_id)), `${x.valor - x.pago} ${x.moeda} · ${x.nome}`])],
       ['Clientes', activos.map(x => [x.contact_id, x.nome || x.email, `${x.compras} compra(s)`])]
     ];
-    $('#view').innerHTML = `<div class="hj-topo"><h2>Hoje</h2><button type="button" class="btn ghost" id="al-p">${semana ? 'Semana' : 'Hoje'}</button></div><div class="hj-cartoes">${grupos.map(([t, l], i) => `<button type="button" data-g="${i}"><b>${l.length}</b>${t}</button>`).join('')}</div><div id="hj-lista"></div>`;
+    $('#view').innerHTML = `<div class="hj-topo"><h2>Hoje</h2><div class="bar chips">${[['hoje', 'Hoje'], ['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano']].map(([k, t]) => `<button type="button" class="btn${k === per ? '' : ' ghost'}" data-per="${k}" aria-pressed="${k === per}">${t}</button>`).join('')}</div></div><div class="hj-cartoes">${grupos.map(([t, l], i) => `<button type="button" data-g="${i}"><b>${l.length}</b>${t}</button>`).join('')}</div><div id="hj-lista"></div><div id="hj-extra"></div><div class="panel"><h3 style="margin-top:0">Agenda</h3>${(agenda || []).map(x => `<p><b>${esc(dt(x.inicio))}</b> · ${esc(x.nome || x.assunto || 'Compromisso')}</p>`).join('') || '<p class="muted">Nada marcado.</p>'}</div>`;
     const mostrar = i => {
       $$('.hj-cartoes button').forEach(b => b.classList.toggle('on', +b.dataset.g === i));
       $('#hj-lista').innerHTML = grupos[i][1].slice(0, max).map(([id, n, d]) => { const tel = window.XiriNumero(falta(id).phone); return `<div class="hj-linha"><button type="button" data-al="${esc(id || '')}"><b>${esc(n)}</b><small>${esc(d)}</small></button>${tel ? `<a href="https://wa.me/${tel}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(n)}"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></a>` : ''}</div>`; }).join('') || '<p class="muted">Nada pendente.</p>';
       $$('#hj-lista [data-al]').forEach(b => b.onclick = () => b.dataset.al && run(() => openContact(b.dataset.al)));
     };
     $$('.hj-cartoes button').forEach(b => b.onclick = () => mostrar(+b.dataset.g));
-    $('#al-p').onclick = () => run(() => viewAlertas(!semana));
+    $$('[data-per]').forEach(b => b.onclick = () => run(() => viewAlertas(b.dataset.per)));
     mostrar(Math.max(0, grupos.findIndex(g => g[1].length)));
+    await window.Hoje?.({ sb, $, $$, esc, q, run, toast, openModal, closeModal, go }, per);
   }
   async function viewClientes() {
     const c = await soft(sb.rpc('admin_clientes'));
@@ -1483,6 +1495,7 @@
     const canais = () => { $('[data-ass]', f).hidden = !quer('email'); zona.hidden = !quer('whatsapp') || gente.length < 2; };
     $$('[data-v]', f).forEach(x => x.onchange = canais); canais();
     const todas = (await soft(sb.from('playbook').select('*').eq('active', true).order('sort').order('title'))) || [];
+    todas.splice(0, todas.length, ...todas.filter(r => r.category !== 'Grupos WhatsApp'));
     const prontas = todas.filter(r => op.especial || r.category !== CAT_ESP).sort((a, b) => (b.category === CAT_ESP) - (a.category === CAT_ESP) || /^whatsapp/i.test(b.category) - /^whatsapp/i.test(a.category));
     const pb = $('[data-pb]', f);
     [...new Set(prontas.map(r => r.category))].forEach(cat => { const g = document.createElement('optgroup'); g.label = cat; prontas.forEach((r, i) => { if (r.category === cat) g.append(new Option((cat === CAT_ESP ? 'Especial: ' : '') + r.title, i)); }); pb.append(g); });
@@ -1609,6 +1622,7 @@
     if (v === 'contacts') { go('contactos'); await openContact(id); }
     else if (v === 'orders') { go('enc-livro'); await openOrder(id); }
     else if (v === 'agendamentos') { go('agenda'); await agenda().abrirId(id); }
+    else if (v === 'leitores') go('leitores');
     else go(v === 'journey_entitlements' ? 'acessos' : v === 'comentarios' ? 'comentarios' : 'mensagens');
   }
   // Com o painel já aberto, o aviso abre o registo sem recarregar a página.

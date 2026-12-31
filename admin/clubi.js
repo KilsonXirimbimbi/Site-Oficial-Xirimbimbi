@@ -1,7 +1,7 @@
 /* CLUBI no painel. A segurança está na base de dados (RLS): só administradores conseguem estas operações. */
 window.ClubiAdmin = async function (A, seccao = 'geral') {
   const { sb, $, $$, esc, q, run, toast, openModal, closeModal, imgField, bindImgFields } = A;
-  const SECS = [['geral', 'Visão geral'], ['capas', 'Capas'], ['membros', 'Membros'], ['entradas', 'Convites e vagas'], ['newsletter', 'Newsletter'], ['votacoes', 'Votações'], ['calendario', 'Calendário e encontros'], ['lancamentos', 'Lançamentos'], ['podcast', 'Podcast'], ['youtube', 'YouTube'], ['apoios', 'Apoios'], ['config', 'Configurações']];
+  const SECS = [['geral', 'Visão geral'], ['capas', 'Capas'], ['membros', 'Membros'], ['entradas', 'Convites e vagas'], ['moderacao', 'Moderação'], ['suporte', 'Suporte'], ['newsletter', 'Newsletter'], ['votacoes', 'Indicações'], ['calendario', 'Calendário e encontros'], ['lancamentos', 'Lançamentos'], ['podcast', 'Podcast'], ['youtube', 'YouTube'], ['apoios', 'Apoios'], ['notificacoes', 'Notificações'], ['config', 'Configurações']];
   const dt = s => s ? new Date(s).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' }) : '';
   const local = s => { if (!s) return ''; const d = new Date(s); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
   const ir = s => run(() => window.ClubiAdmin(A, s));
@@ -9,6 +9,27 @@ window.ClubiAdmin = async function (A, seccao = 'geral') {
   const pill = (t, bom) => `<span class="pill ${bom ? 'active' : 'pendente'}">${esc(t)}</span>`;
   const ACESSO = [['publico', 'Público'], ['clubi', 'Exclusivo CLUBI'], ['youtube', 'Exclusivo YouTube Membership']];
   const nomeDe = (l, v) => (l.find(x => x[0] === v) || [v, v])[1];
+
+  const ESTADOS = { activo: 'Activo', suspenso: 'Suspenso', removido: 'Desactivado', banido: 'Banido', saiu: 'Saiu' };
+  // Cada acção de acesso: [novo estado, botão, o que acontece].
+  const ACCOES = [['suspenso', 'Suspender', 'Perde o acesso por agora. A vaga continua a ser dela.'], ['removido', 'Desactivar', 'Perde o acesso e liberta a vaga. Os dados ficam.'], ['banido', 'Banir', 'Perde o acesso, liberta a vaga e não pode voltar a pedir entrada com este e-mail.']];
+  async function fichaMembro(r, volta) {
+    const campos = [['nome', 'Nome'], ['tipo', 'Participa como', 'select', [['leitor', 'Leitor'], ['escritor', 'Escritor'], ['ambos', 'Ambos']]], ['pais', 'País'], ['em_angola', 'Está em Angola (pode confirmar presença)', 'check'], ['entrada_gratuita', 'Tem entrada gratuita própria (não depende do YouTube)', 'check'], ['nota_admin', 'Nota interna', 'area', 3]];
+    const hist = (await sb.from('clubi_historico').select('*').eq('user_id', r.user_id).eq('accao', 'clubi_membros').order('criado', { ascending: false }).limit(20)).data || [];
+    const podes = r.estado === 'saiu' ? ACCOES.filter(a => a[0] === 'banido') : [...(r.estado === 'activo' ? [] : [['activo', r.estado === 'banido' ? 'Retirar o banimento' : 'Restaurar acesso', 'Volta a ter acesso.']]), ...ACCOES.filter(a => a[0] !== r.estado)];
+    openModal(`<h2>${esc(r.nome)}</h2><p class="muted">${esc(r.email)}. Entrou a ${dt(r.entrou_em)} por ${esc(r.origem)}. ${esc(r.redes || '')}</p>
+      <div class="panel"><p>Estado: ${pill(ESTADOS[r.estado] || r.estado, r.estado === 'activo')}</p><label>Motivo (fica no histórico, o membro não o vê)<textarea id="motivo" rows="2" maxlength="500"></textarea></label><div class="row">${podes.map(([k, n]) => `<button type="button" class="btn${k === 'activo' ? '' : k === 'banido' ? ' red' : ' ghost'}" data-estado="${k}">${n}</button>`).join('')}</div><p class="muted small" id="efeito" role="status"></p></div>
+      <form id="cf">${campos.map(c => campo(c, r)).join('')}<button class="btn" type="submit">Guardar dados</button></form>
+      ${hist.length ? `<h3>Histórico de acesso</h3>${tabela(['Quando', 'Estado', 'Motivo'], hist.map(h => `<tr><td>${dt(h.criado)}</td><td>${esc(ESTADOS[h.detalhe] || h.detalhe)}</td><td>${esc(h.motivo || '')}</td></tr>`))}` : ''}`);
+    const f = $('#cf');
+    f.onsubmit = ev => { ev.preventDefault(); run(async () => { const d = lerForm(f, campos); d.tipo = d.tipo || 'leitor'; await q(sb.from('clubi_membros').update(d).eq('user_id', r.user_id)); closeModal(); toast('Membro actualizado.'); ir(volta); }); };
+    $$('[data-estado]').forEach(b => { b.onclick = () => {
+      const k = b.dataset.estado, motivo = $('#motivo').value.trim();
+      if (motivo.length < 3) { $('#efeito').textContent = 'Escreve primeiro o motivo.'; $('#motivo').focus(); return; }
+      if (!b.dataset.ok) { $$('[data-estado]').forEach(x => { delete x.dataset.ok; x.textContent = podes.find(a => a[0] === x.dataset.estado)[1]; }); b.dataset.ok = 1; b.textContent = 'Confirmar: ' + b.textContent; $('#efeito').textContent = podes.find(a => a[0] === k)[2]; return; }
+      run(async () => { await q(sb.rpc('clubi_mudar_estado', { p_user: r.user_id, p_estado: k, p_motivo: motivo })); closeModal(); toast('Acesso actualizado.'); ir(volta); });
+    }; });
+  }
 
   // Formulário genérico: [campo, rótulo, tipo, opções].
   function campo([n, l, t = 'text', o], r) {
@@ -54,31 +75,45 @@ window.ClubiAdmin = async function (A, seccao = 'geral') {
     $$(`tr[data-t="${tabelaNome}"]`, alvo).forEach(tr => { tr.onclick = () => ficha('Editar', tabelaNome, campos, rows.find(x => x.id === tr.dataset.id), () => ir(sec)); });
   }
 
-  $('#view').innerHTML = `<h2>CLUBI</h2><div class="bar chips">${SECS.map(([k, n]) => `<button class="btn" type="button" data-s="${k}" aria-pressed="${k === seccao}">${n}</button>`).join('')}</div><div id="cb"><p class="muted">A carregar…</p></div>`;
+  $('#view').innerHTML = `<h2>CLUBI</h2><p><a class="btn ghost" href="/clubi/membros/" target="_blank" rel="noopener">Abrir CLUBI</a></p><div class="cl-g"><nav class="bar chips cl-menu" aria-label="Secções do CLUBI">${SECS.map(([k, n]) => `<button class="btn" type="button" data-s="${k}" aria-pressed="${k === seccao}">${n}</button>`).join('')}</nav><div id="cb"><p class="muted">A carregar…</p></div></div>`;
   $$('#view [data-s]').forEach(b => { b.onclick = () => ir(b.dataset.s); });
   const C = $('#cb');
   try { await q(sb.from('clubi_config').select('id')); } catch { C.innerHTML = '<div class="panel warn">Falta correr, no Supabase, database/fase-33-clubi-base.sql e database/fase-34-clubi-conteudos.sql.</div>'; return; }
   C.innerHTML = '';
 
   const V = {
+    async notificacoes() {
+      const r = await sb.from('clubi_notificacoes').select('id,user_id,titulo,lida,criado').order('criado', { ascending: false }).limit(300);
+      const m = await q(sb.from('clubi_membros').select('user_id,nome,email'));
+      if (r.error) return void ($('#cb').innerHTML = '<div class="panel warn">Falta correr database/fase-75-ronda.sql.</div>');
+      const l = r.data || [], quem = id => { const x = m.find(y => y.user_id === id); return x ? x.nome || x.email : '—'; }, novas = l.filter(x => !x.lida).length;
+      $('#cb').innerHTML = `<h3>Notificações enviadas</h3><p>${l.length} enviadas · ${novas} por ler · ${l.length - novas} lidas</p>${tabela(['Quando', 'Membro', 'Aviso', 'Estado', ''], l.map(x => `<tr><td>${dt(x.criado)}</td><td>${esc(quem(x.user_id))}</td><td>${esc(x.titulo)}</td><td>${pill(x.lida ? 'lida' : 'por ler', x.lida)}</td><td><button type="button" class="btn ghost" data-apaga="${esc(x.id)}">Apagar</button></td></tr>`))}`;
+      $$('#cb [data-apaga]').forEach(b => { b.onclick = () => { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmar'; return; } run(async () => { await q(sb.from('clubi_notificacoes').delete().eq('id', b.dataset.apaga)); ir('notificacoes'); }); }; });
+    },
     async geral() {
       const esp = (await sb.from('clubi_pedidos').select('*', { count: 'exact', head: true }).eq('estado', 'espera')).count || 0;
       const [m, ab, cv, yt, ap, ev, pr, posts, vot] = await Promise.all([q(sb.from('clubi_membros').select('estado,entrou_em')), q(sb.from('clubi_aberturas').select('*').eq('aberta', true)), q(sb.from('clubi_convites').select('usos,max_usos,activo')), q(sb.from('clubi_youtube').select('estado')), q(sb.from('clubi_apoios').select('estado')), q(sb.from('clubi_eventos').select('titulo,inicio').eq('estado', 'publicado').eq('tipo', 'encontro').gte('inicio', new Date().toISOString()).order('inicio')), q(sb.from('clubi_presencas').select('estado')), q(sb.from('clubi_posts').select('estado')), q(sb.from('clubi_votacoes').select('estado'))]);
       const c = (n, l, s) => `<button class="card" data-s="${s}"><b>${n}</b><span>${l}</span></button>`, activos = m.filter(x => x.estado === 'activo');
       C.innerHTML = `<div class="cards">${c(esp, 'À espera de autorização', 'entradas')}${c(activos.length, 'Membros activos', 'membros')}${c(activos.filter(x => Date.now() - new Date(x.entrou_em) < 30 * 864e5).length, 'Entradas em 30 dias', 'membros')}${c(ab.length ? 'Abertas' : 'Fechadas', 'Inscrições', 'entradas')}${c(cv.filter(x => x.activo && x.usos < x.max_usos).length, 'Convites por usar', 'entradas')}${c(posts.filter(x => x.estado === 'publicado').length, 'Newsletters', 'newsletter')}${c(vot.filter(x => x.estado === 'aberta').length, 'Votações abertas', 'votacoes')}${c(ev.length, 'Próximos encontros', 'calendario')}${c(pr.filter(x => x.estado === 'confirmada').length, 'Presenças confirmadas', 'calendario')}${c(ap.filter(x => x.estado === 'pendente').length, 'Apoios por confirmar', 'apoios')}${c(yt.filter(x => ['por_validar', 'pendente'].includes(x.estado)).length, 'YouTube por validar', 'youtube')}</div>`;
       $$('.card[data-s]', C).forEach(b => { b.onclick = () => ir(b.dataset.s); });
+      const conta = async p => (await p).count || 0;
+      const den = new Set(((await sb.from('clubi_comentario_reaccoes').select('comentario').eq('tipo', 'denuncia')).data || []).map(x => x.comentario)).size;
+      const ajuda = await conta(sb.from('journey_support_requests').select('*', { count: 'exact', head: true }).eq('area', 'clubi').in('status', ['novo', 'em_analise']));
+      if (den || ajuda) {
+        C.insertAdjacentHTML('afterbegin', `<h3>A precisar de ti</h3><div class="cards">${den ? c(den, 'Comentários denunciados', 'moderacao') : ''}${ajuda ? c(ajuda, 'Pedidos de ajuda', 'suporte') : ''}</div>`);
+        $$('.card[data-s]', C).forEach(b => { b.onclick = () => ir(b.dataset.s); });
+      }
       await window.Crescimento.clube(sb, C);
     },
     async membros() {
       const rows = await q(sb.from('clubi_membros').select('*').order('entrou_em', { ascending: false }));
-      C.innerHTML = `<div class="bar"><input id="ms" placeholder="Nome ou e-mail" aria-label="Pesquisar"><select id="mo" aria-label="Origem"><option value="">Todas as origens</option><option>convite</option><option>abertura</option><option>youtube</option><option>manual</option></select><select id="me" aria-label="Estado"><option value="">Todos os estados</option><option>activo</option><option>suspenso</option><option>removido</option><option>saiu</option></select></div><div id="mt"></div>`;
-      const campos = [['nome', 'Nome'], ['tipo', 'Participa como', 'select', [['leitor', 'Leitor'], ['escritor', 'Escritor'], ['ambos', 'Ambos']]], ['pais', 'País'], ['em_angola', 'Está em Angola (pode confirmar presença)', 'check'], ['estado', 'Estado', 'select', [['activo', 'Activo'], ['suspenso', 'Suspenso'], ['removido', 'Removido'], ['saiu', 'Saiu por vontade própria']]], ['entrada_gratuita', 'Tem entrada gratuita própria (não depende do YouTube)', 'check'], ['nota_admin', 'Nota interna', 'area', 3]];
+      C.innerHTML = `<div class="bar"><input id="ms" placeholder="Nome ou e-mail" aria-label="Pesquisar"><select id="mo" aria-label="Origem"><option value="">Todas as origens</option><option>convite</option><option>abertura</option><option>youtube</option><option>manual</option></select><select id="me" aria-label="Estado"><option value="">Todos os estados</option>${Object.entries(ESTADOS).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></div><div id="mt"></div>`;
       const saidas = (await sb.from('clubi_saidas').select('*').order('criado', { ascending: false }).limit(100)).data || [];
       if (saidas.length) C.insertAdjacentHTML('beforeend', `<h3>Porque saíram</h3>${tabela(['Nome', 'Motivo', 'Mensagem', 'Data'], saidas.map(x => `<tr><td>${esc(x.nome)}</td><td>${esc(x.motivo || 'Não disse')}</td><td>${esc(x.texto || '')}</td><td>${dt(x.criado)}</td></tr>`))}`);
       const draw = () => {
         const s = $('#ms').value.toLowerCase(), o = $('#mo').value, e = $('#me').value;
-        $('#mt').innerHTML = tabela(['Nome', 'Origem', 'Entrada', 'Estado'], rows.filter(r => (!o || r.origem === o) && (!e || r.estado === e) && (r.nome + ' ' + r.email).toLowerCase().includes(s)).map(r => `<tr class="click" data-u="${r.user_id}"><td><b>${esc(r.nome)}</b><br><span class="muted small">${esc(r.email)}</span></td><td>${esc(r.origem)}</td><td>${dt(r.entrou_em)}</td><td>${pill(r.estado, r.estado === 'activo')}</td></tr>`));
-        $$('tr[data-u]', C).forEach(tr => { tr.onclick = () => { const r = rows.find(x => x.user_id === tr.dataset.u); openModal(`<h2>${esc(r.nome)}</h2><p class="muted">${esc(r.email)}. Entrou a ${dt(r.entrou_em)} por ${esc(r.origem)}. ${esc(r.redes || '')}</p><form id="cf">${campos.map(c => campo(c, r)).join('')}<button class="btn" type="submit">Guardar</button></form>`); const f = $('#cf'); f.onsubmit = ev => { ev.preventDefault(); run(async () => { const d = lerForm(f, campos); d.tipo = d.tipo || 'leitor'; await q(sb.from('clubi_membros').update(d).eq('user_id', r.user_id)); closeModal(); toast('Membro actualizado.'); ir('membros'); }); }; }; });
+        $('#mt').innerHTML = tabela(['Nome', 'Origem', 'Entrada', 'Estado'], rows.filter(r => (!o || r.origem === o) && (!e || r.estado === e) && (r.nome + ' ' + r.email).toLowerCase().includes(s)).map(r => `<tr class="click" data-u="${r.user_id}"><td><b>${esc(r.nome)}</b><br><span class="muted small">${esc(r.email)}</span></td><td>${esc(r.origem)}</td><td>${dt(r.entrou_em)}</td><td>${pill(ESTADOS[r.estado] || r.estado, r.estado === 'activo')}</td></tr>`));
+        $$('tr[data-u]', C).forEach(tr => { tr.onclick = () => run(() => fichaMembro(rows.find(x => x.user_id === tr.dataset.u), 'membros')); });
       };
       ['ms', 'mo', 'me'].forEach(i => $('#' + i).addEventListener('input', draw)); draw();
     },
@@ -101,29 +136,78 @@ window.ClubiAdmin = async function (A, seccao = 'geral') {
       $$('[data-act]', C).forEach(b => { b.onclick = () => run(async () => { await q(sb.from('clubi_convites').update({ activo: !!b.dataset.on }).eq('id', b.dataset.act)); ir('entradas'); }); });
     },
     async newsletter() {
-      const [rows, cs] = await Promise.all([q(sb.from('clubi_posts').select('*').order('publicar_em', { ascending: false })), q(sb.from('clubi_comentarios').select('*').order('criado', { ascending: false }).limit(100))]);
-      const den = new Set(((await sb.from('clubi_comentario_reaccoes').select('comentario').eq('tipo', 'denuncia')).data || []).map(x => x.comentario));
+      const rows = await q(sb.from('clubi_posts').select('*').order('publicar_em', { ascending: false }));
       lista(C, { titulo: 'Publicações', botao: 'Nova publicação', tabelaNome: 'clubi_posts', sec: 'newsletter', rows, novo: { assinatura: 'Xirimbimbi', estado: 'rascunho' },
         campos: [['titulo', 'Título', 'text', 'obrigatorio'], ['imagem_url', 'Imagem', 'image'], ['conteudo', 'Texto completo (linha em branco separa parágrafos)', 'area', 14], ['assinatura', 'Assinado por'], ['estado', 'Estado', 'select', [['rascunho', 'Rascunho (ou despublicada)'], ['publicado', 'Publicada']]], ['publicar_em', 'Data de publicação (no futuro = agendada)', 'datetime-local']],
         cab: ['Título', 'Data', 'Estado'], linha: r => [`<b>${esc(r.titulo)}</b>`, dt(r.publicar_em), pill(r.estado !== 'publicado' ? 'rascunho' : new Date(r.publicar_em) > new Date() ? 'agendada' : 'publicada', r.estado === 'publicado')] });
-      C.insertAdjacentHTML('beforeend', `<h3>Comentários</h3>${tabela(['Quem', 'Comentário', ''], cs.map(c => `<tr><td>${esc(c.nome)}<br><span class="muted small">${dt(c.criado)}</span></td><td>${esc(c.texto)}${den.has(c.id) ? ' ' + pill('denunciado') : ''}${c.oculto ? ' ' + pill('oculto') : ''}${c.fixado ? ' ' + pill('fixado', 1) : ''}</td><td><button class="btn ghost" data-com="${c.id}" data-k="oculto" data-v="${c.oculto ? '' : 1}">${c.oculto ? 'Mostrar' : 'Ocultar'}</button> <button class="btn ghost" data-com="${c.id}" data-k="fixado" data-v="${c.fixado ? '' : 1}">${c.fixado ? 'Desafixar' : 'Fixar'}</button></td></tr>`))}`);
-      $$('[data-com]', C).forEach(b => { b.onclick = () => run(async () => { await q(sb.from('clubi_comentarios').update({ [b.dataset.k]: !!b.dataset.v }).eq('id', b.dataset.com)); ir('newsletter'); }); });
+    },
+    async moderacao() {
+      const [cs, den, mem, hist, ...areas] = await Promise.all([
+        q(sb.from('clubi_comentarios').select('*').order('criado', { ascending: false }).limit(300)),
+        q(sb.from('clubi_comentario_reaccoes').select('comentario').eq('tipo', 'denuncia')),
+        q(sb.from('clubi_membros').select('user_id,nome,email,estado')),
+        q(sb.from('clubi_historico').select('*').in('accao', ['clubi_membros', 'comentario_ocultado', 'comentario_reposto', 'comentario_apagado']).order('criado', { ascending: false }).limit(100)),
+        ...['clubi_posts', 'clubi_votacoes', 'clubi_eventos', 'clubi_episodios', 'clubi_lancamentos', 'clubi_exclusivos'].map(t => sb.from(t).select('id,titulo').then(r => r.data || []))]);
+      const titulo = Object.fromEntries(areas.flat().map(x => [x.id, x.titulo])), queixas = {};
+      den.forEach(d => { queixas[d.comentario] = (queixas[d.comentario] || 0) + 1; });
+      const nome = id => mem.find(m => m.user_id === id)?.nome || '—';
+      const ACC = { comentario_ocultado: 'Comentário ocultado', comentario_reposto: 'Comentário reposto', comentario_apagado: 'Comentário apagado' };
+      let filtro = Object.keys(queixas).length ? 'denunciados' : 'todos';
+      C.innerHTML = `<div class="bar chips" id="mf"></div><div id="ml"></div><h3>Histórico de moderação</h3>${tabela(['Quando', 'Membro', 'O que aconteceu', 'Motivo ou texto'], hist.map(h => `<tr><td>${dt(h.criado)}</td><td>${esc(nome(h.user_id))}</td><td>${esc(ACC[h.accao] || 'Estado: ' + (ESTADOS[h.detalhe] || h.detalhe))}</td><td>${esc(h.motivo || (ACC[h.accao] ? h.detalhe : ''))}</td></tr>`))}`;
+      const desenhar = () => {
+        const F = { denunciados: c => queixas[c.id], ocultos: c => c.oculto, todos: () => true };
+        $('#mf').innerHTML = [['denunciados', 'Denunciados'], ['ocultos', 'Ocultos'], ['todos', 'Todos']].map(([k, l]) => `<button type="button" class="btn${k === filtro ? '' : ' ghost'}" data-f="${k}" aria-pressed="${k === filtro}">${l} (${cs.filter(F[k]).length})</button>`).join('');
+        $('#ml').innerHTML = cs.filter(F[filtro]).map(c => `<div class="panel"><p><b>${esc(c.nome)}</b> <span class="muted small">${dt(c.criado)}${titulo[c.post_id] ? ' · ' + esc(titulo[c.post_id]) : ''}</span> ${queixas[c.id] ? pill(queixas[c.id] === 1 ? '1 denúncia' : queixas[c.id] + ' denúncias') : ''} ${c.oculto ? pill('oculto') : ''} ${c.fixado ? pill('fixado', true) : ''}</p><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(c.texto)}</p><div class="row">
+          <button class="btn ghost" data-c="${c.id}" data-a="oculto">${c.oculto ? 'Repor' : 'Ocultar'}</button><button class="btn ghost" data-c="${c.id}" data-a="fixado">${c.fixado ? 'Desafixar' : 'Fixar'}</button>${queixas[c.id] ? `<button class="btn ghost" data-c="${c.id}" data-a="ignorar">Ignorar denúncia</button>` : ''}<button class="btn ghost" data-c="${c.id}" data-a="autor">Ver autor</button><button class="btn red" data-c="${c.id}" data-a="apagar">Apagar</button></div></div>`).join('') || '<p class="muted">Nada por aqui.</p>';
+        $$('#mf [data-f]').forEach(b => { b.onclick = () => { filtro = b.dataset.f; desenhar(); }; });
+        $$('#ml [data-a]').forEach(b => { b.onclick = () => {
+          const c = cs.find(x => x.id === b.dataset.c), a = b.dataset.a;
+          if (a === 'autor') return run(async () => { const r = await q(sb.from('clubi_membros').select('*').eq('user_id', c.user_id)); if (!r[0]) return toast('Este autor não é membro.', true); await fichaMembro(r[0], 'moderacao'); });
+          // Apagar leva também as respostas: pede um segundo toque.
+          if (a === 'apagar' && !b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmar que apagas'; return; }
+          run(async () => {
+            if (a === 'apagar') await q(sb.from('clubi_comentarios').delete().eq('id', c.id));
+            else if (a === 'ignorar') await q(sb.from('clubi_comentario_reaccoes').delete().eq('comentario', c.id).eq('tipo', 'denuncia'));
+            else await q(sb.from('clubi_comentarios').update({ [a]: !c[a] }).eq('id', c.id));
+            ir('moderacao');
+          });
+        }; });
+      };
+      desenhar();
+    },
+    async suporte() {
+      const r = await sb.from('journey_support_requests').select('*').eq('area', 'clubi').order('created_at', { ascending: false }).limit(300);
+      if (r.error) { C.innerHTML = '<div class="panel warn">Falta correr database/fase-76-clubi-moderacao.sql.</div>'; return; }
+      const E = { novo: 'Novo', em_analise: 'Em análise', resolvido: 'Resolvido', arquivado: 'Arquivado' };
+      C.innerHTML = `<h3>Pedidos de ajuda e reclamações</h3>${tabela(['Quando', 'De', 'Assunto', 'Estado'], r.data.map(x => `<tr class="click" data-p="${x.id}"><td>${dt(x.created_at)}</td><td>${esc(x.email)}</td><td><b>${esc(x.subject)}</b></td><td>${pill(E[x.status] || x.status, x.status === 'resolvido')}</td></tr>`))}`;
+      $$('tr[data-p]', C).forEach(tr => { tr.onclick = () => A.abrirApoio(r.data.find(x => x.id === tr.dataset.p), () => ir('suporte')); });
     },
     async votacoes() {
       const [vots, ops] = await Promise.all([q(sb.from('clubi_votacoes').select('*').order('abre_em', { ascending: false })), q(sb.from('clubi_opcoes').select('*').order('ordem'))]);
       const campos = [['tipo', 'Tipo', 'select', [['livro', 'Livro'], ['album', 'Álbum'], ['filme', 'Filme'], ['serie', 'Série']]], ['titulo', 'Título', 'text', 'obrigatorio'], ['descricao', 'Descrição', 'area', 2], ['trimestre', 'Trimestre (ex.: 1.º de 2027)', 'text', 'obrigatorio'], ['abre_em', 'Abre em', 'datetime-local'], ['fecha_em', 'Encerra em', 'datetime-local', 'obrigatorio'], ['estado', 'Estado', 'select', [['rascunho', 'Rascunho'], ['aberta', 'Aberta'], ['encerrada', 'Encerrada']]]];
-      const opc = [['titulo', 'Título', 'text', 'obrigatorio'], ['autor', 'Autor, artista ou realizador', 'text', 'obrigatorio'], ['capa_url', 'Capa', 'image'], ['descricao', 'Descrição', 'area', 2], ['ordem', 'Ordem', 'number']];
-      C.innerHTML = '<div class="bar"><button class="btn" id="nv">Nova votação</button></div>';
+      const opc = [['titulo', 'Nome', 'text', 'obrigatorio'], ['autor', 'Autor, artista ou realizador', 'text', 'obrigatorio'], ['capa_url', 'Imagem', 'image'], ['descricao', 'Descrição', 'area', 4], ['ordem', 'Ordem', 'number']];
+      C.innerHTML = '<div class="bar"><button class="btn" id="tri">Abrir trimestre</button><button class="btn ghost" id="nv">Nova votação avulsa</button></div><p class="muted small">Abrir um trimestre cria Livro, Álbum e Filme com o mesmo prazo. Depois acrescentas as indicações em cada um. Os membros só votam.</p>';
       $('#nv').onclick = () => ficha('Nova votação', 'clubi_votacoes', campos, { estado: 'rascunho' }, () => ir('votacoes'));
+      $('#tri').onclick = () => {
+        openModal('<h2>Abrir trimestre</h2><form id="ft"><label>Trimestre (ex.: 1.º trimestre de 2027)<input name="trimestre" required maxlength="60"></label><label>Prazo da votação<input name="fecha" type="datetime-local" required></label><button class="btn" type="submit">Criar Livro, Álbum e Filme</button></form>');
+        const f = $('#ft');
+        f.onsubmit = e => { e.preventDefault(); run(async () => {
+          const t = f.trimestre.value.trim(), fim = new Date(f.fecha.value);
+          if (fim <= new Date()) return toast('O prazo tem de ser no futuro.', true);
+          if (vots.some(v => v.trimestre === t)) return toast('Esse trimestre já existe.', true);
+          await q(sb.from('clubi_votacoes').insert([['livro', 'Livro'], ['album', 'Álbum'], ['filme', 'Filme']].map(([tipo, n]) => ({ tipo, titulo: `${n} do trimestre`, trimestre: t, fecha_em: fim.toISOString(), estado: 'aberta' }))));
+          closeModal(); toast('Trimestre aberto. Acrescenta as indicações.'); ir('votacoes');
+        }); };
+      };
       for (const v of vots) {
         const res = await q(sb.rpc('clubi_resultados', { p_votacao: v.id })), n = id => Number(res.find(r => r.opcao_id === id)?.votos || 0), minhas = ops.filter(o => o.votacao_id === v.id);
         C.insertAdjacentHTML('beforeend', `<div class="panel"><h3>${{ livro: 'Livro', album: 'Álbum', filme: 'Filme', serie: 'Série' }[v.tipo]}: ${esc(v.titulo)} ${pill(v.estado, v.estado === 'aberta')}</h3><p class="muted small">${esc(v.trimestre)}. ${dt(v.abre_em)} a ${dt(v.fecha_em)}.${v.resultado_publicado ? ' Resultado publicado.' : ''}</p>
-          ${tabela(['Opção', 'Votos', 'Vencedor'], minhas.map(o => `<tr class="click" data-op="${o.id}"><td><b>${esc(o.titulo)}</b>, ${esc(o.autor)}</td><td>${n(o.id)}</td><td><input type="radio" name="w${v.id}" value="${o.id}" aria-label="Vencedor" ${(v.vencedor_id ? v.vencedor_id === o.id : n(o.id) > 0 && n(o.id) === Math.max(...minhas.map(x => n(x.id)))) ? 'checked' : ''}></td></tr>`))}
-          <div class="row"><button class="btn ghost" data-ed="${v.id}">Editar</button><button class="btn ghost" data-mais="${v.id}">Adicionar opção</button><button class="btn" data-pub="${v.id}">Encerrar e publicar vencedor</button></div></div>`);
+          ${tabela(['Indicação', 'Votos', 'Escolhido'], minhas.map(o => `<tr class="click" data-op="${o.id}"><td>${o.capa_url ? `<img src="${esc(o.capa_url)}" alt="" style="width:36px;height:48px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:10px">` : ''}<b>${esc(o.titulo)}</b>, ${esc(o.autor)}</td><td>${n(o.id)}</td><td><input type="radio" name="w${v.id}" value="${o.id}" aria-label="Vencedor" ${(v.vencedor_id ? v.vencedor_id === o.id : n(o.id) > 0 && n(o.id) === Math.max(...minhas.map(x => n(x.id)))) ? 'checked' : ''}></td></tr>`))}
+          <div class="row"><button class="btn ghost" data-ed="${v.id}">Editar</button><button class="btn ghost" data-mais="${v.id}">Adicionar indicação</button><button class="btn" data-pub="${v.id}">Encerrar e publicar vencedor</button></div></div>`);
       }
       $$('[data-ed]', C).forEach(b => { b.onclick = () => ficha('Editar votação', 'clubi_votacoes', campos, vots.find(v => v.id === b.dataset.ed), () => ir('votacoes')); });
       // votacao_id não é um campo do formulário: junta-se ao guardar.
-      const opcao = (r, votacao) => { ficha(r.id ? 'Editar opção' : 'Nova opção', 'clubi_opcoes', opc, r, () => ir('votacoes')); if (!r.id) { const f = $('#cf'); bindImgFields(f); f.onsubmit = e => { e.preventDefault(); run(async () => { const d = lerForm(f, opc); d.ordem = d.ordem || 0; await q(sb.from('clubi_opcoes').insert({ ...d, votacao_id: votacao })); closeModal(); ir('votacoes'); }); }; } };
+      const opcao = (r, votacao) => { ficha(r.id ? 'Editar indicação' : 'Nova indicação', 'clubi_opcoes', opc, r, () => ir('votacoes')); if (!r.id) { const f = $('#cf'); f.onsubmit = e => { e.preventDefault(); run(async () => { const d = lerForm(f, opc); d.ordem = d.ordem || 0; await q(sb.from('clubi_opcoes').insert({ ...d, votacao_id: votacao })); closeModal(); ir('votacoes'); }); }; } };
       $$('[data-mais]', C).forEach(b => { b.onclick = () => opcao({}, b.dataset.mais); });
       $$('tr[data-op]', C).forEach(tr => { tr.onclick = e => { if (e.target.matches('input')) return; opcao(ops.find(o => o.id === tr.dataset.op)); }; });
       $$('[data-pub]', C).forEach(b => { b.onclick = () => { const w = $(`[name="w${b.dataset.pub}"]:checked`, C); if (!w) return toast('Escolhe o vencedor na tabela.', true); if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmar publicação'; return; } run(async () => { await q(sb.from('clubi_votacoes').update({ estado: 'encerrada', resultado_publicado: true, vencedor_id: w.value }).eq('id', b.dataset.pub)); toast('Resultado publicado.'); ir('votacoes'); }); }; });
@@ -194,7 +278,7 @@ window.ClubiAdmin = async function (A, seccao = 'geral') {
     },
     async config() {
       const r = (await q(sb.from('clubi_config').select('*')))[0];
-      const campos = [['card_url', 'Imagem do cartão do CLUBI (página inicial e topo da página do clube; vertical, 4:5)', 'image'], ['logo_url', 'Logótipo do CLUBI', 'image'], ['regras', 'Regras (uma por linha)', 'area', 9], ['podcast_nome', 'Nome do podcast'], ['newsletter_nome', 'Nome da newsletter'], ['fundo_url', 'Textura do topo (vazio = a tua estampa)', 'image'], ['yt_link', 'Ligação da área de membros do YouTube', 'url'], ['yt_beneficios', 'Benefícios do YouTube (um por linha)', 'area', 7], ['yt_tolerancia', 'Dias de tolerância depois de a adesão terminar', 'number'], ['apoio_activo', 'Aceitar contribuições (liga só com os pagamentos prontos)', 'check'], ['apoio_ao', 'Angola: instruções', 'area', 3], ['apoio_ao_link', 'Angola: ligação de pagamento', 'url'], ['apoio_int', 'Fora de Angola: instruções', 'area', 3], ['apoio_int_link', 'Fora de Angola: ligação da gateway', 'url'], ['apoio_moedas', 'Moedas (separadas por vírgulas)'], ['apoio_minimo', 'Valor mínimo exigido pela gateway', 'number']];
+      const campos = [['card_url', 'Imagem do cartão do CLUBI (página inicial e topo da página do clube; vertical, 4:5)', 'image'], ['logo_url', 'Logótipo do CLUBI', 'image'], ['foto_url', 'Fotografia na apresentação', 'image'], ['regras', 'Regras (uma por linha)', 'area', 9], ['podcast_nome', 'Nome do podcast'], ['newsletter_nome', 'Nome da newsletter'], ['fundo_url', 'Textura do topo (vazio = a tua estampa)', 'image'], ['yt_link', 'Ligação da área de membros do YouTube', 'url'], ['yt_beneficios', 'Benefícios do YouTube (um por linha)', 'area', 7], ['yt_tolerancia', 'Dias de tolerância depois de a adesão terminar', 'number'], ['apoio_activo', 'Aceitar contribuições (liga só com os pagamentos prontos)', 'check'], ['apoio_ao', 'Angola: instruções', 'area', 3], ['apoio_ao_link', 'Angola: ligação de pagamento', 'url'], ['apoio_int', 'Fora de Angola: instruções', 'area', 3], ['apoio_int_link', 'Fora de Angola: ligação da gateway', 'url'], ['apoio_moedas', 'Moedas (separadas por vírgulas)'], ['apoio_minimo', 'Valor mínimo exigido pela gateway', 'number']];
       C.innerHTML = `<form class="panel" id="cfg">${campos.map(c => campo(c, r)).join('')}<button class="btn">Guardar</button></form>`;
       const f = $('#cfg'); bindImgFields(f);
       f.onsubmit = e => { e.preventDefault(); run(async () => { const d = lerForm(f, campos); ['regras', 'podcast_nome', 'newsletter_nome', 'apoio_moedas'].forEach(k => { if (!d[k]) delete d[k]; }); d.yt_tolerancia = d.yt_tolerancia ?? 7; d.apoio_minimo = d.apoio_minimo ?? 0; await q(sb.from('clubi_config').update(d).eq('id', 1)); toast('Configurações guardadas.'); }); };

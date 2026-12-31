@@ -23,8 +23,10 @@
     vistas.add(l); soar(letras.indexOf(l), vistas.size === letras.length);
     const seguinte = letras.find(x => !vistas.has(x));
     letras.forEach(b => { b.setAttribute('aria-pressed', b === l); b.classList.toggle('vez', b === seguinte); });
-    const d = $('significa');
-    d.innerHTML = `<div class="p-nasce"><strong>${esc(l.dataset.letra)}</strong><span>${esc(l.dataset.diz)}</span></div>`;
+    let d = $('cartao-letra');
+    if (!d) { d = document.createElement('dialog'); d.id = 'cartao-letra'; d.className = 'p-cartao-letra'; document.body.append(d); d.onclick = () => d.close(); }
+    d.innerHTML = `<div class="p-nasce"><strong>${esc(l.dataset.letra)}</strong><span>${esc(l.dataset.diz)}</span></div><button type="button" class="c-btn mini">Fechar</button>`;
+    if (!d.open) d.showModal();
     document.querySelectorAll('.p-pontos i').forEach((p, i) => p.classList.toggle('on', i < vistas.size));
     $('quero').classList.toggle('pronto', !seguinte);
   });

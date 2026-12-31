@@ -41,7 +41,7 @@
     lancamentos: 'M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6M12 9V5M12 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3M9.5 13.5L5 17.5M3.8 17a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3M14.5 13.5l4.5 4M20.2 17a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3', podcast: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5 11a7 7 0 0 0 14 0M12 18v3', sino: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4', calendario: 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4', youtube: 'M3 6h18v12H3zm7 3v6l5-3z', regras: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', termos: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7', site: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18', email: 'M4 5h16v14H4zM4 7l8 6 8-6', sair: 'M10 4H4v16h6M14 8l4 4-4 4M18 12H9', palavroes: 'M4 9v6h4l6 5V4L8 9zM17 9a4 4 0 0 1 0 6M19.5 6a8 8 0 0 1 0 12', apoiar: 'M2 10v9M2 11c3-1 4.5 0 6 2.5 1 1.5 2 2 3.500 2H14a1.600 1.600 0 0 0 0-3.200h-3.500M14 15.500l4.500-3.800c1.700-1.200 3.500.6 2.2 2.200L16 19.500c-1 1.200-2.500 1.700-4 1.500L2 18M14.500 9.500l-3-2.900a2 2 0 0 1 3-2.6 2 2 0 0 1 3 2.6z', perfil: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-7 16-7 16 0'
   };
   const icone = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[k]}"/></svg>`;
-  const MENU = [['inicio', 'Início'], ['palavroes', 'Palavrões'], ['leitura', 'Leitura'], ['lancamentos', 'Lançamentos'], ['apoiar', 'Apoiar']];
+  const MENU = [['inicio', 'Início'], ['palavroes', 'Palavrões'], ['leitura', 'Leitura'], ['lancamentos', 'Projectos'], ['apoiar', 'Apoiar']];
   const ESPERA = '<div role="status" aria-label="A carregar"><i class="c-osso t"></i><i class="c-osso"></i><i class="c-osso"></i></div>';
   let eu = null, membro = null, admin = false, acesso = false, config = {}, yt = null, avisos = [];
 
@@ -102,7 +102,7 @@
     const sec = rota || 'inicio';
     const item = ['newsletter', 'podcast'].includes(sec) ? 'palavroes' : sec; // os dois moram em Palavrões
     if (membro?.estado === 'saiu' && !admin) return adeus(membro);
-    if (!acesso && !['perfil', 'apoiar'].includes(sec)) return semAcesso();
+    if (!acesso && !['perfil', 'apoiar', 'ajuda'].includes(sec)) return semAcesso();
     const novos = avisos.filter(a => !a.lida).length;
     app.innerHTML = `<div class="c-cab"><div class="c-wrap c-topo"><a class="c-marca" href="${BASE}/" data-ir="inicio">CLUBI<span style="color:var(--c-amarelo)">.</span></a><div class="c-linha">
       <button class="c-bt-menu" id="menu" aria-label="Menu${novos ? `, ${novos} avisos por ler` : ''}" aria-expanded="false"><i></i>${novos ? '<em></em>' : ''}</button></div></div></div>
@@ -110,7 +110,7 @@
       <nav class="c-barra" aria-label="CLUBI">${MENU.map(([k, n]) => `<button data-ir="${k}" aria-label="${n}" ${k === item ? 'aria-current="page"' : ''}>${icone(k)}<span>${n}</span></button>`).join('')}</nav>`;
     const v = document.getElementById('vista');
     document.getElementById('menu').onclick = () => abrirMenu(novos);
-    const vistas = { palavroes: () => vPalavroes(v, 'podcast'), inicio: () => vInicio(v, boasVindas), newsletter: () => arg ? vPost(v, arg) : vPalavroes(v, 'newsletter'), leitura: () => vLeitura(v), lancamentos: () => vLancamentos(v), podcast: () => vPalavroes(v, 'podcast'), calendario: () => vCalendario(v), apoiadores: () => vApoiadores(v), notificacoes: () => vAvisos(v), perfil: () => vPerfil(v), apoiar: () => vApoiar(v), regras: () => { v.innerHTML = `<h1>Regras</h1><ol>${linhas(config.regras).map(r => `<li>${esc(r)}</li>`).join('')}</ol>`; } };
+    const vistas = { ajuda: () => vAjuda(v), palavroes: () => vPalavroes(v, 'podcast'), inicio: () => vInicio(v, boasVindas), newsletter: () => arg ? vPost(v, arg) : vPalavroes(v, 'newsletter'), leitura: () => vLeitura(v), lancamentos: () => vLancamentos(v), podcast: () => vPalavroes(v, 'podcast'), calendario: () => vCalendario(v), apoiadores: () => vApoiadores(v), notificacoes: () => vAvisos(v), perfil: () => vPerfil(v), apoiar: () => vApoiar(v), regras: () => { v.innerHTML = `<h1>Regras</h1><ol>${linhas(config.regras).map(r => `<li>${esc(r)}</li>`).join('')}</ol>`; } };
     tentar(vistas[sec] || vistas.inicio);
   }
   // Menu: o que não está na barra, incluindo os Termos e o site.
@@ -126,7 +126,7 @@
     const item = (k, t, attr) => `<button ${attr}>${icone(k)}<span>${t}</span></button>`;
     const m = document.createElement('nav'); m.id = 'c-menu'; m.className = 'c-menu'; m.setAttribute('aria-label', 'Menu');
     m.innerHTML = item('perfil', 'Minha conta', 'data-ir="perfil"') + item('sino', 'Avisos' + (novos ? ` (${novos})` : ''), 'data-ir="notificacoes"') + item('calendario', 'Calendário', 'data-ir="calendario"')
-      + item('apoiadores', 'Apoiadores', 'data-ir="apoiadores"') + item('regras', 'Regras', 'data-ir="regras"') + item('termos', 'Termos e serviços', 'data-termos') + `<a href="/">${icone('site')}<span>Site</span></a><a href="mailto:apoio@xirimbimbi.com">${icone('email')}<span>E-mail</span></a>` + item('sair', 'Sair', 'data-sair');
+      + item('apoiadores', 'Apoiadores', 'data-ir="apoiadores"') + item('regras', 'Regras', 'data-ir="regras"') + item('sino', 'Ajuda', 'data-ir="ajuda"') + item('termos', 'Termos e serviços', 'data-termos') + `<a href="/">${icone('site')}<span>Site</span></a><a href="mailto:apoio@xirimbimbi.com">${icone('email')}<span>E-mail</span></a>` + item('sair', 'Sair', 'data-sair');
     bt.parentElement.append(m); bt.setAttribute('aria-expanded', 'true');
     const fora = e => { if (!m.contains(e.target) && !bt.contains(e.target)) m.fechar(); };
     m.fechar = () => { m.remove(); bt.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', fora); };
@@ -163,9 +163,9 @@
   const estante = () => { const c = config.capas || {}, l = [['livro', 'Livro'], ['disco', 'Álbum'], ['filme', 'Filme'], ['serie', 'Série']].filter(([k]) => url(c[k])); return l.length ? `<div class="c-estante">${l.map(([k, n]) => `<figure><img src="${url(c[k])}" alt="${n}" loading="lazy"><figcaption>${n}</figcaption></figure>`).join('')}</div>` : ''; };
 
   function semAcesso() {
-    const porque = membro?.estado === 'suspenso' ? 'A tua participação está suspensa.' : membro?.estado === 'removido' ? 'Já não fazes parte do CLUBI.'
+    const porque = membro?.estado === 'suspenso' ? 'A tua participação está suspensa.' : membro?.estado === 'banido' ? 'O teu acesso ao CLUBI foi fechado.' : membro?.estado === 'removido' ? 'Já não fazes parte do CLUBI.'
       : yt && ['por_validar', 'pendente'].includes(yt.estado) ? 'A tua adesão ao YouTube está por validar. A equipa confirma o teu canal antes de abrir o acesso.' : 'A adesão ao YouTube que te dava acesso não está activa.';
-    app.innerHTML = `<main class="c-wrap"><div class="c-topo"><a class="c-marca" href="/">XIRIMBIMBI</a></div><h1>Acesso ainda fechado</h1><p>${porque}</p>${yt ? `<p class="c-muted">Canal: ${esc(yt.canal)}</p>` : ''}<button class="c-btn" data-ir="perfil">O meu perfil</button> <a class="c-btn fio" href="/clubi/entrar/">Outra forma de entrada</a></main>`;
+    app.innerHTML = `<main class="c-wrap"><div class="c-topo"><a class="c-marca" href="/">XIRIMBIMBI</a></div><h1>Acesso ainda fechado</h1><p>${porque}</p>${yt ? `<p class="c-muted">Canal: ${esc(yt.canal)}</p>` : ''}<button class="c-btn fio" data-ir="ajuda">Falar com a equipa</button> <button class="c-btn" data-ir="perfil">O meu perfil</button> <a class="c-btn fio" href="/clubi/entrar/">Outra forma de entrada</a></main>`;
   }
 
   /* ---------- Calendário e encontros ---------- */
@@ -208,14 +208,48 @@
     v.onclick = e => { const b = e.target.closest('[data-modo],[data-mes],[data-dia]'); if (!b) return; if (b.dataset.modo) { modo = b.dataset.modo; dia = null; } else if (b.dataset.mes) { mes = new Date(mes.getFullYear(), mes.getMonth() + Number(b.dataset.mes), 1); dia = null; } else dia = b.dataset.dia; tentar(() => vCalendario(v)); };
   }
 
-  /* ---------- Início ---------- */
+  /* ---------- Início: o que está a acontecer no CLUBI ---------- */
   async function vInicio(v, boasVindas) {
-    const [posts, datas] = await Promise.all([q(sb.from('clubi_posts').select('id,titulo,imagem_url,publicar_em').order('publicar_em', { ascending: false }).limit(1)), agenda()]);
-    const prox = datas.filter(x => new Date(x.quando) > new Date() && x.estado !== 'cancelado').slice(0, 3);
-    v.innerHTML = `${boasVindas ? '<div class="c-cartao"><h2>Bem-vindo ao CLUBI</h2><p>A tua entrada está feita. Completa o perfil quando quiseres.</p><button class="c-btn mini" data-ir="perfil">Abrir o perfil</button></div>' : `<h1>Olá, ${esc(membro?.nome?.split(' ')[0] || 'Xirimbimbi')}</h1>`}
-      ${posts[0] ? `<article class="c-cartao" data-post="${esc(posts[0].id)}" role="button" tabindex="0">${img(posts[0].imagem_url, 'c-banner')}<span class="c-tag">Newsletter</span><h3>${esc(posts[0].titulo)}</h3><span class="c-muted">${data(posts[0].publicar_em)}</span></article>` : ''}
-      <h2>A seguir</h2>${await cartoesEventos(prox) || vazio('Ainda não há datas marcadas.')}
+    const agora = new Date(), iso = agora.toISOString();
+    const ler = p => q(p).catch(e => { console.error(e); return []; }); // uma área em falta não apaga o feed
+    const [evs, vots, ops, meus, posts, eps, lans, excl, foto] = await Promise.all([
+      ler(sb.from('clubi_eventos').select('*').eq('estado', 'publicado').order('inicio')),
+      ler(sb.from('clubi_votacoes').select('*').neq('estado', 'rascunho').order('abre_em', { ascending: false })),
+      ler(sb.from('clubi_opcoes').select('*').order('ordem')),
+      ler(sb.from('clubi_votos').select('votacao_id,opcao_id').eq('user_id', eu.id)),
+      ler(sb.from('clubi_posts').select('id,titulo,imagem_url,publicar_em').eq('estado', 'publicado').lte('publicar_em', iso).order('publicar_em', { ascending: false }).limit(3)),
+      ler(sb.from('clubi_episodios').select('id,titulo,capa_url,data').eq('publicado', true).order('data', { ascending: false }).limit(3)),
+      ler(sb.from('clubi_lancamentos').select('id,titulo,capa_url,data').eq('publicado', true).order('data', { ascending: false }).limit(3)),
+      ler(sb.from('clubi_exclusivos').select('id,titulo,texto,capa_url,link,data').eq('publicado', true).order('data', { ascending: false }).limit(3)),
+      sb.rpc('clubi_foto').then(r => typeof r.data === 'string' ? url(r.data) : '', () => '')]);
+    // Capa como na Jornada: fotografia (Painel > CLUBI > Configurações) e saudação.
+    const capa = (foto || '/assets/images/xirimbimbi-retrato.jpg').replace(/["\\()]/g, '');
+    const item = (etiqueta, titulo, corpo, cls = '') => `<article class="c-cartao c-feed ${cls}"><span class="c-tag">${etiqueta}</span><h3>${esc(titulo)}</h3>${corpo}</article>`;
+    const vai = (rota, texto) => `<button type="button" class="c-btn mini" data-ir="${esc(rota)}">${texto}</button>`;
+    const hora = d => new Date(d).toLocaleString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    const fim = e => new Date(e.fim || new Date(e.inicio).getTime() + 2 * 36e5);
+    const online = e => url(e.link_online) ? `<a class="c-btn mini" href="${url(e.link_online)}" target="_blank" rel="noopener">Entrar agora</a>` : vai('calendario', 'Ver');
+    const aoVivo = evs.filter(e => new Date(e.inicio) <= agora && fim(e) >= agora).map(e => item('A decorrer agora', e.titulo, `${paras(e.descricao)}${online(e)}`, 'vivo'));
+    const emVoto = vots.filter(aberta), votos = await contagem(emVoto);
+    const abertas = emVoto.map(x => {
+      const meu = meus.find(m => m.votacao_id === x.id)?.opcao_id, lista = ops.filter(o => o.votacao_id === x.id), total = lista.reduce((t, o) => t + (votos[o.id] || 0), 0);
+      return item('Votação aberta', x.titulo, `<p class="c-muted">${prazo(x)}</p>${lista.map(o => `<div class="c-voto">${url(o.capa_url) ? `<img src="${url(o.capa_url)}" alt="" loading="lazy">` : ''}<span><b>${esc(o.titulo)}</b><small>${esc(o.autor)}</small><small>${votos[o.id] || 0} ${votos[o.id] === 1 ? 'voto' : 'votos'}, ${total ? Math.round((votos[o.id] || 0) * 100 / total) : 0}%</small></span>${meu ? (meu === o.id ? '<em>O teu voto</em>' : '') : `<button type="button" class="c-btn mini" data-voto="${esc(o.id)}">Votar</button>`}</div>`).join('')}${vai('leitura', 'Ver indicações')}`);
+    });
+    const escolha = vots.find(x => x.tipo === 'livro' && x.resultado_publicado), livro = escolha && ops.find(o => o.id === escolha.vencedor_id);
+    const lendo = livro ? [item('Estamos a ler', livro.titulo, `${img(livro.capa_url, 'c-capa')}<p>${esc(livro.autor)}</p>${vai('leitura', 'Conversar sobre o livro')}`)] : [];
+    const proximos = evs.filter(e => new Date(e.inicio) > agora).slice(0, 3).map(e => item(e.tipo === 'encontro' ? (e.modalidade === 'online' ? 'Reunião online' : 'Encontro') : 'Marcado', e.titulo, `<p class="c-muted">${esc(hora(e.inicio))}</p>${vai('calendario', 'Ver no calendário')}`));
+    const novidades = [
+      ...posts.map(p => ({ q: p.publicar_em, h: item('Newsletter', p.titulo, `${img(p.imagem_url, 'c-banner')}${vai('newsletter/' + p.id, 'Ler')}`) })),
+      ...eps.map(p => ({ q: p.data, h: item('Podcast', p.titulo, `${img(p.capa_url, 'c-banner')}${vai('podcast', 'Ouvir')}`) })),
+      ...lans.map(p => ({ q: p.data, h: item('Projecto', p.titulo, `${img(p.capa_url, 'c-capa')}${vai('lancamentos', 'Ver')}`) })),
+      ...excl.map(p => ({ q: p.data, h: item('Novidade', p.titulo, `${img(p.capa_url, 'c-banner')}${paras(p.texto)}${url(p.link) ? `<a class="c-btn mini" href="${url(p.link)}" target="_blank" rel="noopener">Abrir</a>` : ''}`) }))
+    ].sort((a, b) => new Date(b.q || 0) - new Date(a.q || 0)).slice(0, 6).map(x => x.h);
+    const feed = [...aoVivo, ...abertas, ...lendo, ...proximos, ...novidades];
+    v.innerHTML = `<section class="c-ola" style="--foto:url('${esc(capa)}')"><h1>Olá, ${esc(membro?.nome?.trim().split(/\s+/)[0] || 'membro')}.</h1><p>Isto é o que está a acontecer no CLUBI.</p></section>
+      ${boasVindas ? '<div class="c-cartao"><h2>Bem-vindo ao CLUBI</h2><p>A tua entrada está feita. Completa o perfil quando quiseres.</p><button class="c-btn mini" data-ir="perfil">Abrir o perfil</button></div>' : ''}
+      ${feed.join('') || vazio('Ainda não há nada a acontecer. As votações, os encontros e as novidades aparecem aqui.')}
       <p><button class="c-btn mini" id="convidar">Convidar alguém</button></p>`;
+    v.onclick = e => { const b = e.target.closest('[data-voto]'); if (!b) return; if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmar voto'; return; } b.disabled = true; tentar(async () => { await q(sb.rpc('clubi_votar', { p_opcao: b.dataset.voto })); await vInicio(v); }); };
   }
 
   app.addEventListener('click', async e => { const b = e.target.closest('#convidar'); if (!b) return; const d = { title: 'CLUBI', url: location.origin + '/clubi/entrar/' }; try { if (navigator.share) await navigator.share(d); else { await navigator.clipboard.writeText(d.url); b.textContent = 'Ligação copiada'; } } catch {} });
@@ -241,21 +275,32 @@
     comentarios(v);
   }
 
-  /* ---------- Clube de leitura e escuta ---------- */
+  /* ---------- Indicações do trimestre: eu indico no painel, os membros votam ---------- */
+  const TIPOS = [['livro', 'Livro'], ['album', 'Álbum'], ['filme', 'Filme'], ['serie', 'Série']];
+  const aberta = x => x.estado === 'aberta' && new Date(x.abre_em) <= new Date() && new Date(x.fecha_em) >= new Date();
+  const contagem = async vots => Object.fromEntries((await Promise.all(vots.map(async x => (await sb.rpc('clubi_resultados', { p_votacao: x.id })).data || []))).flat().map(r => [r.opcao_id, Number(r.votos)]));
+  const prazo = x => { if (!aberta(x)) return new Date(x.abre_em) > new Date() && x.estado === 'aberta' ? `Abre a ${data(x.abre_em, true)}.` : 'Votação encerrada.'; const d = Math.ceil((new Date(x.fecha_em) - new Date()) / 864e5); return `Vota até ${data(x.fecha_em, true)} (${d <= 1 ? 'último dia' : `faltam ${d} dias`}).`; };
+  function indicacao(o, x, ops, meu, votos) {
+    const total = ops.reduce((t, y) => t + (votos[y.id] || 0), 0), n = votos[o.id] || 0, pc = total ? Math.round(n * 100 / total) : 0;
+    const marca = x.vencedor_id === o.id && x.resultado_publicado ? '<span class="c-tag">Escolhido</span>' : meu === o.id ? '<span class="c-tag">O teu voto</span>' : '';
+    return `<article class="c-cartao c-ind">${url(o.capa_url) ? `<img class="c-ind-capa ${x.tipo === 'album' ? 'quadrada' : ''}" src="${url(o.capa_url)}" alt="" loading="lazy">` : ''}${marca}<h3>${esc(o.titulo)}</h3><p>${esc(o.autor)}</p>${o.descricao ? `<p class="c-muted">${esc(o.descricao)}</p>` : ''}
+      <div class="c-pc"><i style="width:${pc}%"></i></div><p class="c-pc-n"><b>${n} ${n === 1 ? 'voto' : 'votos'}</b><span>${pc}%</span></p>
+      ${aberta(x) && !meu ? `<button type="button" class="c-btn mini" data-voto="${esc(o.id)}">Votar</button>` : ''}</article>`;
+  }
   async function vLeitura(v) {
     const [vots, ops, meus] = await Promise.all([q(sb.from('clubi_votacoes').select('*').neq('estado', 'rascunho').order('abre_em', { ascending: false })), q(sb.from('clubi_opcoes').select('*').order('ordem')), q(sb.from('clubi_votos').select('votacao_id,opcao_id').eq('user_id', eu.id))]);
-    const agora = new Date(), aberta = x => x.estado === 'aberta' && new Date(x.abre_em) <= agora && new Date(x.fecha_em) >= agora;
-    const tipo = t => ({ livro: 'Livro', album: 'Álbum', filme: 'Filme', serie: 'Série' })[t];
-    const opcao = (o, x, extra) => `<article class="c-cartao">${img(o.capa_url, 'c-capa' + (x.tipo === 'album' ? ' quadrada' : ''))}<h3>${esc(o.titulo)}</h3><p>${esc(o.autor)}</p>${o.descricao ? `<p class="c-muted">${esc(o.descricao)}</p>` : ''}${extra}</article>`;
-    const bloco = x => { const meu = meus.find(m => m.votacao_id === x.id)?.opcao_id; return `<h2>${tipo(x.tipo)}: ${esc(x.titulo)}</h2><p class="c-muted">${esc(x.descricao || '')} Encerra a ${data(x.fecha_em, true)}.</p><div class="c-grelha">${ops.filter(o => o.votacao_id === x.id).map(o => opcao(o, x, meu ? (meu === o.id ? '<span class="c-tag">O teu voto</span>' : '') : `<button class="c-btn mini" data-voto="${esc(o.id)}">Votar</button>`)).join('')}</div>${lugar(x.id, x.titulo)}`; };
-    const abertas = vots.filter(aberta), fechadas = vots.filter(x => !aberta(x) && x.resultado_publicado);
-    const vencedor = async x => { const o = ops.find(y => y.id === x.vencedor_id); if (!o) return ''; const res = (await sb.rpc('clubi_resultados', { p_votacao: x.id })).data || []; return opcao(o, x, `<p class="c-muted">${tipo(x.tipo)} de ${esc(x.trimestre)}. ${res.find(r => r.opcao_id === o.id)?.votos || 0} votos.</p>${lugar(x.id, x.titulo)}`); };
-    const actuais = ['livro', 'album', 'filme', 'serie'].map(t => fechadas.find(x => x.tipo === t)).filter(Boolean);
-    const antigas = fechadas.filter(x => !actuais.includes(x));
-    v.innerHTML = `<h1>Ler, ouvir e ver</h1>${estante()}${actuais.length ? `<h2>Escolhidos</h2><div class="c-grelha">${(await Promise.all(actuais.map(vencedor))).join('')}</div>` : ''}${abertas.map(bloco).join('') || vazio('Não há votações abertas.')}
-      ${antigas.length ? `<details style="margin-top:20px"><summary class="c-btn fio mini">Ver histórico</summary><div class="c-grelha" style="margin-top:14px">${(await Promise.all(antigas.map(vencedor))).join('')}</div></details>` : ''}`;
+    const votos = await contagem(vots);
+    const carrossel = x => {
+      const lista = ops.filter(o => o.votacao_id === x.id), meu = meus.find(m => m.votacao_id === x.id)?.opcao_id;
+      return `<section class="c-tri"><h2>${TIPOS.find(t => t[0] === x.tipo)?.[1] || ''}</h2><p class="c-muted">${x.descricao ? esc(x.descricao) + ' ' : ''}${prazo(x)}</p>
+        <div class="c-carrossel">${lista.map(o => indicacao(o, x, lista, meu, votos)).join('') || vazio('As indicações ainda não foram publicadas.')}</div>${lugar(x.id, x.titulo)}</section>`;
+    };
+    const trimestres = [...new Set(vots.map(x => x.trimestre))];
+    const bloco = t => TIPOS.map(([k]) => vots.filter(x => x.trimestre === t && x.tipo === k).map(carrossel).join('')).join('');
+    v.innerHTML = `<h1>Ler, ouvir e ver</h1>${estante()}${trimestres.length ? `<p class="c-tri-nome">Indicações do trimestre: ${esc(trimestres[0])}</p>${bloco(trimestres[0])}` : vazio('As indicações do trimestre ainda não saíram.')}
+      ${trimestres.slice(1).map(t => `<details class="c-antigo"><summary class="c-btn fio mini">${esc(t)}</summary>${bloco(t)}</details>`).join('')}`;
     comentarios(v);
-    v.onclick = e => { const b = e.target.closest('[data-voto]'); if (!b) return; if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmar voto'; return; } b.disabled = true; tentar(async () => { await q(sb.rpc('clubi_votar', { p_opcao: b.dataset.voto })); await vLeitura(v); }); };
+    v.onclick = e => { const b = e.target.closest('[data-voto]'); if (!b) return; if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmar voto'; return; } b.disabled = true; tentar(async () => { await q(sb.rpc('clubi_votar', { p_opcao: b.dataset.voto })); const y = scrollY; await vLeitura(v); scrollTo(0, y); }); };
   }
 
   /* ---------- Lançamentos, podcast, YouTube ---------- */
@@ -263,9 +308,10 @@
     const l = await q(sb.from('clubi_lancamentos').select('*').eq('publicado', true).order('data', { ascending: false }));
     const est = { em_preparacao: 'Em preparação', em_breve: 'Em breve', disponivel: 'Disponível', lancado: 'Lançado' };
     const cartao = x => `<article class="c-cartao">${img(x.capa_url, 'c-capa')}<span class="c-tag">${est[x.estado]}</span><h3>${esc(x.titulo)}</h3><p class="c-muted">${[x.autor, x.editora, data(x.data)].filter(Boolean).map(esc).join(', ')}</p>${paras(x.descricao)}${url(x.link) ? `<p><a href="${url(x.link)}" target="_blank" rel="noopener">Saber mais</a></p>` : ''}${x.venda_angola ? '<button class="c-btn mini" data-comprar>Comprar em Angola</button>' : ''}${lugar(x.id, x.titulo)}</article>`;
-    const jornada = `<a class="c-cartao c-jornada" href="/jornada-do-criador/"><img src="/assets/images/jornada-cartao.jpg" alt="A Jornada do Criador"><span class="c-tag">Série</span></a>`;
+    const livro = `<article class="c-cartao c-obra livro"><a href="/livros/judas-tem-depressao/"><img src="/assets/images/judas-capa.jpg?v=23" alt="Capa do livro Judas Tem Depressão"></a>${(cfg.JUDAS_SYNOPSIS || []).slice(0, 1).map(p => `<p>${esc(p)}</p>`).join('')}<button type="button" class="c-btn mini" data-comprar>Comprar em Angola</button><a class="c-btn mini fio" data-amazon href="${url(cfg.JUDAS_AMAZON_URL)}" target="_blank" rel="noopener">Comprar na Amazon</a></article>`;
+    const jornada = `<article class="c-cartao c-obra"><a href="/jornada-do-criador/"><img src="/assets/images/jornada-cartao.jpg?v=23" alt="A Jornada do Criador"></a><p>A Jornada do Criador é uma imersão criativa para quem tem ideias, mas não sabe como desenvolvê-las.</p><a class="c-btn mini" href="/jornada-do-criador/">Conhecer a jornada</a></article>`;
     const emCima = l.filter(x => x.destaque), resto = l.filter(x => !x.destaque);
-    v.innerHTML = `<h1>Lançamentos</h1><h2>Em destaque</h2>${jornada}<div class="c-grelha">${emCima.map(cartao).join('')}</div>${resto.length ? `<h2>Mais projectos</h2><div class="c-grelha">${resto.map(cartao).join('')}</div>` : ''}`;
+    v.innerHTML = `<h1>Projectos</h1><div class="c-obras">${livro}${jornada}</div>${emCima.length ? `<h2>Em destaque</h2><div class="c-grelha">${emCima.map(cartao).join('')}</div>` : ''}${resto.length ? `<h2>Mais projectos</h2><div class="c-grelha">${resto.map(cartao).join('')}</div>` : ''}`;
     comentarios(v);
     v.onclick = e => { if (e.target.closest('[data-comprar]')) window.XiriEncomenda?.('book'); };
   }
@@ -330,7 +376,7 @@
   }
   // Contador dos apoios: sobe do zero até ao maior valor, com som.
   function contador(caixa, lista) {
-    caixa.innerHTML = lista.map((r, i) => `<div class="c-conta"><p>Maior apoio em ${esc(r.moeda)}</p><b data-n>0</b><button type="button" class="c-linha zero" data-i="${i}" aria-label="Ver o apoio a subir"><span><i></i></span></button><p class="c-muted">Total já pago: ${Number(r.total).toLocaleString('pt-PT')} · O teu: ${Number(r.meu).toLocaleString('pt-PT')}</p></div>`).join('');
+    caixa.innerHTML = lista.map((r, i) => `<div class="c-conta"><p>Maior apoio em ${esc(r.moeda)}</p><b data-n>0</b><button type="button" class="c-nivel zero" data-i="${i}" aria-label="Ver o apoio a subir"><span><i></i></span></button><p class="c-muted">Total já pago: ${Number(r.total).toLocaleString('pt-PT')} · O teu: ${Number(r.meu).toLocaleString('pt-PT')}</p></div>`).join('');
     // Conversão em dólares e reais, só informativa. Sem taxas, não mostra nada.
     fetch('/api/cambio').then(r => r.ok ? r.json() : null).then(c => { if (!c?.taxas?.BRL) return; caixa.querySelectorAll('.c-conta').forEach((el, i) => { const r = lista[i], t = c.taxas[{ KZ: 'AOA', AKZ: 'AOA' }[r.moeda] || r.moeda]; if (!t) return;
       const fmt = (v, m) => (v / t * (c.taxas[m])).toLocaleString('pt-PT', { style: 'currency', currency: m });
@@ -438,6 +484,21 @@
       const p = lista.find(x => x.user_id === b.dataset.apoiador), redes = String(p.redes || '').split(/\s+/).filter(Boolean);
       janela('c-termos c-perfil', `<img class="c-banner" src="${esc(bannerDe(p.user_id))}" alt="" onerror="this.remove()">${retrato(p)}<h2>${esc(p.nome)} ${emblema(p.user_id)}</h2><p>${{ leitor: 'Leitor', escritor: 'Escritor', ambos: 'Leitor e escritor' }[p.tipo] || ''}</p><p class="c-muted">No CLUBI desde ${data(p.desde)}</p>${redes.map(r => url(r) ? `<p><a href="${url(r)}" target="_blank" rel="noopener">${esc(r)}</a></p>` : `<p>${esc(r)}</p>`).join('')}<p><button class="c-btn mini" data-fechar>Fechar</button></p>`);
     }; });
+  }
+
+  // Ajuda e reclamações: usa a mesma tabela de apoio do site; a resposta aparece aqui e segue por e-mail.
+  async function vAjuda(v) {
+    const meus = await q(sb.from('journey_support_requests').select('id,subject,message,status,resposta,created_at').eq('user_id', eu.id).eq('area', 'clubi').order('created_at', { ascending: false }).limit(20));
+    const E = { novo: 'Enviado', em_analise: 'Em análise', resolvido: 'Respondido', arquivado: 'Fechado' };
+    v.innerHTML = `<h1>Ajuda</h1><form id="fs"><label>Assunto<input name="assunto" required minlength="3" maxlength="140"></label><label>O que se passa<textarea name="texto" rows="5" required minlength="10" maxlength="5000"></textarea></label><button class="c-btn">Enviar</button><p class="c-muted" role="status" id="fs-ok"></p></form>
+      ${meus.map(x => `<article class="c-cartao"><span class="c-tag">${E[x.status] || ''}</span><h3>${esc(x.subject)}</h3><p class="c-muted">${data(x.created_at)}</p>${paras(x.message)}${x.resposta ? `<h3>Resposta</h3>${paras(x.resposta)}` : ''}</article>`).join('')}`;
+    v.onclick = null;
+    const f = document.getElementById('fs');
+    f.onsubmit = e => { e.preventDefault(); const b = f.querySelector('button'); b.disabled = true; tentar(async () => {
+      try { await q(sb.from('journey_support_requests').insert({ user_id: eu.id, email: eu.email, area: 'clubi', subject: f.elements.assunto.value.trim(), message: f.elements.texto.value.trim() })); }
+      finally { b.disabled = false; }
+      await vAjuda(v); document.getElementById('fs-ok').textContent = 'Enviado. A resposta aparece aqui.';
+    }); };
   }
 
   function vApoiar(v) {

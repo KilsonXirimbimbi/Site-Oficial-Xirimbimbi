@@ -35,14 +35,13 @@ async function chat(box,{sb,user,aoLer}){
  const raiz=el('div','','chat'),col=el('div','','ch-lista'),vista=el('div','','ch-vista');raiz.append(col,vista);box.append(raiz);
  vista.append(el('p','Escolhe um amigo para abrir a conversa.','ch-vazio'));
  let aberto=null,area=null,assinatura='',ultimas=[],aba=window.XiriAba||'amigos';window.XiriAba=null;
- const codigo=()=>{const f=el('form','','ch-codigo'),i=el('input'),o=el('button','Ligar','xbtn'),m=el('small');i.placeholder='Código de um amigo';i.required=true;o.type='submit';f.append(i,o,m);f.onsubmit=async e=>{e.preventDefault();const {data,error}=await sb.rpc('usar_codigo_amigo',{p_codigo:i.value});if(error||data!=='ok'){m.textContent=error?'Não foi possível ligar.':data;return;}chat(box,{sb,user,aoLer});};col.append(f);};
  const avisos=async()=>{const {data}=await sb.from('xiri_notificacoes').select('*').eq('lida',false).order('criada',{ascending:false}).limit(5);(data||[]).forEach(n=>{const b=btn(n.texto,async()=>{await sb.from('xiri_notificacoes').update({lida:true}).eq('id',n.id);b.remove();},'ch-aviso');raiz.before(b);});};
  const lista=()=>{col.textContent='';
   const abas=el('div','','ch-abas'),n=ultimas.filter(p=>!p.amigo).reduce((t,p)=>t+(p.novas||0),0);
   [['amigos','Conversas com amigos','M4 5h16v11H9l-5 4z'],['avisos','Notificações','M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4']].forEach(([k,nome,d])=>{const b=btn('',()=>{aba=k;lista();},'ch-aba'+(aba===k?' on':''));b.setAttribute('aria-label',nome);b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>'+(k==='avisos'&&n?'<em class="bola">'+n+'</em>':'');abas.append(b);});col.append(abas);
   if(aba==='avisos'){const cx=el('div');col.append(cx);sb.from('xiri_notificacoes').select('*').order('criada',{ascending:false}).limit(20).then(({data})=>(data||[]).forEach(x=>{const b=btn(x.texto,async()=>{await sb.from('xiri_notificacoes').update({lida:true}).eq('id',x.id);b.classList.remove('nova');},'ch-nota'+(x.lida?'':' nova'));cx.append(b);}));}
   const vis=ultimas.filter(p=>aba==='amigos'?p.amigo:!p.amigo);if(aba==='amigos'&&!vis.length)col.append(el('p','Ainda não tens amigos aqui. Quando alguém usar o teu código, aparece nesta lista.','ch-vazio'));
-  let sec='';vis.forEach(p=>{const g=p.amigo?'Amigos':'Equipa';if(g!==sec)col.append(el('h4',sec=g,'ch-sec'));const b=btn('',()=>abrir(p),'ch-pessoa'+(aberto===p.id?' on':''));const t=el('span','','ch-txt');t.append(el('b',p.nome),el('small',p.ultima?partes(p.ultima.texto).txt:p.sub));b.append(avatar(sb,p),t);if(p.novas)b.append(el('em',String(p.novas),'bola'));col.append(b);if(window.XiriSimbolos)sb.rpc('perfil_membro',{p_user:p.id}).then(r=>window.XiriSimbolos(r.data?.[0],b));});codigo();};
+  let sec='';vis.forEach(p=>{const g=p.amigo?'Amigos':'Equipa';if(g!==sec)col.append(el('h4',sec=g,'ch-sec'));const b=btn('',()=>abrir(p),'ch-pessoa'+(aberto===p.id?' on':''));const t=el('span','','ch-txt');t.append(el('b',p.nome),el('small',p.ultima?partes(p.ultima.texto).txt:p.sub));b.append(avatar(sb,p),t);if(p.novas)b.append(el('em',String(p.novas),'bola'));col.append(b);if(window.XiriSimbolos)sb.rpc('perfil_membro',{p_user:p.id}).then(r=>window.XiriSimbolos(r.data?.[0],b));});};
  let responder;
  const menu=(p,m,x,resp)=>{if(document.querySelector('.ch-menu'))return;const d=el('dialog','','ch-menu'),linha=el('div','','ch-reagir');d.onclose=()=>d.remove();d.onclick=e=>{if(e.target===d)d.close();};
   const feito=()=>{d.close();assinatura='';baloes(p);lista();},falhou=()=>alert('Não foi possível. Tenta de novo.'),id=String(m.id),minha=(m.reac||[]).find(r=>r.user_id===user.id);
@@ -127,6 +126,8 @@ async function chat(box,{sb,user,aoLer}){
 async function progresso(box,{sb,user,capitulos}){
  const {data,error}=await sb.from('progresso').select('capitulo').eq('user_id',user.id);
  box.textContent='';if(error){box.append(el('p','O progresso ainda não está disponível.'));return;}
+ // Amigos que escolheram partilhar; vem dos capítulos marcados, nunca é estimado.
+ const amigos=el('div');sb.rpc('amigos_progresso').then(r=>{if(r.error||!r.data?.length)return;const t=capitulos.length;amigos.append(el('h3','Progresso dos amigos'));r.data.forEach(a=>amigos.append(el('p',a.nome+': '+a.capitulos+(t?' de '+t+' capítulos ('+Math.min(100,Math.round(a.capitulos/t*100))+'%)':' capítulos')+(a.ultima?' · última actividade '+new Date(a.ultima).toLocaleDateString('pt-PT'):''))));});setTimeout(()=>box.append(amigos));
  const feito=new Set((data||[]).map(x=>x.capitulo)),total=capitulos.length;
  const cab=el('div','','pr-cab'),n=el('strong'),t=el('span'),barra=el('div','','pr-barra'),cheio=el('i');barra.append(cheio);cab.append(n,t);
  const pintar=()=>{const k=capitulos.filter(c=>feito.has(String(c.id))).length,pc=total?Math.round(k/total*100):0;n.textContent=pc+'%';t.textContent=k+' de '+total+' capítulos concluídos';cheio.style.width=pc+'%';};

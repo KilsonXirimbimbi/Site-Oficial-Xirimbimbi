@@ -7,7 +7,7 @@ window.Estatuto = (vista, { sb, toast, depois }) => {
     <h3 style="margin-top:0">Estatuto da pessoa</h3><form><label>E-mail<input name="email" type="email" required></label>
     <div class="es-l">${(window.XiriConta?.FASES || []).map(([n, s], i) => op('radio', 'gaviao', i, svg(s, true), n)).join('')}</div>
     <div class="es-l">${op('checkbox', 'mestre', 1, svg('<circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/>'), 'Mestre')}${op('checkbox', 'clubi', 1, svg('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-6 12-6 12 0M17 8v6m-3-3h6"/>'), 'CLUBI')}</div>
-    <label>Mensagem<textarea name="mensagem" rows="3" maxlength="1000"></textarea></label><p class="muted small">Cada fase do gavião vale 10% de desconto por amigo.</p><p class="small" data-agora role="status"></p><button class="btn">Guardar e avisar</button></form>`;
+    <label>Código de amigo (se não entrou na palavra-passe)<input name="codigo" maxlength="40" autocapitalize="characters" autocomplete="off"></label><label>Mensagem<textarea name="mensagem" rows="3" maxlength="1000"></textarea></label><p class="muted small">Cada fase do gavião vale 10% de desconto por amigo.</p><p class="small" data-agora role="status"></p><button class="btn">Guardar e avisar</button></form>`;
   vista.querySelector('h2').after(d);
   const f = d.querySelector('form');
   const chamar = async corpo => { const { data: { session } } = await sb.auth.getSession();
@@ -33,7 +33,7 @@ window.Estatuto = (vista, { sb, toast, depois }) => {
       const mestre = muda('mestre'), clubi = muda('clubi');
       if ((mestre === false || clubi === false) && b.dataset.conf !== '1') { b.dataset.conf = '1'; b.textContent = 'Toca outra vez para retirar'; return; }
       delete b.dataset.conf; b.textContent = 'Guardar e avisar';
-      const { r, j } = await chamar({ email: x.get('email'), gaviao: antes && g === antes.fase ? null : g, mestre, clubi, mensagem: x.get('mensagem') });
+      const { r, j } = await chamar({ email: x.get('email'), gaviao: antes && g === antes.fase ? null : g, mestre, clubi, codigo: x.get('codigo'), mensagem: x.get('mensagem') });
       if (!r.ok) return toast(j.erro || 'Não foi possível guardar.', true);
       const falha = [!j.comunidade && 'o aviso na comunidade', !j.email && 'o e-mail (' + (j.motivo || '') + ')'].filter(Boolean).join(' e ');
       toast(falha ? 'Guardado, mas falhou ' + falha + '.' : 'Guardado. Avisada na comunidade e por e-mail.', !!falha); if (!falha) { f.reset(); antes = null; agora.textContent = ''; radios().forEach(y => { y.disabled = false; y.parentNode.style.opacity = 1; }); depois?.(); }
